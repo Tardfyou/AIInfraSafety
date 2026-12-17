@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -47,14 +48,66 @@ CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT, started INTEGER, finished INTEGER, added INTEGER,
     failed INTEGER, processed INTEGER, trigger TEXT
 );
-PRAGMA user_version=1;
+CREATE TABLE IF NOT EXISTS reading (
+    account TEXT NOT NULL, item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    saved_at INTEGER NOT NULL DEFAULT 0, read_at INTEGER NOT NULL DEFAULT 0,
+    hidden_at INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '',
+    opened_at INTEGER NOT NULL DEFAULT 0, queued_at INTEGER NOT NULL DEFAULT 0,
+    archived_at INTEGER NOT NULL DEFAULT 0, changed_at INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(account,item_id)
+);
+CREATE TABLE IF NOT EXISTS folders (
+    id TEXT PRIMARY KEY, account TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,
+    created INTEGER NOT NULL, UNIQUE(account,name), UNIQUE(account,id)
+);
+CREATE TABLE IF NOT EXISTS membership (
+    account TEXT NOT NULL, folder TEXT NOT NULL, item_id TEXT NOT NULL,
+    FOREIGN KEY (account,folder) REFERENCES folders(account,id) ON DELETE CASCADE,
+    FOREIGN KEY (account,item_id) REFERENCES reading(account,item_id) ON DELETE CASCADE,
+    PRIMARY KEY(account,folder,item_id)
+);
+CREATE INDEX IF NOT EXISTS item_folders ON membership(account,item_id);
+CREATE TABLE IF NOT EXISTS guides (
+    slug TEXT PRIMARY KEY, track TEXT NOT NULL, title TEXT NOT NULL, cluster TEXT NOT NULL,
+    question TEXT NOT NULL, sequence TEXT NOT NULL, current TEXT NOT NULL, exercise TEXT NOT NULL,
+    position INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS picks (
+    item_id TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+    topic TEXT NOT NULL REFERENCES guides(slug) ON DELETE CASCADE,
+    position INTEGER NOT NULL, stage INTEGER NOT NULL, name TEXT NOT NULL, method TEXT NOT NULL,
+    guide TEXT NOT NULL, question TEXT NOT NULL, venue TEXT NOT NULL, year INTEGER NOT NULL,
+    publication TEXT NOT NULL, citation TEXT NOT NULL, author_list TEXT NOT NULL,
+    UNIQUE(topic,position)
+);
+CREATE VIEW IF NOT EXISTS personal AS
+    SELECT i.id,i.title,i.original,i.summary,i.authors,i.url,i.credit,i.source,i.track,i.kind,
+           i.published,i.precision,i.day,i.story,i.severity,i.priority,i.tags,i.quality,i.seen,i.updated,
+           coalesce(r.saved_at,0) saved_at,coalesce(r.read_at,0) read_at,
+           coalesce(r.hidden_at,0) hidden_at,coalesce(r.note,'') note,coalesce(r.opened_at,0) opened_at,
+           coalesce(r.queued_at,0) queued_at,coalesce(r.archived_at,0) archived_at,
+           coalesce(r.changed_at,0) changed_at,
+           coalesce((SELECT json_group_array(folder) FROM membership WHERE account=reader_id()
+                    AND item_id=i.id),'[]') AS folders,
+           p.topic,p.stage,p.position,p.method,p.name,p.guide,p.question,p.venue,p.year,
+           p.publication,g.title AS route_title,g.cluster
+       FROM items i LEFT JOIN reading r ON r.item_id=i.id AND r.account=reader_id()
+       LEFT JOIN picks p ON p.item_id=i.id LEFT JOIN guides g ON g.slug=p.topic;
+PRAGMA user_version=2;
 """
 
 
+def bind_reader(conn, account=None):
+    name = str(account or os.environ.get("RADAR_GITHUB_OWNER_ID") or "local")
+    conn.create_function("reader_id", 0, lambda: name, deterministic=True)
+    return name
+
+
 @contextmanager
-def session():
+def session(account=None):
     conn = sqlite3.connect(DATA / "reader.sqlite3", timeout=12)
     conn.row_factory = sqlite3.Row
+    bind_reader(conn, account)
     try:
         conn.execute("PRAGMA foreign_keys=ON")
         with conn:
@@ -63,16 +116,36 @@ def session():
         conn.close()
 
 
-def init():
+def init(*, include_guides=False):
     DATA.mkdir(parents=True, exist_ok=True, mode=0o700)
     with session() as db:
         db.execute("PRAGMA journal_mode=WAL")
+        if db.execute("PRAGMA user_version").fetchone()[0] > 2:
+            raise RuntimeError("资料库版本较新，请更新程序。")
         db.executescript(SCHEMA)
+        db.execute("BEGIN IMMEDIATE")
+        owner = bind_reader(db)
+        if not get(db, "activity_migrated"):
+            db.execute("""INSERT OR IGNORE INTO reading(account,item_id,read_at,saved_at,hidden_at,note)
+                       SELECT reader_id(),id,read_at,saved_at,hidden_at,note FROM items
+                       WHERE read_at>0 OR saved_at>0 OR hidden_at>0 OR note!=''""")
+            db.execute("""UPDATE items SET read_at=0,saved_at=0,hidden_at=0,note=''
+                       WHERE read_at>0 OR saved_at>0 OR hidden_at>0 OR note!=''""")
+            put(db, "activity_migrated", "1")
+        if owner != "local" and not get(db, "bound_account"):
+            db.execute("PRAGMA defer_foreign_keys=ON")
+            for table in ("reading", "folders", "membership"):
+                db.execute(f"UPDATE {table} SET account=? WHERE account='local'", (owner,))
+            put(db, "bound_account", owner)
         if not get(db, "canonical_publishers"):
             db.execute(
                 "UPDATE items SET source='arXiv' WHERE kind='paper' AND source LIKE 'arXiv %'"
             )
             put(db, "canonical_publishers", "1")
+        if include_guides:
+            from .catalog import install
+
+            install(db)
 
 
 def get(db, key, default=""):
@@ -142,7 +215,7 @@ FIELDS = (
     "tags",
     "quality",
 )
-PRECEDENCE = {"digest": 0, "announcement": 1, "day": 2, "time": 3}
+PRECEDENCE = {"year": -1, "digest": 0, "announcement": 1, "day": 2, "time": 3}
 
 
 def merge(new, old):
@@ -181,6 +254,8 @@ def store(db, item, source_id, now):
     fields = {name: getattr(item, name) for name in FIELDS}
     fields["tags"] = json.dumps(fields["tags"], ensure_ascii=False)
     old = db.execute("SELECT * FROM items WHERE id=?", (item.id,)).fetchone()
+    if old and old["seen"] == 0:
+        db.execute("UPDATE items SET seen=? WHERE id=?", (now, item.id))
     if old:
         fields = merge(fields, {k: old[k] for k in FIELDS})
         if any(fields[k] != old[k] for k in FIELDS):

@@ -1,6 +1,8 @@
 # AIInfraSafety
 
-一个可自行部署的中文安全阅读站，只追踪 **Agent 安全**和 **AI Infra 安全**。在本机阅读技术动态、论文与维护者公告，按天回顾，长期保留自己的收藏和笔记。
+一个可自行部署的中文安全阅读站，聚焦 **Agent 安全**和 **AI Infra 安全**。从经典论文入门，跟踪新的研究、技术动态与维护者公告，长期保留自己的阅读进度和笔记。
+
+**[50 条研究路线与 400 篇论文](docs/reading-map.md)** · [整库 BibTeX](docs/AIInfraSafety.bib) · [GitHub 登录](docs/github-login.md)
 
 > **来源与致谢**　这款聚焦两个方向的本地版本参考自 [wuyoscar 的 AI Safety HOT](https://aisafetyhot.com/zh) 与 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护公开资料和接口。上游公开仓库以归档和 Agent 工具为主，本项目独立编写采集服务、数据存储、界面与部署工具。本项目独立维护，与原站没有隶属关系。
 >
@@ -12,6 +14,21 @@
 
 截图使用测试数据演示界面。[手机布局](docs/mobile.png) · [深色模式](docs/dark.png) · [日报版面](docs/daily.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
 
+## 从哪篇开始读
+
+精选目录随代码发布，离线也能阅读中文导读。**28 条 AI Infra 路线共 224 篇，22 条 Agent 路线共 176 篇**。每条路线先给一个研究问题和方法演进，再按两篇入门、四篇核心方法、两篇进阶对照编排。每篇包含原始题录、方法、阅读理由和一个验证问题。近期相关论文由本机标题匹配，单独列出。
+
+| 想搞清楚的问题 | 建议顺序 |
+|---|---|
+| 为什么多租户推理同时涉及显存、时延和隐私？ | [推理调度](docs/reading-map.md#serving) → [KV 缓存](docs/reading-map.md#kv) → [共享隔离](docs/reading-map.md#isolation) |
+| 如何保证训练和发布结果可复核？ | [分布式训练](docs/reading-map.md#parallel) → [训练正确性](docs/reading-map.md#resilience) → [执行审计](docs/reading-map.md#verification) → [模型制品](docs/reading-map.md#artifacts) |
+| 如何限制智能体代表用户行使的权力？ | [最小权限](docs/reading-map.md#capabilities) → [委托授权](docs/reading-map.md#delegation) → [MCP](docs/reading-map.md#tooluse) → [运行时治理](docs/reading-map.md#runtime) |
+| 如何评估误操作和跨应用信息传播？ | [安全评测](docs/reading-map.md#evaluation) → [情境隐私](docs/reading-map.md#privacy) → [行为监控](docs/reading-map.md#control) → [部署验收](docs/reading-map.md#assurance) |
+
+![精选路线目录](docs/library.png)
+
+[查看 KV 缓存阅读路线示例](docs/path.png) · [个人书架和引用导出](docs/reading.md#精选路线和我的书架)
+
 ## 快速开始
 
 需要 Linux、Bash、Docker Engine 与支持 `--wait` 的 Docker Compose。基础版不需要 API Key、GPU 或外部数据库。
@@ -22,7 +39,7 @@ cd AIInfraSafety
 ./manage start
 ```
 
-打开 [本机阅读站](http://127.0.0.1:8765/)。服务启动后在后台拉取公开资料，可在 [信源管理](http://127.0.0.1:8765/#sources) 查看进度。首次启动会创建本机专用的 `.env` 和 `data/`。仓库不携带抓取数据，首次同步需要网络。
+打开 [本机阅读站](http://127.0.0.1:8765/) 或直接进入[论文精选](http://127.0.0.1:8765/#library)。服务启动后在后台拉取公开资料，可在 [信源管理](http://127.0.0.1:8765/#sources) 查看进度。首次启动会创建本机专用的 `.env` 和 `data/`。仓库携带精选题录与自写导读，实时同步和阅读外部原文需要网络。
 
 如果需要给没有中文标题的资料补充中文译名和导读，可选用 [Qwen3-4B-Instruct-2507](https://ollama.com/library/qwen3:4b-instruct-2507-q4_K_M) 在本机运行。此步骤需要下载 Ollama 镜像和约 2.5 GB 的模型。模型使用 CPU，容器上限为 2 核、5 GiB 内存，空闲后卸载权重。翻译不依赖收费服务。
 
@@ -47,7 +64,7 @@ cd AIInfraSafety
 - **新收录**按本机首次看到的时间标记上次访问后新增的资料。查看时点保存在当前浏览器，旧文补录也会出现。
 - **动态、论文与修复公告**支持按方向、话题、来源、时间和未读状态筛选。按 `/` 搜索标题、摘要、作者、链接、标签与本机笔记。首页按日期交错展示不同类型，各分类页可改为最近收录排序。
 - **安全日报**按北京时间汇总，能切换历史日期、下载 Markdown。原发日期缺失时明确标注 arXiv 公告日或上游日报收录日。
-- **收藏和笔记**保存到本机 SQLite。页面会自动保存笔记，写下笔记会同时收藏。隐藏不会删除记录。
+- **个人书架**按账号在本机 SQLite 保存阅读进度、收藏、稍后读和笔记。论文打开后进入阅读中，读完可归档。支持多个收藏夹、批量整理、导出个人数据和下载精选论文 BibTeX。删除收藏夹不会删除论文与笔记。
 - **RSS / MCP** 将阅读内容提供给本机订阅器和 Agent。RSS、日报 Markdown 和只读 MCP 均排除私人笔记。
 
 ## 后台更新
@@ -71,9 +88,11 @@ cd AIInfraSafety
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
 .venv/bin/python -m unittest discover -s tests
+.venv/bin/python scripts/reading_index.py --check
 .venv/bin/ruff check radar scripts tests
 .venv/bin/python -m playwright install chromium
 .venv/bin/python -m tests.browser
+.venv/bin/python -m tests.browser_library
 ```
 
 测试使用临时数据库和示例资料。应用没有前端构建步骤，浏览器直接加载 `radar/static/` 中的本地资源。更多内容见 [运维说明](docs/operations.md)。

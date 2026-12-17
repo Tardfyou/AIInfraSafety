@@ -31,7 +31,7 @@ def main():
     if args.action == "check":
         with urlopen(f"http://127.0.0.1:{args.port}/healthz", timeout=4) as r:
             return 0 if json.load(r).get("ok") else 1
-    db.init()
+    db.init(include_guides=True)
     if args.action == "serve":
         from waitress import serve
 

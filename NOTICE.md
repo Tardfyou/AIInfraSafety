@@ -16,6 +16,10 @@ AI Safety HOT 的公开仓库主要提供归档、Agent 技能和接口文档。
 
 本仓库的 [MIT 许可](LICENSE) 仅适用于本项目自行编写的代码和文档。第三方文字、论文、图片、模型、数据与商标不包含在该授权中。公开仓库不保存抓取结果、个人阅读数据或翻译模型。运行时获取的内容仅供本地阅读。
 
+## 精选论文
+
+[阅读地图](docs/reading-map.md) 及 [BibTeX](docs/AIInfraSafety.bib) 提供题录、方法分类和外部链接。导读和自测问题为本项目编写。文献信息根据论文作者公开页面、[arXiv](https://arxiv.org/)、[USENIX](https://www.usenix.org/)、[ACL Anthology](https://aclanthology.org/)、[OpenReview](https://openreview.net/)、[PMLR](https://proceedings.mlr.press/)、[NeurIPS](https://proceedings.neurips.cc/) 及 [Crossref](https://www.crossref.org/) 等公开题录整理。各项工作均标明作者和原文入口，文章、论文和图表的版权归各自作者与出版方。仓库不打包论文 PDF 或原始摘要。正式引用时请以作者和出版方的最新记录为准。
+
 ## 技术依赖
 
 感谢 [Flask](https://github.com/pallets/flask)、[Waitress](https://github.com/Pylons/waitress)、[defusedxml](https://github.com/tiran/defusedxml)、[SQLite](https://sqlite.org/)、[Docker Compose](https://github.com/docker/compose)、[Playwright](https://github.com/microsoft/playwright) 与 [Ruff](https://github.com/astral-sh/ruff)。可选翻译功能通过 [Ollama](https://github.com/ollama/ollama) 在本机运行 [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)。各项依赖沿用各自的许可。

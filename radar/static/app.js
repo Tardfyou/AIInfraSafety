@@ -1,4 +1,5 @@
 import * as R from './render.js';
+import * as library from './reading.js';
 import { icon } from './icons.js';
 import { orbit } from './orbit.js';
 import { river, paperTrend } from './charts.js';
@@ -26,6 +27,8 @@ let displayedKey = '',
   nextReload = false,
   lastTranslation = 0;
 const allRows = new Map();
+let book = { paths: [], shelf: { folders: [], counts: {} } };
+const atDirectory = () => view === 'library' && !params.topic && !params.catalog && !params.q;
 const hashParams = new Set([
   'track',
   'q',
@@ -40,6 +43,14 @@ const hashParams = new Set([
   'unread',
   'item',
   'since',
+  'catalog',
+  'topic',
+  'folder',
+  'stage',
+  'shelf',
+  'venue',
+  'core',
+  'active',
 ]);
 let checkpoint = Number(localStorage.getItem('infra-checkpoint')) || 0;
 const loadOverview = () => request('/api/overview?since=' + checkpoint);
@@ -89,6 +100,13 @@ function locationState() {
   if (args.day && !/^\d{4}-\d{2}-\d{2}$/.test(args.day)) delete args.day;
   if (args.kind && !Object.hasOwn(R.kinds, args.kind)) delete args.kind;
   if (args.days && !/^\d{1,3}$/.test(args.days)) delete args.days;
+  if (args.topic && !/^[a-z0-9-]{1,42}$/.test(args.topic)) delete args.topic;
+  if (args.folder && !/^[a-f0-9]{20}$/.test(args.folder)) delete args.folder;
+  if (
+    args.shelf &&
+    !['recent', 'saved', 'queued', 'reading', 'done', 'archive', 'notes', 'unread'].includes(args.shelf)
+  )
+    delete args.shelf;
   return { v, args, id, key: link(v, args) };
 }
 function query() {
@@ -96,8 +114,19 @@ function query() {
   if (view === 'home' && !filter.kind && !filter.sort) filter.sort = 'mixed';
   if (R.fixedKinds[view]) filter.kind = R.fixedKinds[view];
   if (view === 'saved') {
-    filter.saved = '1';
-    filter.sort = filter.sort || 'saved';
+    if (!filter.folder && !filter.shelf) filter.shelf = 'saved';
+    filter.sort =
+      filter.sort ||
+      (filter.folder || filter.shelf === 'saved'
+        ? 'saved'
+        : filter.shelf === 'archive'
+          ? 'archived'
+          : 'changed');
+  } else if (view === 'library') {
+    filter.catalog = 'curated';
+    if (filter.topic) filter.sort = 'path';
+  } else if (view === 'papers') {
+    filter.active = '1';
   } else if (view === 'hidden') {
     filter.hidden = '1';
     filter.sort = 'hidden';
@@ -150,14 +179,20 @@ function libraryBody(result, append = false) {
   received = (append ? received : 0) + result.items.length;
   result.items.forEach((row) => allRows.set(row.id, row));
   const html = result.items
-    .map((row, i) => R.itemRow(row, { view, rank: view === 'hot' ? i + 1 : 0, hidden: view === 'hidden' }))
+    .map((row, i) =>
+      view === 'library'
+        ? library.pick(row, !!params.topic)
+        : R.itemRow(row, { view, rank: view === 'hot' ? i + 1 : 0, hidden: view === 'hidden' }),
+    )
     .join('');
   const container = $('#list');
   if (!append) container.innerHTML = '';
   container.insertAdjacentHTML('beforeend', html);
   $('#hits').textContent = `${num(received)} / ${num(total)} 条`;
   if (!total) {
-    if (view === 'saved' && !Object.keys(params).length)
+    if (view === 'saved' && Object.keys(params).length)
+      container.innerHTML = R.empty('这里还没有记录', '调整筛选条件，或在详情中整理资料。', false);
+    else if (view === 'saved' && !Object.keys(params).length)
       container.innerHTML = R.empty('还没有收藏', '点击条目旁的书签，即可在这里继续阅读。');
     else if (view === 'hidden' && !Object.keys(params).length)
       container.innerHTML = R.empty('没有隐藏的内容', '在详情中隐藏的条目可以从这里恢复。', false);
@@ -173,11 +208,32 @@ function libraryBody(result, append = false) {
         : '';
 }
 function mountList(result) {
+  if (view === 'library') {
+    if (atDirectory()) {
+      received = 0;
+      $('#content').innerHTML = library.overview(book, params);
+      return;
+    }
+    const g = book.paths.find((t) => t.slug === params.topic);
+    $('#content').innerHTML =
+      library.tabs(view) +
+      (g ? library.guideTop(g, params) : library.finder(params, result)) +
+      '<div id="list" class="pick-list"></div>' +
+      library.pager +
+      (g ? library.recent(g) + library.adjacent(g, book.paths) : '');
+    libraryBody(result);
+    return;
+  }
+  if (view === 'saved') {
+    $('#content').innerHTML = library.tabs(view) + library.shelfPanel(params, book.shelf, result);
+    libraryBody(result);
+    return;
+  }
   const home = view === 'home';
   const highlights = home
     ? `<div class="hero">${R.hotList(overview.hot, overview)}${R.sky(overview)}</div>${river(overview)}`
     : view === 'papers'
-      ? paperTrend(overview)
+      ? library.tabs(view) + paperTrend(overview)
       : '';
   const hasSidebar = !['saved', 'hidden'].includes(view);
   const timeline = !['hot', 'saved', 'hidden'].includes(view);
@@ -192,8 +248,9 @@ function mountList(result) {
 
 async function displayPage({ reset = true, keepLimit = false } = {}) {
   const seq = ++rendering;
-  const page =
-    view === 'daily'
+  const page = atDirectory()
+    ? null
+    : view === 'daily'
       ? request('/api/daily?' + new URLSearchParams(params))
       : ['sources', 'about'].includes(view)
         ? request('/api/status?full=1')
@@ -202,11 +259,19 @@ async function displayPage({ reset = true, keepLimit = false } = {}) {
               '/api/items?' + new URLSearchParams({ ...query(), limit: String(Math.min(received, 80)) }),
             )
           : apiList();
-  const response = await Promise.all([loadOverview(), request('/api/status'), page]);
+  const response = await Promise.all([
+    loadOverview(),
+    request('/api/status'),
+    page,
+    ['library', 'saved'].includes(view)
+      ? request('/api/library?' + new URLSearchParams({ topic: params.topic || '' }))
+      : null,
+  ]);
   if (seq !== rendering) return;
   overview = response[0];
   status = response[1];
   const result = response[2];
+  if (response[3]) book = response[3];
   stopped();
   stopped = () => {};
   allRows.clear();
@@ -240,7 +305,8 @@ function updateRow(item) {
   const merged = { ...prior, ...item };
   allRows.set(item.id, merged);
   const node = $(`[data-row="${item.id}"]`);
-  if (node)
+  if (node && view === 'library') node.outerHTML = library.pick(merged, !!params.topic);
+  else if (node)
     node.outerHTML = R.itemRow(merged, {
       view,
       hidden: view === 'hidden',
@@ -249,6 +315,9 @@ function updateRow(item) {
     });
   if (active?.id === item.id) {
     active = { ...active, ...item };
+    const personal = $('#drawer .personal');
+    if (personal && !personal.querySelector('.folder-form:not([hidden])'))
+      personal.outerHTML = library.folderSelect(active, book.shelf.folders);
     const save = $('#drawer [data-save]');
     if (save) {
       const label = item.saved_at ? '已收藏' : '收藏';
@@ -267,7 +336,14 @@ function updateRow(item) {
 async function editItem(id, payload) {
   const item = await request('/api/items/' + id, 'PATCH', payload);
   updateRow(item);
-  if ('hidden' in payload || view === 'saved' || params.unread) nextReload = true;
+  if (
+    'hidden' in payload ||
+    view === 'saved' ||
+    view === 'library' ||
+    params.unread ||
+    (view === 'papers' && 'archived' in payload)
+  )
+    nextReload = true;
   if (!dialog.open && nextReload) await displayPage({ reset: false, keepLimit: true });
   else await updateOverview();
   return item;
@@ -310,11 +386,12 @@ async function showItem(id) {
   const seq = ++itemSeq;
   if (active?.id) await persistNote();
   if (!dialog.open) focusTarget = document.activeElement;
-  const row = await request('/api/items/' + id);
+  const [row, libraryState] = await Promise.all([request('/api/items/' + id), request('/api/shelf')]);
   if (seq !== itemSeq) return;
   active = row;
-  openModal(R.detail(row));
-  if (!row.read_at) await editItem(id, { read: true });
+  book.shelf = libraryState;
+  openModal(R.detail(row, library.folderSelect(row, book.shelf.folders) + library.pathDetail(row)));
+  await editItem(id, row.kind === 'paper' || row.read_at ? { opened: true } : { opened: true, read: true });
 }
 async function dismiss() {
   ++itemSeq;
@@ -345,7 +422,14 @@ async function route() {
   menu(false);
   const changed = key !== displayedKey;
   if (changed || !id) await dismiss();
-  const reset = view !== v || params.q !== args.q;
+  const reset =
+    view !== v ||
+    params.q !== args.q ||
+    params.topic !== args.topic ||
+    params.catalog !== args.catalog ||
+    params.track !== args.track ||
+    params.folder !== args.folder ||
+    params.shelf !== args.shelf;
   if (view !== v) openFilter = false;
   view = v;
   params = args;
@@ -416,6 +500,40 @@ async function click(e) {
     return;
   }
   const d = el.dataset;
+  if (d.section) {
+    document.getElementById(d.section)?.scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (d.place && active) {
+    const id = active.id;
+    await persistNote();
+    const folders = new Set(active.folders);
+    if (folders.has(d.place)) folders.delete(d.place);
+    else folders.add(d.place);
+    await editItem(id, { folders: [...folders] });
+    toast('收藏夹已更新');
+    return;
+  }
+  if (d.state) {
+    const on = el.getAttribute('aria-pressed') !== 'true';
+    if (active) await persistNote();
+    el.disabled = true;
+    try {
+      await editItem(d.id, { [d.state]: on });
+      toast(
+        d.state === 'archived'
+          ? on
+            ? '已读完并归档'
+            : '已取消归档，保留已读状态'
+          : on
+            ? '已加入稍后读'
+            : '已移出稍后读',
+      );
+    } finally {
+      el.disabled = false;
+    }
+    return;
+  }
   if (el.closest('#nav,#bottom')) menu(false);
   if (d.revoke) {
     if (!confirm(d.revoke === 'others' ? '让其他所有设备退出登录？' : '让这台设备退出登录？')) return;
@@ -426,7 +544,8 @@ async function click(e) {
   }
   if (el.matches('a.out')) {
     const id = el.closest('[data-row]')?.dataset.row;
-    if (id && !allRows.get(id)?.read_at) await editItem(id, { read: true });
+    if (id && !allRows.get(id)?.read_at)
+      await editItem(id, allRows.get(id)?.kind === 'paper' ? { opened: true } : { opened: true, read: true });
     return;
   }
   if (d.open) {
@@ -474,6 +593,62 @@ async function click(e) {
     return;
   }
   switch (d.do) {
+    case 'new-folder':
+      if (active) {
+        const form = $('#drawer .folder-form');
+        form.hidden = !form.hidden;
+        if (!form.hidden) form.querySelector('input').focus();
+      } else {
+        focusTarget = el;
+        openModal(library.folderForm());
+      }
+      break;
+    case 'rename-folder':
+      focusTarget = el;
+      openModal(library.folderForm(book.shelf.folders.find((f) => f.id === params.folder)));
+      break;
+    case 'delete-folder':
+      if (confirm('删除这个收藏夹？已收藏的资料和笔记都会保留。')) {
+        await request('/api/folders/' + params.folder, 'DELETE', {});
+        location.hash = '#saved';
+        toast('收藏夹已删除，资料仍保留');
+      }
+      break;
+    case 'select': {
+      const bar = $('.bulk-tools');
+      bar.hidden = !bar.hidden;
+      $('#list').classList.toggle('select-mode', !bar.hidden);
+      el.textContent = bar.hidden ? '批量整理' : '取消选择';
+      break;
+    }
+    case 'apply-bulk': {
+      const ids = $$('.batch-box:checked').map((x) => x.value);
+      if (!ids.length) {
+        toast('请先勾选资料');
+        break;
+      }
+      const [action, folder] = $('#bulk-action').value.split(':');
+      if (action === 'archived' && !confirm(`把选中的 ${ids.length} 条标为已读并归档？`)) break;
+      await request('/api/bulk', 'POST', { ids, action, folder });
+      await displayPage({ reset: false, keepLimit: true });
+      toast('已整理 ' + ids.length + ' 条资料');
+      break;
+    }
+    case 'queue-route': {
+      const list = await request(
+        '/api/items?' +
+          new URLSearchParams({ topic: params.topic, catalog: 'curated', shelf: 'unread', limit: '80' }),
+      );
+      const ids = list.items.filter((r) => !r.queued_at).map((r) => r.id);
+      if (!ids.length) {
+        toast('没有需要新加入的未读条目');
+        break;
+      }
+      await request('/api/bulk', 'POST', { ids, action: 'queued' });
+      await displayPage({ reset: false });
+      toast('已加入稍后读 · ' + ids.length + ' 篇');
+      break;
+    }
     case 'devices':
       focusTarget = el;
       openModal(R.devices(await request('/api/account/devices'), status.account));
@@ -569,8 +744,38 @@ dialog.addEventListener('cancel', (e) => {
   e.preventDefault();
   close().catch(failed);
 });
+async function saveFolder(form) {
+  const name = form.elements.name.value.trim();
+  if (!name) return;
+  const fid = form.dataset.fid;
+  const result = await request('/api/folders' + (fid ? '/' + fid : ''), fid ? 'PATCH' : 'POST', { name });
+  book.shelf = result;
+  if (active) {
+    form.hidden = true;
+    const key = active.id;
+    await persistNote();
+    await editItem(key, { folders: [...active.folders, result.id] });
+    toast('已加入 ' + name);
+  } else {
+    await dismiss();
+    if (fid) await displayPage({ reset: false });
+    else location.hash = link('saved', { folder: result.id });
+    toast(fid ? '收藏夹已改名' : '已创建收藏夹');
+  }
+}
 document.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (e.target.id === 'library-query') {
+    const q = e.target.elements.q.value.trim();
+    if (view === 'library')
+      location.hash = link(view, { ...(atDirectory() ? {} : params), catalog: 'curated', q });
+    else location.hash = link(view, { ...params, q });
+    return;
+  }
+  if (e.target.matches('.folder-form')) {
+    saveFolder(e.target).catch(() => toast('请检查收藏夹名称是否已经存在'));
+    return;
+  }
   if (e.target.id === 'search') {
     const q = $('#query').value.trim();
     $('#query').blur();
@@ -587,6 +792,16 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'choose-all')
+    $$('.batch-box').forEach((c) => {
+      c.checked = e.target.checked;
+    });
+  if (e.target.matches('#choose-all,.batch-box')) {
+    const n = $$('.batch-box:checked').length;
+    $('#selection-size').textContent = n + ' 项';
+    $('#choose-all').checked = n === $$('.batch-box').length;
+    $('#choose-all').indeterminate = n > 0 && !$('#choose-all').checked;
+  }
   if (e.target.matches('select[name]')) setFilter(e.target.name, e.target.value);
 });
 document.addEventListener('keydown', (e) => {

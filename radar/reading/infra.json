@@ -1,0 +1,5166 @@
+[
+  {
+    "slug": "systems",
+    "title": "从模型结构到基础设施测量",
+    "group": "基础架构与测量",
+    "question": "大模型从训练到上线，算力、显存和延迟怎么衡量？",
+    "sequence": "先读数据流系统与注意力结构，再看分布式任务、规模规律和训练与推理基准。最后用调查论文建立整套系统的坐标。",
+    "current": "模型参数、输入和输出长度、精度与并发共同影响成本。系统比较要说明硬件、软件版本、质量目标和功耗口径，不能让一个吞吐数字代表全部。",
+    "exercise": "为一篇系统论文填一页实验卡，记录研究问题、模型与负载、硬件、瓶颈、基线、主要指标和不能外推的边界。",
+    "papers": [
+      {
+        "title": "TensorFlow: A system for large-scale machine learning",
+        "authors": [
+          "Martín Abadi",
+          "Paul Barham",
+          "Jianmin Chen",
+          "Zhifeng Chen",
+          "Andy Davis",
+          "Jeffrey Dean",
+          "Matthieu Devin",
+          "Sanjay Ghemawat",
+          "Geoffrey Irving",
+          "Michael Isard",
+          "Manjunath Kudlur",
+          "Josh Levenberg",
+          "Rajat Monga",
+          "Sherry Moore",
+          "Derek G. Murray",
+          "Benoit Steiner",
+          "Paul Tucker",
+          "Vijay Vasudevan",
+          "Pete Warden",
+          "Martin Wicke",
+          "Yuan Yu",
+          "Xiaoqiang Zheng"
+        ],
+        "year": 2016,
+        "venue": "OSDI",
+        "url": "https://arxiv.org/abs/1605.08695",
+        "publication": "https://www.usenix.org/conference/osdi16/technical-sessions/presentation/abadi",
+        "name": "TensorFlow",
+        "zh": "用数据流图组织大规模机器学习",
+        "method": "数据流系统",
+        "guide": "把计算建模为图中的操作与数据依赖，让同一个计算在异构设备和多台机器上执行。是理解放置、通信与故障边界的起点。",
+        "question": "追踪一条跨设备边的张量传递，判断哪些状态应当保存，哪些可以按图重新计算。"
+      },
+      {
+        "title": "Attention Is All You Need",
+        "authors": [
+          "Ashish Vaswani",
+          "Noam Shazeer",
+          "Niki Parmar",
+          "Jakob Uszkoreit",
+          "Llion Jones",
+          "Aidan N. Gomez",
+          "Lukasz Kaiser",
+          "Illia Polosukhin"
+        ],
+        "year": 2017,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1706.03762",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html",
+        "name": "Transformer",
+        "zh": "从注意力结构推导系统负载",
+        "method": "模型结构",
+        "guide": "建立自注意力、前馈网络和多头机制的共同语言，让后续显存、并行和推理内核论文中的张量形状有来源。",
+        "question": "固定隐藏维度，改变序列长度，逐项估算训练注意力、预填充和单步解码的主要代价。"
+      },
+      {
+        "title": "Ray: A Distributed Framework for Emerging AI Applications",
+        "authors": [
+          "Philipp Moritz",
+          "Robert Nishihara",
+          "Stephanie Wang",
+          "Alexey Tumanov",
+          "Richard Liaw",
+          "Eric Liang",
+          "Melih Elibol",
+          "Zongheng Yang",
+          "William Paul",
+          "Michael I. Jordan",
+          "Ion Stoica"
+        ],
+        "year": 2018,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi18/presentation/moritz",
+        "name": "Ray",
+        "zh": "用任务和有状态参与者组织分布式执行",
+        "method": "分布式运行时",
+        "guide": "结合无状态任务和有状态对象组织动态工作负载，让训练、仿真和智能体工具编排能够共享分布式执行框架。",
+        "question": "对照静态数据流图，思考有状态任务重试时需要额外保证什么。"
+      },
+      {
+        "title": "Scaling Laws for Neural Language Models",
+        "authors": [
+          "Jared Kaplan",
+          "Sam McCandlish",
+          "Tom Henighan",
+          "Tom B. Brown",
+          "Benjamin Chess",
+          "Rewon Child",
+          "Scott Gray",
+          "Alec Radford",
+          "Jeffrey Wu",
+          "Dario Amodei"
+        ],
+        "year": 2020,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2001.08361",
+        "name": "Scaling Laws",
+        "zh": "用规模规律预测训练资源需求",
+        "method": "规模分析",
+        "guide": "通过控制参数、训练数据与计算预算，研究语言模型损失随规模变化的经验规律。",
+        "question": "记下论文的实验范围和预算定义，区分经验拟合与跨模型、跨时期都成立的结论。"
+      },
+      {
+        "title": "Training Compute-Optimal Large Language Models",
+        "authors": [
+          "Jordan Hoffmann",
+          "Sebastian Borgeaud",
+          "Arthur Mensch",
+          "Elena Buchatskaya",
+          "Trevor Cai",
+          "Eliza Rutherford",
+          "Diego de Las Casas",
+          "Lisa Anne Hendricks",
+          "Johannes Welbl",
+          "Aidan Clark",
+          "Tom Hennigan",
+          "Eric Noland",
+          "Katie Millican",
+          "George van den Driessche",
+          "Bogdan Damoc",
+          "Aurelia Guy",
+          "Simon Osindero",
+          "Karen Simonyan",
+          "Erich Elsen",
+          "Jack W. Rae",
+          "Oriol Vinyals",
+          "Laurent Sifre"
+        ],
+        "year": 2022,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2203.15556",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2022/hash/c1e2faff6f588870935f114ebe04a3e5-Abstract-Conference.html",
+        "name": "Chinchilla",
+        "zh": "重新分配固定算力下的模型与数据预算",
+        "method": "计算最优训练",
+        "guide": "比较不同参数量和训练 token 数的组合，讨论同一计算预算下如何平衡模型规模和数据量。",
+        "question": "如果计入上线后的推理成本、去重与授权约束，部署方的目标是否仍是训练计算最优？"
+      },
+      {
+        "title": "MLPerf Training Benchmark",
+        "authors": [
+          "Peter Mattson",
+          "Christine Cheng",
+          "Cody Coleman",
+          "Greg Diamos",
+          "Paulius Micikevicius",
+          "David Patterson",
+          "Hanlin Tang",
+          "Gu-Yeon Wei",
+          "Peter Bailis",
+          "Victor Bittorf",
+          "David Brooks",
+          "Dehao Chen",
+          "Debojyoti Dutta",
+          "Udit Gupta",
+          "Kim Hazelwood",
+          "Andrew Hock",
+          "Xinyuan Huang",
+          "Atsushi Ike",
+          "Bill Jia",
+          "Daniel Kang",
+          "David Kanter",
+          "Naveen Kumar",
+          "Jeffery Liao",
+          "Guokai Ma",
+          "Deepak Narayanan",
+          "Tayo Oguntebi",
+          "Gennady Pekhimenko",
+          "Lillian Pentecost",
+          "Vijay Janapa Reddi",
+          "Taylor Robie",
+          "Tom St. John",
+          "Tsuguchika Tabaru",
+          "Carole-Jean Wu",
+          "Lingjie Xu",
+          "Masafumi Yamazaki",
+          "Cliff Young",
+          "Matei Zaharia"
+        ],
+        "year": 2020,
+        "venue": "MLSys",
+        "url": "https://arxiv.org/abs/1910.01500",
+        "publication": "https://proceedings.mlsys.org/paper_files/paper/2020/file/411e39b117e885341f25efb8912945f7-Paper.pdf",
+        "name": "MLPerf Training",
+        "zh": "在相同质量目标下比较训练系统",
+        "method": "训练基准",
+        "guide": "以达到指定质量的时间比较训练软硬件系统，显式处理模型、数据和收敛目标的可比性。",
+        "question": "区分每秒样本数和达到目标时间，查看评测规则是否允许更换优化器与数值精度。"
+      },
+      {
+        "title": "MLPerf Inference Benchmark",
+        "authors": [
+          "Vijay Janapa Reddi",
+          "Christine Cheng",
+          "David Kanter",
+          "Peter Mattson",
+          "Guenther Schmuelling",
+          "Carole-Jean Wu",
+          "Brian Anderson",
+          "Maximilien Breughe",
+          "Mark Charlebois",
+          "William Chou",
+          "Ramesh Chukka",
+          "Cody Coleman",
+          "Sam Davis",
+          "Pan Deng",
+          "Greg Diamos",
+          "Jared Duke",
+          "Dave Fick",
+          "J. Scott Gardner",
+          "Itay Hubara",
+          "Sachin Idgunji",
+          "Thomas B. Jablin",
+          "Jeff Jiao",
+          "Tom St. John",
+          "Pankaj Kanwar",
+          "David Lee",
+          "Jeffery Liao",
+          "Anton Lokhmotov",
+          "Francisco Massa",
+          "Peng Meng",
+          "Paulius Micikevicius",
+          "Colin Osborne",
+          "Gennady Pekhimenko",
+          "Arun Tejusve Raghunath Rajan",
+          "Dilip Sequeira",
+          "Ashish Sirasao",
+          "Fei Sun",
+          "Hanlin Tang",
+          "Michael Thomson",
+          "Frank Wei",
+          "Ephrem Wu",
+          "Lingjie Xu",
+          "Koichi Yamada",
+          "Bing Yu",
+          "George Yuan",
+          "Aaron Zhong",
+          "Peizhao Zhang",
+          "Yuchen Zhou"
+        ],
+        "year": 2020,
+        "venue": "ISCA",
+        "url": "https://arxiv.org/abs/1911.02549",
+        "publication": "https://ieeexplore.ieee.org/document/9138989/",
+        "name": "MLPerf Inference",
+        "zh": "用负载场景约束推理性能比较",
+        "method": "推理基准",
+        "guide": "区分单流、多流、服务器与离线等场景，让服务延迟、吞吐和质量要求得到可复核的定义。",
+        "question": "把同一硬件在离线和交互模式的指标放在一起，解释为何二者的排名可能不同。"
+      },
+      {
+        "title": "Efficient Training of Large Language Models on Distributed Infrastructures: A Survey",
+        "authors": [
+          "Jiangfei Duan",
+          "Shuo Zhang",
+          "Zerui Wang",
+          "Lijuan Jiang",
+          "Wenwen Qu",
+          "Qinghao Hu",
+          "Guoteng Wang",
+          "Qizhen Weng",
+          "Hang Yan",
+          "Xingcheng Zhang",
+          "Xipeng Qiu",
+          "Dahua Lin",
+          "Yonggang Wen",
+          "Xin Jin",
+          "Tianwei Zhang",
+          "Peng Sun"
+        ],
+        "year": 2024,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2407.20018",
+        "name": "Distributed LLM Training Survey",
+        "zh": "用系统综述检查训练基础设施地图",
+        "method": "领域综述",
+        "guide": "从大规模语言模型在分布式环境中的高效训练出发，整理并行、通信、内存和资源调度的主要路线。",
+        "question": "回到并行、故障恢复和集合通信三条路线，各选一篇方法论文对照这篇综述的分类。"
+      }
+    ],
+    "next_topics": [
+      "compiler",
+      "parallel"
+    ]
+  },
+  {
+    "slug": "compiler",
+    "title": "编译栈、算子与可信运行时",
+    "group": "基础架构与测量",
+    "question": "写下相同的模型表达式，为什么换硬件、编译器或算子库后性能和数值会发生变化？",
+    "sequence": "先看计算与访存的代价，再读张量表达、中间表示和调度搜索，最后回到动态推理内核。",
+    "current": "编译优化通过不断改变计算的物理实现获取性能。生产系统需要追溯图变换、精度设置、目标硬件与内核版本，并对优化后的结果重新验证。",
+    "exercise": "给注意力算子设计一份跨后端回归集。固定输入、容差、数据类型和资源约束，说明哪些差异属于预期数值误差。",
+    "papers": [
+      {
+        "title": "Efficient Processing of Deep Neural Networks: A Tutorial and Survey",
+        "authors": [
+          "Vivienne Sze",
+          "Yu-Hsin Chen",
+          "Tien-Ju Yang",
+          "Joel Emer"
+        ],
+        "year": 2017,
+        "venue": "Proceedings of the IEEE",
+        "url": "https://arxiv.org/abs/1703.09039",
+        "publication": "https://doi.org/10.1109/jproc.2017.2761740",
+        "name": "Efficient DNN Processing",
+        "zh": "建立硬件执行与数据搬运的成本模型",
+        "method": "体系结构综述",
+        "guide": "用存储层次、数据复用和能耗解释深度学习加速的主要约束，适合先补硬件词汇与测量口径。",
+        "question": "在同样的计算量下，算子分块变化为何会导致不同的数据搬运和能耗？"
+      },
+      {
+        "title": "Tensor Comprehensions: Framework-Agnostic High-Performance Machine Learning Abstractions",
+        "authors": [
+          "Nicolas Vasilache",
+          "Oleksandr Zinenko",
+          "Theodoros Theodoridis",
+          "Priya Goyal",
+          "Zachary DeVito",
+          "William S. Moses",
+          "Sven Verdoolaege",
+          "Andrew Adams",
+          "Albert Cohen"
+        ],
+        "year": 2018,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/1802.04730",
+        "name": "Tensor Comprehensions",
+        "zh": "把张量计算与具体实现分离",
+        "method": "张量表达",
+        "guide": "用框架无关的表达描述张量运算，再由编译工具生成具体执行方案，便于定位语义与性能的分层关系。",
+        "question": "手动标出计算含义、允许的变换与平台相关决定，哪些假设需要验证器检查？"
+      },
+      {
+        "title": "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+        "authors": [
+          "Tianqi Chen",
+          "Thierry Moreau",
+          "Ziheng Jiang",
+          "Lianmin Zheng",
+          "Eddie Yan",
+          "Haichen Shen",
+          "Meghan Cowan",
+          "Leyuan Wang",
+          "Yuwei Hu",
+          "Luis Ceze",
+          "Carlos Guestrin",
+          "Arvind Krishnamurthy"
+        ],
+        "year": 2018,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi18/presentation/chen",
+        "name": "TVM",
+        "zh": "从计算图到多后端算子优化",
+        "method": "编译系统",
+        "guide": "将图层优化、张量算子调度和目标后端连接成端到端编译流程，展示不同层次的优化决策。",
+        "question": "追踪一次算子融合前后的中间张量和测试边界，给生成代码保留哪些复现信息？"
+      },
+      {
+        "title": "Triton: an intermediate language and compiler for tiled neural network computations",
+        "authors": [
+          "Philippe Tillet",
+          "H. T. Kung",
+          "David Cox"
+        ],
+        "year": 2019,
+        "venue": "MAPL",
+        "url": "https://doi.org/10.1145/3315508.3329973",
+        "name": "Triton",
+        "zh": "面向分块计算的 GPU 编程抽象",
+        "method": "内核编译",
+        "guide": "以块为抽象组织矩阵与向量运算，使开发者表达数据并行工作，而把部分硬件细节留给编译器。",
+        "question": "把逻辑块、访存范围和硬件执行单元逐项对照，尤其注意边缘形状和掩码语义。"
+      },
+      {
+        "title": "MLIR: A Compiler Infrastructure for the End of Moore's Law",
+        "authors": [
+          "Chris Lattner",
+          "Mehdi Amini",
+          "Uday Bondhugula",
+          "Albert Cohen",
+          "Andy Davis",
+          "Jacques Pienaar",
+          "River Riddle",
+          "Tatiana Shpeisman",
+          "Nicolas Vasilache",
+          "Oleksandr Zinenko"
+        ],
+        "year": 2021,
+        "venue": "CGO",
+        "url": "https://arxiv.org/abs/2002.11054",
+        "publication": "https://doi.org/10.1109/cgo51591.2021.9370308",
+        "name": "MLIR",
+        "zh": "用多层中间表示连接领域抽象",
+        "method": "中间表示",
+        "guide": "通过可扩展方言和渐进降级组织编译基础设施，为多类模型和加速器共享变换工具提供框架。",
+        "question": "在哪一层最容易验证形状、类型和内存约束？它们降级后还有哪些信息可用？"
+      },
+      {
+        "title": "Ansor: Generating High-Performance Tensor Programs for Deep Learning",
+        "authors": [
+          "Lianmin Zheng",
+          "Chengfan Jia",
+          "Minmin Sun",
+          "Zhao Wu",
+          "Cody Hao Yu",
+          "Ameer Haj-Ali",
+          "Yida Wang",
+          "Jun Yang",
+          "Danyang Zhuo",
+          "Koushik Sen",
+          "Joseph E. Gonzalez",
+          "Ion Stoica"
+        ],
+        "year": 2020,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi20/presentation/zheng",
+        "name": "Ansor",
+        "zh": "自动搜索高性能张量程序",
+        "method": "自动调优",
+        "guide": "以分层搜索空间、代价模型和测量反馈探索算子执行策略，展示自动调优的收益与代价。",
+        "question": "把一次性搜索成本、目标机器差异和长期推理次数放在一起计算回报。"
+      },
+      {
+        "title": "TensorIR: An Abstraction for Automatic Tensorized Program Optimization",
+        "authors": [
+          "Siyuan Feng",
+          "Bohan Hou",
+          "Hongyi Jin",
+          "Wuwei Lin",
+          "Junru Shao",
+          "Ruihang Lai",
+          "Zihao Ye",
+          "Lianmin Zheng",
+          "Cody Hao Yu",
+          "Yong Yu",
+          "Tianqi Chen"
+        ],
+        "year": 2023,
+        "venue": "ASPLOS",
+        "url": "https://arxiv.org/abs/2207.04296",
+        "publication": "https://doi.org/10.1145/3575693.3576933",
+        "name": "TensorIR",
+        "zh": "让张量化与程序变换有显式语义",
+        "method": "程序变换",
+        "guide": "围绕张量程序块及其依赖关系表达变换，让调度器更系统地利用专门硬件指令。",
+        "question": "比较合法的调度变换与高性能调度变换，解释为什么还需要实机数值测试。"
+      },
+      {
+        "title": "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving",
+        "authors": [
+          "Zihao Ye",
+          "Lequn Chen",
+          "Ruihang Lai",
+          "Wuwei Lin",
+          "Yineng Zhang",
+          "Stephanie Wang",
+          "Tianqi Chen",
+          "Baris Kasikci",
+          "Vinod Grover",
+          "Arvind Krishnamurthy",
+          "Luis Ceze"
+        ],
+        "year": 2025,
+        "venue": "MLSys",
+        "url": "https://arxiv.org/abs/2501.01005",
+        "publication": "https://proceedings.mlsys.org/paper_files/paper/2025/hash/dbf02b21d77409a2db30e56866a8ab3a-Abstract-Conference.html",
+        "name": "FlashInfer",
+        "zh": "为动态推理组合注意力内核",
+        "method": "推理运行时",
+        "guide": "研究不同 KV 布局、请求长度和服务场景下的注意力实现，用可配置的内核和运行时支持异构批次。",
+        "question": "用相同的形状分布与缓存布局比较实现，检查极短请求下的调度开销。"
+      }
+    ],
+    "next_topics": [
+      "decode",
+      "certification"
+    ]
+  },
+  {
+    "slug": "cloud",
+    "title": "云端资源治理与容器边界",
+    "group": "基础架构与测量",
+    "question": "把训练或推理放进容器，资源配额、租户权限与宿主可信性分别由谁保证？",
+    "sequence": "先理解多资源公平性和集群控制面，再读作业放置、声明式编排与容器运行环境保护。",
+    "current": "控制面负责资源与身份的分配，运行时负责实施边界。追求利用率的混部优化与隔离保障必须分别度量，尤其是在容器和虚拟化层叠加时。",
+    "exercise": "为一个多用户训练平台画出控制面、节点和容器三层边界。把配额、设备授权、凭据、任务重启与审计分别放到负责的组件。",
+    "papers": [
+      {
+        "title": "Dominant Resource Fairness: Fair Allocation of Multiple Resource Types",
+        "authors": [
+          "Ali Ghodsi",
+          "Matei Zaharia",
+          "Benjamin Hindman",
+          "Andy Konwinski",
+          "Scott Shenker",
+          "Ion Stoica"
+        ],
+        "year": 2011,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi11/dominant-resource-fairness-fair-allocation-multiple-resource-types",
+        "name": "DRF",
+        "zh": "用主导资源份额理解多资源公平",
+        "method": "公平定义",
+        "guide": "把不同用户对计算、内存等多维资源的需求化为主导资源份额，给集群配额和资源调度提供经典分析框架。",
+        "question": "构造一个显存密集作业和一个计算密集作业，比较等分卡数与主导资源公平的结果。"
+      },
+      {
+        "title": "Omega: Flexible, Scalable Schedulers for Large Compute Clusters",
+        "authors": [
+          "Malte Schwarzkopf",
+          "Andy Konwinski",
+          "Michael Abd-El-Malek",
+          "John Wilkes"
+        ],
+        "year": 2013,
+        "venue": "EuroSys",
+        "url": "https://doi.org/10.1145/2465351.2465386",
+        "name": "Omega",
+        "zh": "共享集群状态的并发调度器",
+        "method": "控制面设计",
+        "guide": "研究多个调度器在共享状态上并发决策的架构与冲突处理，帮助理解控制面的扩展性与一致性要求。",
+        "question": "两个调度器同时选择同一设备时，哪一步才最终确定归属？旧计划需要怎样复核？"
+      },
+      {
+        "title": "Multi-resource packing for cluster schedulers",
+        "authors": [
+          "Robert Grandl",
+          "Ganesh Ananthanarayanan",
+          "Srikanth Kandula",
+          "Sriram Rao",
+          "Aditya Akella"
+        ],
+        "year": 2014,
+        "venue": "SIGCOMM",
+        "url": "https://doi.org/10.1145/2619239.2626334",
+        "name": "Tetris",
+        "zh": "在多维资源上放置混合作业",
+        "method": "资源装箱",
+        "guide": "考虑任务的多种资源需求与机器的剩余容量，研究如何减少因资源形状不匹配造成的碎片。",
+        "question": "把共享 GPU 的显存和网络带宽加入需求向量，辨别资源利用率与用户体验的差异。"
+      },
+      {
+        "title": "Large-scale cluster management at Google with Borg",
+        "authors": [
+          "Abhishek Verma",
+          "Luis Pedrosa",
+          "Madhukar Korupolu",
+          "David Oppenheimer",
+          "Eric Tune",
+          "John Wilkes"
+        ],
+        "year": 2015,
+        "venue": "EuroSys",
+        "url": "https://doi.org/10.1145/2741948.2741964",
+        "name": "Borg",
+        "zh": "从大规模生产集群理解任务生命周期",
+        "method": "生产系统",
+        "guide": "从准入控制、任务放置、混部和故障管理展示大规模共享计算集群如何工作，是阅读现代 AI 平台论文的底层参照。",
+        "question": "标出配额、优先级、抢占与失败重启的关系。任务重新调度后，旧节点上的资源由谁回收？"
+      },
+      {
+        "title": "Borg, Omega, and Kubernetes",
+        "authors": [
+          "Brendan Burns",
+          "Brian Grant",
+          "David Oppenheimer",
+          "Eric Brewer",
+          "John Wilkes"
+        ],
+        "year": 2016,
+        "venue": "Communications of the ACM",
+        "url": "https://doi.org/10.1145/2890784",
+        "name": "Borg, Omega and Kubernetes",
+        "zh": "对比三代集群编排的抽象选择",
+        "method": "体系演进",
+        "guide": "从系统演进角度梳理任务、资源组、服务发现与控制器设计，解释容器编排如何成为通用计算底座。",
+        "question": "比较期望状态与实际状态的时间差，分析持续协调对策略变更和撤权的意义。"
+      },
+      {
+        "title": "BlackBox: A Container Security Monitor for Protecting Containers on Untrusted Operating Systems",
+        "authors": [
+          "Alexander Van't Hof",
+          "Jason Nieh"
+        ],
+        "year": 2022,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi22/presentation/vant-hof",
+        "name": "BlackBox",
+        "zh": "保护不可信操作系统上的容器工作负载",
+        "method": "容器保护",
+        "guide": "讨论当宿主操作系统不在信任范围内时，怎样以细粒度保护机制约束其对容器应用的影响。",
+        "question": "与普通容器保护宿主的目标反向对照，列出仍需信任的组件和未被覆盖的外部输入输出。"
+      },
+      {
+        "title": "MettEagle: Costs and Benefits of Implementing Containers on Microkernels",
+        "authors": [
+          "Till Miemietz",
+          "Viktor Reusch",
+          "Matthias Hille",
+          "Lars Wrenger",
+          "Jana Eisoldt",
+          "Jan Klötzke",
+          "Max Kurze",
+          "Adam Lackorzynski",
+          "Michael Roitzsch",
+          "Hermann Härtig"
+        ],
+        "year": 2025,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi25/presentation/miemietz",
+        "name": "MettEagle",
+        "zh": "用微内核实现容器的收益与开销",
+        "method": "隔离实现",
+        "guide": "从微内核与传统操作系统的实现差异出发，研究把容器隔离重新组织到不同内核边界的效益与代价。",
+        "question": "检查系统调用交互、共享服务与兼容性成本，哪些工作负载最容易受边界切换影响？"
+      },
+      {
+        "title": "JANUS: Cross-World, Cooperative Nested Virtualization for Secure Containers",
+        "authors": [
+          "Jiangshan Lai",
+          "Hang Huang",
+          "Quan Xu",
+          "Zhen Ren",
+          "Wenlong Hou",
+          "Wei Guo",
+          "Jia Rao",
+          "Hui Lu",
+          "Weidong Han",
+          "Jiesheng Wu",
+          "Jiang Liu",
+          "Naixuan Guan",
+          "Yibin Shen",
+          "Feng Yu",
+          "Xu Wang",
+          "Shiqiang Zhang",
+          "Zhiheng Tao",
+          "Yisheng Xie",
+          "Song Wu",
+          "Hai Jin"
+        ],
+        "year": 2026,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi26/presentation/lai",
+        "name": "JANUS",
+        "zh": "安全容器中的协同嵌套虚拟化",
+        "method": "嵌套虚拟化",
+        "guide": "研究云上运行安全容器时额外虚拟化层产生的协调与内存管理开销，展示隔离机制如何影响系统路径。",
+        "question": "沿着一次内存访问标出地址转换和验证边界，核对优化后各层的信任关系是否改变。"
+      }
+    ],
+    "next_topics": [
+      "cluster",
+      "sandbox"
+    ]
+  },
+  {
+    "slug": "parallel",
+    "title": "分布式训练与并行策略",
+    "group": "训练与可靠性",
+    "question": "模型放不下一张卡时，参数、激活和优化器状态分别应由谁持有？",
+    "sequence": "从数据并行的同步边界走到流水线、张量切分、状态分片，最后读自动搜索与大规模工程。",
+    "current": "单一并行方式很少覆盖整个训练栈。选择切分策略时还要给通信峰值、恢复边界和训练状态一致性留出余量。",
+    "exercise": "为一个训练步列出每张卡上的状态所有者、通信操作和持久化时机，标记一次中断后需要重新取得的数据。",
+    "papers": [
+      {
+        "title": "PyTorch Distributed: Experiences on Accelerating Data Parallel Training",
+        "authors": [
+          "Shen Li",
+          "Yanli Zhao",
+          "Rohan Varma",
+          "Omkar Salpekar",
+          "Pieter Noordhuis",
+          "Teng Li",
+          "Adam Paszke",
+          "Jeff Smith",
+          "Brian Vaughan",
+          "Pritam Damania",
+          "Soumith Chintala"
+        ],
+        "year": 2020,
+        "venue": "PVLDB",
+        "url": "https://arxiv.org/abs/2006.15704",
+        "publication": "https://doi.org/10.14778/3415478.3415530",
+        "name": "PyTorch DDP",
+        "zh": "理解梯度同步与计算重叠",
+        "method": "数据并行",
+        "guide": "按梯度就绪顺序组织通信桶，让反向传播与集合通信尽可能重叠，给出框架落地时的实现约束。",
+        "question": "从一张反向传播图推导各个桶何时能发出，注意跨进程执行顺序的一致性。"
+      },
+      {
+        "title": "GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism",
+        "authors": [
+          "Yanping Huang",
+          "Youlong Cheng",
+          "Ankur Bapna",
+          "Orhan Firat",
+          "Mia Xu Chen",
+          "Dehao Chen",
+          "HyoukJoong Lee",
+          "Jiquan Ngiam",
+          "Quoc V. Le",
+          "Yonghui Wu",
+          "Zhifeng Chen"
+        ],
+        "year": 2019,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1811.06965",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2019/hash/093f65e080a295f8076b1c5722a46aa2-Abstract.html",
+        "name": "GPipe",
+        "zh": "把一个批次拆成流水线微批",
+        "method": "流水线并行",
+        "guide": "按层把网络分段，让不同微批填充流水线，用重计算缓解中间激活的存储开销。",
+        "question": "画出填充和排空阶段，算一算增加微批数如何改变气泡与显存。"
+      },
+      {
+        "title": "PipeDream: Generalized Pipeline Parallelism for DNN Training",
+        "authors": [
+          "Deepak Narayanan",
+          "Aaron Harlap",
+          "Amar Phanishayee",
+          "Vivek Seshadri",
+          "Nikhil R. Devanur",
+          "Gregory R. Ganger",
+          "Phillip B. Gibbons",
+          "Matei Zaharia"
+        ],
+        "year": 2019,
+        "venue": "SOSP",
+        "url": "https://doi.org/10.1145/3341301.3359646",
+        "name": "PipeDream",
+        "zh": "用多个参数版本维持流水线执行",
+        "method": "异步流水线",
+        "guide": "关注流水线并行中前向与反向传播使用的权重版本，把设备空闲与参数陈旧问题放在同一设计中。",
+        "question": "对照 GPipe 的更新边界，明确哪些版本要跨阶段保存，恢复时怎样保持一致。"
+      },
+      {
+        "title": "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism",
+        "authors": [
+          "Mohammad Shoeybi",
+          "Mostofa Patwary",
+          "Raul Puri",
+          "Patrick LeGresley",
+          "Jared Casper",
+          "Bryan Catanzaro"
+        ],
+        "year": 2019,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/1909.08053",
+        "name": "Megatron-LM",
+        "zh": "在 Transformer 层内部切分矩阵",
+        "method": "张量并行",
+        "guide": "利用注意力和前馈网络的结构组合列切与行切，减少分片矩阵计算之间需要的通信。",
+        "question": "手推一层前馈网络里每个设备的张量形状，标记必须合并的中间量。"
+      },
+      {
+        "title": "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models",
+        "authors": [
+          "Samyam Rajbhandari",
+          "Jeff Rasley",
+          "Olatunji Ruwase",
+          "Yuxiong He"
+        ],
+        "year": 2020,
+        "venue": "SC",
+        "url": "https://arxiv.org/abs/1910.02054",
+        "publication": "https://doi.org/10.1109/sc41405.2020.00024",
+        "name": "ZeRO",
+        "zh": "分阶段消除训练状态冗余",
+        "method": "状态分片",
+        "guide": "将优化器状态、梯度和参数的分片分成渐进阶段，给出显存与通信之间的系统化成本分析。",
+        "question": "区分平均占用与峰值占用。分片检查点中缺少一个分片时，哪些状态无法恢复？"
+      },
+      {
+        "title": "Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM",
+        "authors": [
+          "Deepak Narayanan",
+          "Mohammad Shoeybi",
+          "Jared Casper",
+          "Patrick LeGresley",
+          "Mostofa Patwary",
+          "Vijay Anand Korthikanti",
+          "Dmitri Vainbrand",
+          "Prethvi Kashinkunti",
+          "Julie Bernauer",
+          "Bryan Catanzaro",
+          "Amar Phanishayee",
+          "Matei Zaharia"
+        ],
+        "year": 2021,
+        "venue": "SC",
+        "url": "https://arxiv.org/abs/2104.04473",
+        "publication": "https://doi.org/10.1145/3458817.3476209",
+        "name": "Megatron 3D",
+        "zh": "把数据、张量和流水线并行放在同一个集群",
+        "method": "混合并行",
+        "guide": "比较并行维度及其通信模式，讨论交错流水线如何在大规模 GPU 集群上减少空闲。",
+        "question": "对照节点内和节点间带宽，判断哪类通信最不适合跨节点放置。"
+      },
+      {
+        "title": "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning",
+        "authors": [
+          "Lianmin Zheng",
+          "Zhuohan Li",
+          "Hao Zhang",
+          "Yonghao Zhuang",
+          "Zhifeng Chen",
+          "Yanping Huang",
+          "Yida Wang",
+          "Yuanzhong Xu",
+          "Danyang Zhuo",
+          "Eric P. Xing",
+          "Joseph E. Gonzalez",
+          "Ion Stoica"
+        ],
+        "year": 2022,
+        "venue": "OSDI",
+        "url": "https://arxiv.org/abs/2201.12023",
+        "publication": "https://www.usenix.org/conference/osdi22/presentation/zheng-lianmin",
+        "name": "Alpa",
+        "zh": "自动搜索算子内与算子间并行方案",
+        "method": "自动并行",
+        "guide": "把跨设备组的阶段划分与设备组内部的张量策略分层求解，以代价模型缩小并行搜索空间。",
+        "question": "看搜索代价如何估算。若设备有不同的隔离域或故障域，哪些计划必须显式排除？"
+      },
+      {
+        "title": "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs",
+        "authors": [
+          "Ziheng Jiang",
+          "Haibin Lin",
+          "Yinmin Zhong",
+          "Qi Huang",
+          "Yangrui Chen",
+          "Zhi Zhang",
+          "Yanghua Peng",
+          "Xiang Li",
+          "Cong Xie",
+          "Shibiao Nong",
+          "Yulu Jia",
+          "Sun He",
+          "Hongmin Chen",
+          "Zhihao Bai",
+          "Qi Hou",
+          "Shipeng Yan",
+          "Ding Zhou",
+          "Yiyao Sheng",
+          "Zhuo Jiang",
+          "Haohan Xu",
+          "Haoran Wei",
+          "Zhang Zhang",
+          "Pengfei Nie",
+          "Leqi Zou",
+          "Sida Zhao",
+          "Liang Xiang",
+          "Zherui Liu",
+          "Zhe Li",
+          "Xiaoying Jia",
+          "Jianxi Ye",
+          "Xin Jin",
+          "Xin Liu"
+        ],
+        "year": 2024,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng",
+        "name": "MegaScale",
+        "zh": "万卡训练中的通信、稳定性与可观测性",
+        "method": "生产系统",
+        "guide": "从算法、并行、网络和运维多个层次拆解大规模训练，呈现单机实验难以暴露的瓶颈与故障恢复成本。",
+        "question": "选择一个真实异常，沿着症状、定位、处置和验证梳理依赖的遥测信息。"
+      }
+    ],
+    "next_topics": [
+      "communication",
+      "resilience"
+    ]
+  },
+  {
+    "slug": "moe",
+    "title": "MoE 路由与稀疏训练",
+    "group": "训练与可靠性",
+    "question": "只激活部分参数为什么仍会遇到显存、通信和尾延迟瓶颈？",
+    "sequence": "先理解门控与容量上限，再比较专家并行、块稀疏执行和训练状态解耦。",
+    "current": "稀疏化削减了每个 token 的部分计算，却把开销转移到路由、负载均衡与跨设备交换。数据依赖的路由还需单独审视可观测性。",
+    "exercise": "画一张 token 到专家、再到设备的映射图，检查热点专家、跨域传输和丢弃策略分别改变了什么。",
+    "papers": [
+      {
+        "title": "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer",
+        "authors": [
+          "Noam Shazeer",
+          "Azalia Mirhoseini",
+          "Krzysztof Maziarz",
+          "Andy Davis",
+          "Quoc Le",
+          "Geoffrey Hinton",
+          "Jeff Dean"
+        ],
+        "year": 2017,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/1701.06538",
+        "publication": "https://openreview.net/forum?id=B1ckMDqlg",
+        "name": "Sparsely-Gated MoE",
+        "zh": "用稀疏门控扩大模型容量",
+        "method": "条件计算",
+        "guide": "只把输入分配给少量专家，用辅助目标控制路由负载。它建立了总参数量和单次计算量可以分离的基本模型。",
+        "question": "比较门控分数、被选次数与真实计算量。三者是否一定同时均衡？"
+      },
+      {
+        "title": "GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding",
+        "authors": [
+          "Dmitry Lepikhin",
+          "HyoukJoong Lee",
+          "Yuanzhong Xu",
+          "Dehao Chen",
+          "Orhan Firat",
+          "Yanping Huang",
+          "Maxim Krikun",
+          "Noam Shazeer",
+          "Zhifeng Chen"
+        ],
+        "year": 2020,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2006.16668",
+        "name": "GShard",
+        "zh": "自动分片大规模条件计算模型",
+        "method": "专家并行",
+        "guide": "结合稀疏专家与编译器分片，把路由、分组和容量约束映射到设备网格上。",
+        "question": "沿着路由和回收各画一次集合通信，判断组大小如何影响可扩展性。"
+      },
+      {
+        "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",
+        "authors": [
+          "William Fedus",
+          "Barret Zoph",
+          "Noam Shazeer"
+        ],
+        "year": 2022,
+        "venue": "JMLR",
+        "url": "https://arxiv.org/abs/2101.03961",
+        "publication": "https://www.jmlr.org/papers/v23/21-0998.html",
+        "name": "Switch Transformer",
+        "zh": "用单专家路由简化稀疏训练",
+        "method": "负载均衡",
+        "guide": "将每个 token 的选择简化为单个专家，讨论训练稳定性、低精度以及容量限制。",
+        "question": "看溢出 token 的处理方式。比较吞吐时也要查看每组样本实际获得的计算量。"
+      },
+      {
+        "title": "DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training to Power Next-Generation AI Scale",
+        "authors": [
+          "Samyam Rajbhandari",
+          "Conglong Li",
+          "Zhewei Yao",
+          "Minjia Zhang",
+          "Reza Yazdani Aminabadi",
+          "Ammar Ahmad Awan",
+          "Jeff Rasley",
+          "Yuxiong He"
+        ],
+        "year": 2022,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2201.05596",
+        "publication": "https://proceedings.mlr.press/v162/rajbhandari22a",
+        "name": "DeepSpeed-MoE",
+        "zh": "联合设计专家训练和低延迟推理",
+        "method": "并行编排",
+        "guide": "从模型结构与系统实现两侧减少稀疏模型的训练和服务成本，并讨论专家与其他并行方式的组合。",
+        "question": "分开阅读训练和小批推理结果，找出两种场景下瓶颈转移的原因。"
+      },
+      {
+        "title": "Tutel: Adaptive Mixture-of-Experts at Scale",
+        "authors": [
+          "Changho Hwang",
+          "Wei Cui",
+          "Yifan Xiong",
+          "Ziyue Yang",
+          "Ze Liu",
+          "Han Hu",
+          "Zilong Wang",
+          "Rafael Salas",
+          "Jithin Jose",
+          "Prabhat Ram",
+          "Joe Chau",
+          "Peng Cheng",
+          "Fan Yang",
+          "Mao Yang",
+          "Yongqiang Xiong"
+        ],
+        "year": 2023,
+        "venue": "MLSys",
+        "url": "https://arxiv.org/abs/2206.03382",
+        "publication": "https://proceedings.mlsys.org/paper_files/paper/2023/hash/5616d34cf8ff73942cfd5aa922842556-Abstract-mlsys2023.html",
+        "name": "Tutel",
+        "zh": "按负载调整并行与流水策略",
+        "method": "自适应并行",
+        "guide": "让并行和通信流水方案随专家负载变化，缓和静态策略对不同数据批次的不适应。",
+        "question": "读策略切换的代价，思考快速变化的路由分布会不会让优化失效。"
+      },
+      {
+        "title": "MegaBlocks: Efficient Sparse Training with Mixture-of-Experts",
+        "authors": [
+          "Trevor Gale",
+          "Deepak Narayanan",
+          "Cliff Young",
+          "Matei Zaharia"
+        ],
+        "year": 2023,
+        "venue": "MLSys",
+        "url": "https://arxiv.org/abs/2211.15841",
+        "publication": "https://proceedings.mlsys.org/paper_files/paper/2023/hash/5a54f79333768effe7e8927bcccffe40-Abstract-mlsys2023.html",
+        "name": "MegaBlocks",
+        "zh": "用块稀疏计算避免丢弃 token",
+        "method": "稀疏内核",
+        "guide": "把不均匀的专家批次转成块稀疏矩阵计算，减少固定容量带来的填充浪费或样本丢弃。",
+        "question": "比较无丢弃和固定容量设置时，检查训练语义、内核效率与额外显存是否都可比。"
+      },
+      {
+        "title": "DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models",
+        "authors": [
+          "Damai Dai",
+          "Chengqi Deng",
+          "Chenggang Zhao",
+          "R. X. Xu",
+          "Huazuo Gao",
+          "Deli Chen",
+          "Jiashi Li",
+          "Wangding Zeng",
+          "Xingkai Yu",
+          "Y. Wu",
+          "Zhenda Xie",
+          "Y. K. Li",
+          "Panpan Huang",
+          "Fuli Luo",
+          "Chong Ruan",
+          "Zhifang Sui",
+          "Wenfeng Liang"
+        ],
+        "year": 2024,
+        "venue": "ACL",
+        "url": "https://arxiv.org/abs/2401.06066",
+        "publication": "https://aclanthology.org/2024.acl-long.70/",
+        "name": "DeepSeekMoE",
+        "zh": "让专家承担更细的专门知识",
+        "method": "专家分工",
+        "guide": "通过细粒度专家和共享专家设计，研究如何减少不同专家之间的知识冗余，给路由和执行系统提出更细的组织要求。",
+        "question": "与 Switch Transformer 对照，考察专家粒度如何同时改变负载均衡、通信与路由统计。"
+      },
+      {
+        "title": "SYMI: Efficient Mixture-of-Experts Training via Model and Optimizer State Decoupling",
+        "authors": [
+          "Athinagoras Skiadopoulos",
+          "Mark Zhao",
+          "Swapnil Gandhi",
+          "Thomas Norrie",
+          "Shrijeet Mukherjee",
+          "Christos Kozyrakis"
+        ],
+        "year": 2026,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi26/presentation/skiadopoulos",
+        "name": "SYMI",
+        "zh": "分离专家模型与优化器状态",
+        "method": "状态解耦",
+        "guide": "将专家参数与优化器状态的放置问题分开处理，重新审视负载均衡、通信和状态归属。",
+        "question": "和 ZeRO 对照，追踪专家参数移动时如何保持优化器更新与检查点语义一致。"
+      }
+    ],
+    "next_topics": [
+      "parallel",
+      "isolation"
+    ]
+  },
+  {
+    "slug": "cluster",
+    "title": "GPU 集群、公平性与资源隔离",
+    "group": "训练与可靠性",
+    "question": "高利用率、短作业低延迟和租户资源承诺发生冲突时，调度器应保护什么？",
+    "sequence": "从生产作业分析入门，再比较时间复用、队列、公平份额、拓扑保证、异构性能和统计效率。",
+    "current": "集群调度正从分配多少卡转向分配多少有效进展。跨机通信和不同加速器带来的性能干扰，需要和资源配额分别验证。",
+    "exercise": "构造短实验、长训练与高通信作业共存的队列，对比完工时间、最差减速、饥饿风险和可兑现资源。",
+    "papers": [
+      {
+        "title": "Analysis of Large-Scale Multi-Tenant GPU Clusters for DNN Training Workloads",
+        "authors": [
+          "Myeongjae Jeon",
+          "Shivaram Venkataraman",
+          "Amar Phanishayee",
+          "Junjie Qian",
+          "Wencong Xiao",
+          "Fan Yang"
+        ],
+        "year": 2019,
+        "venue": "ATC",
+        "url": "https://www.usenix.org/conference/atc19/presentation/jeon",
+        "name": "Philly",
+        "zh": "从生产轨迹理解多租户 GPU 集群",
+        "method": "实证分析",
+        "guide": "从真实训练作业分布、排队和失败记录出发，解释为什么单看平均 GPU 利用率不足以描述集群体验。",
+        "question": "区分资源申请量、实际使用量和失败重试成本。哪些分布可能随大模型训练变化？"
+      },
+      {
+        "title": "Gandiva: Introspective Cluster Scheduling for Deep Learning",
+        "authors": [
+          "Wencong Xiao",
+          "Romil Bhardwaj",
+          "Ramachandran Ramjee",
+          "Muthian Sivathanu",
+          "Nipun Kwatra",
+          "Zhenhua Han",
+          "Pratyush Patel",
+          "Xuan Peng",
+          "Hanyu Zhao",
+          "Quanlu Zhang",
+          "Fan Yang",
+          "Lidong Zhou"
+        ],
+        "year": 2018,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi18/presentation/xiao",
+        "name": "Gandiva",
+        "zh": "利用迭代规律复用加速器",
+        "method": "时间复用",
+        "guide": "通过观察迭代行为安排时间共享、迁移和作业匹配，使调试任务和长训练更灵活地共处。",
+        "question": "关注切换点和设备状态保存。可共享时间片不代表不同作业之间天然有安全隔离。"
+      },
+      {
+        "title": "Tiresias: A GPU Cluster Manager for Distributed Deep Learning",
+        "authors": [
+          "Juncheng Gu",
+          "Mosharaf Chowdhury",
+          "Kang G. Shin",
+          "Yibo Zhu",
+          "Myeongjae Jeon",
+          "Junjie Qian",
+          "Hongqiang Liu",
+          "Chuanxiong Guo"
+        ],
+        "year": 2019,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi19/presentation/gu",
+        "name": "Tiresias",
+        "zh": "在不知道作业时长时决定先服务谁",
+        "method": "队列调度",
+        "guide": "用已获得的服务量等信息对分布式训练作业排序，缓解大作业占队造成的等待。",
+        "question": "对比已知剩余时间的理想策略，检查长作业在什么条件下会受到不公平对待。"
+      },
+      {
+        "title": "Themis: Fair and Efficient GPU Cluster Scheduling",
+        "authors": [
+          "Kshiteej Mahajan",
+          "Arjun Balasubramanian",
+          "Arjun Singhvi",
+          "Shivaram Venkataraman",
+          "Aditya Akella",
+          "Amar Phanishayee",
+          "Shuchi Chawla"
+        ],
+        "year": 2020,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi20/presentation/mahajan",
+        "name": "Themis",
+        "zh": "用完成时间公平性衡量 GPU 分配",
+        "method": "公平定义",
+        "guide": "考虑不同放置方式给训练速度带来的差异，用完成时间相对基准的变化衡量公平。",
+        "question": "回答为何两名用户得到同样卡时仍可能不公平，再比较它和推理 VTC 的不同分母。"
+      },
+      {
+        "title": "HiveD: Sharing a GPU Cluster for Deep Learning with Guarantees",
+        "authors": [
+          "Hanyu Zhao",
+          "Zhenhua Han",
+          "Zhi Yang",
+          "Quanlu Zhang",
+          "Fan Yang",
+          "Lidong Zhou",
+          "Mao Yang",
+          "Francis C.M. Lau",
+          "Yuqi Wang",
+          "Yifan Xiong",
+          "Bin Wang"
+        ],
+        "year": 2020,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi20/presentation/zhao-hanyu",
+        "name": "HiveD",
+        "zh": "在共享集群中兑现拓扑资源承诺",
+        "method": "资源保证",
+        "guide": "用虚拟集群与物理拓扑之间的映射，处理碎片化导致的配额够用却无法获得合适设备组的问题。",
+        "question": "检查承诺的资源形状和回收规则。哪些网络或内存干扰仍在保证范围之外？"
+      },
+      {
+        "title": "Heterogeneity-Aware Cluster Scheduling Policies for Deep Learning Workloads",
+        "authors": [
+          "Deepak Narayanan",
+          "Keshav Santhanam",
+          "Fiodar Kazhamiaka",
+          "Amar Phanishayee",
+          "Matei Zaharia"
+        ],
+        "year": 2020,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi20/presentation/narayanan-deepak",
+        "name": "Gavel",
+        "zh": "把异构设备上的吞吐差异纳入调度",
+        "method": "异构调度",
+        "guide": "通过不同设备上测得的吞吐建立统一抽象，让多种调度目标能够感知加速器差异。",
+        "question": "若性能估计过时或输入分布改变，先受影响的是整体效率还是个别用户的承诺？"
+      },
+      {
+        "title": "Pollux: Co-adaptive Cluster Scheduling for Goodput-Optimized Deep Learning",
+        "authors": [
+          "Aurick Qiao",
+          "Sang Keun Choe",
+          "Suhas Jayaram Subramanya",
+          "Willie Neiswanger",
+          "Qirong Ho",
+          "Hao Zhang",
+          "Gregory R. Ganger",
+          "Eric P. Xing"
+        ],
+        "year": 2021,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi21/presentation/qiao",
+        "name": "Pollux",
+        "zh": "联合优化统计效率与系统吞吐",
+        "method": "弹性训练",
+        "guide": "用单位时间的有效训练进度连接资源分配、批大小和收敛效率，打破吞吐越高训练越快的直觉。",
+        "question": "读论文对 goodput 的定义。与推理服务里的同名指标相比，它度量的是哪种进展？"
+      },
+      {
+        "title": "CASSINI: Network-Aware Job Scheduling in Machine Learning Clusters",
+        "authors": [
+          "Sudarsanan Rajasekaran",
+          "Manya Ghobadi",
+          "Aditya Akella"
+        ],
+        "year": 2024,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi24/presentation/rajasekaran",
+        "name": "CASSINI",
+        "zh": "错开训练作业的通信高峰",
+        "method": "网络感知",
+        "guide": "利用训练迭代中相对稳定的通信周期调节放置与时间偏移，减少共享链路上的重叠。",
+        "question": "观察不同作业的周期漂移和突发流量，分析在什么条件下应重新规划。"
+      }
+    ],
+    "next_topics": [
+      "cloud",
+      "serving"
+    ]
+  },
+  {
+    "slug": "resilience",
+    "title": "故障恢复与训练正确性",
+    "group": "训练与可靠性",
+    "question": "任务仍在运行，怎么知道它没有算错？发生故障后该从哪一步恢复？",
+    "sequence": "先读检查点的时间与空间成本，再区分硬件故障、抢占、慢节点和不报错的语义偏差。",
+    "current": "恢复机制逐渐前移到内存、副本和梯度通信路径。系统可用性与训练正确性是两种证据，恢复成功仍要核验优化器与数据进度。",
+    "exercise": "列一张故障矩阵。分别记录可观测信号、最大丢失进度、恢复时延、状态一致性与可接受的精度偏差。",
+    "papers": [
+      {
+        "title": "CheckFreq: Frequent, Fine-Grained DNN Checkpointing",
+        "authors": [
+          "Jayashree Mohan",
+          "Amar Phanishayee",
+          "Vijay Chidambaram"
+        ],
+        "year": 2021,
+        "venue": "FAST",
+        "url": "https://www.usenix.org/conference/fast21/presentation/mohan",
+        "name": "CheckFreq",
+        "zh": "什么时候保存一次训练状态？",
+        "method": "检查点",
+        "guide": "把快照与持久化拆开，研究在细粒度训练步上隐藏检查点开销，并根据开销选择频率。",
+        "question": "手算不同故障间隔与持久化时间下的损失，明确在异步写入期间哪一份状态已经可恢复。"
+      },
+      {
+        "title": "GEMINI: Fast Failure Recovery in Distributed Training with In-Memory Checkpoints",
+        "authors": [
+          "Zhuang Wang",
+          "Zhen Jia",
+          "Shuai Zheng",
+          "Zhen Zhang",
+          "Xinwei Fu",
+          "T. S. Eugene Ng",
+          "Yida Wang"
+        ],
+        "year": 2023,
+        "venue": "SOSP",
+        "url": "https://doi.org/10.1145/3600006.3613145",
+        "name": "GEMINI",
+        "zh": "用分布式内存检查点缩短恢复路径",
+        "method": "副本放置",
+        "guide": "把状态副本留在其他机器的内存中，联合考虑冗余放置和检查点通信调度。",
+        "question": "检查故障模型是否允许机架相关故障。内存中的副本还需要什么访问控制？"
+      },
+      {
+        "title": "Oobleck: Resilient Distributed Training of Large Models Using Pipeline Templates",
+        "authors": [
+          "Insu Jang",
+          "Zhenning Yang",
+          "Zhen Zhang",
+          "Xin Jin",
+          "Mosharaf Chowdhury"
+        ],
+        "year": 2023,
+        "venue": "SOSP",
+        "url": "https://arxiv.org/abs/2309.08125",
+        "publication": "https://doi.org/10.1145/3600006.3613152",
+        "name": "Oobleck",
+        "zh": "通过流水线模板重构受损训练拓扑",
+        "method": "弹性恢复",
+        "guide": "预先规划不同大小的流水线模板，故障后重组可用设备，利用幸存副本继续训练。",
+        "question": "画出模板间的参数对应关系，找出保证可以恢复所依赖的副本条件。"
+      },
+      {
+        "title": "Bamboo: Making Preemptible Instances Resilient for Affordable Training of Large DNNs",
+        "authors": [
+          "John Thorpe",
+          "Pengzhan Zhao",
+          "Jonathan Eyolfson",
+          "Yifan Qiao",
+          "Zhihao Jia",
+          "Minjia Zhang",
+          "Ravi Netravali",
+          "Guoqing Harry Xu"
+        ],
+        "year": 2023,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi23/presentation/thorpe",
+        "name": "Bamboo",
+        "zh": "让容易被抢占的设备参与大模型训练",
+        "method": "冗余执行",
+        "guide": "利用流水线空隙执行冗余工作，减少节点消失后完整重启的代价。",
+        "question": "比较平均价格、抢占相关性和冗余成本。廉价机器比例上升会怎样改变有效训练成本？"
+      },
+      {
+        "title": "Holmes: Localizing Irregularities in LLM Training with Mega-scale GPU Clusters",
+        "authors": [
+          "Zhiyi Yao",
+          "Pengbo Hu",
+          "Congcong Miao",
+          "Xuya Jia",
+          "Zuning Liang",
+          "Yuedong Xu",
+          "Chunzhi He",
+          "Hao Lu",
+          "Mingzhuo Chen",
+          "Xiang Li",
+          "Zekun He",
+          "Yachen Wang",
+          "Xianneng Zou",
+          "Junchen Jiang"
+        ],
+        "year": 2025,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi25/presentation/yao",
+        "name": "Holmes",
+        "zh": "定位大规模训练中的性能异常",
+        "method": "故障诊断",
+        "guide": "从跨设备的执行异常中定位慢节点和不规则行为，把集群级问题缩小到可排查的局部。",
+        "question": "区分根因节点与被同步操作拖慢的其他节点。没有设备报错时还可以依赖什么证据？"
+      },
+      {
+        "title": "Training with Confidence: Catching Silent Errors in Deep Learning Training with Automated Proactive Checks",
+        "authors": [
+          "Yuxuan Jiang",
+          "Ziming Zhou",
+          "Boyu Xu",
+          "Beijie Liu",
+          "Runhui Xu",
+          "Peng Huang"
+        ],
+        "year": 2025,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi25/presentation/jiang",
+        "name": "TrainCheck",
+        "zh": "主动检查训练中的静默错误",
+        "method": "不变量验证",
+        "guide": "从训练过程提取应当成立的不变量，在运行时核对状态与操作关系，补充仅看损失曲线和进程存活的监控。",
+        "question": "区分检测到偏离和证明训练正确。未覆盖的训练阶段还需要什么检查？"
+      },
+      {
+        "title": "Checkmate: Zero Performance Overhead Model Checkpointing via Network Gradient Replication",
+        "authors": [
+          "Ankit Bhardwaj",
+          "Weiyang Wang",
+          "Jeremy Carin",
+          "Adam Belay",
+          "Manya Ghobadi"
+        ],
+        "year": 2026,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi26/presentation/bhardwaj",
+        "name": "Checkmate",
+        "zh": "利用网络中的梯度副本构造恢复点",
+        "method": "通信复用",
+        "guide": "把检查点设计和分布式梯度同步结合，减少专门为保存状态而暂停训练和复制大模型的需要。",
+        "question": "追踪梯度与参数、优化器状态之间的对应，检查额外网络容量和故障假设。"
+      },
+      {
+        "title": "Sparse Checkpointing for Fast and Reliable MoE Training",
+        "authors": [
+          "Swapnil Gandhi",
+          "Christos Kozyrakis"
+        ],
+        "year": 2026,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi26/presentation/gandhi",
+        "name": "MoEvement",
+        "zh": "为稀疏专家训练设计检查点",
+        "method": "稀疏状态",
+        "guide": "针对专家模型训练状态庞大且更新不均的问题选择保存对象，研究如何减少持久化压力并保持同步语义。",
+        "question": "用一个长时间不活跃的专家做例子，判断恢复时应使用哪份权重和优化器状态。"
+      }
+    ],
+    "next_topics": [
+      "verification",
+      "operations"
+    ]
+  },
+  {
+    "slug": "communication",
+    "title": "集合通信与训练网络",
+    "group": "训练与可靠性",
+    "question": "所有 GPU 都在等待同一步同步时，怎样判断问题来自带宽、调度还是不可靠节点？",
+    "sequence": "从同步训练和梯度压缩出发，比较网内聚合、拓扑算法、自动调优与长尾容错。",
+    "current": "通信开始参与训练语义。压缩、容错和共享交换机状态都可能影响精度、故障恢复和租户隔离，应同时报告时间与达到目标精度的成本。",
+    "exercise": "为一个多机训练步画出梯度从产生到被使用的关键路径，注明通信状态的租户归属、重试条件和数值容差。",
+    "papers": [
+      {
+        "title": "Horovod: fast and easy distributed deep learning in TensorFlow",
+        "authors": [
+          "Alexander Sergeev",
+          "Mike Del Balso"
+        ],
+        "year": 2018,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/1802.05799",
+        "name": "Horovod",
+        "zh": "用集合通信简化分布式训练接入",
+        "method": "同步训练",
+        "guide": "通过标准接口和环形归约组织跨工作节点的梯度同步，把并行训练中的通信模式具体化。",
+        "question": "计算一次同步的数据量和最慢节点造成的等待。增加节点时有哪些延迟无法平均掉？"
+      },
+      {
+        "title": "QSGD: Communication-Efficient SGD via Gradient Quantization and Encoding",
+        "authors": [
+          "Dan Alistarh",
+          "Demjan Grubic",
+          "Jerry Li",
+          "Ryota Tomioka",
+          "Milan Vojnovic"
+        ],
+        "year": 2017,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1610.02132",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2017/hash/6c340f25839e6acdc73414517203f5f0-Abstract.html",
+        "name": "QSGD",
+        "zh": "用量化交换通信量与估计方差",
+        "method": "梯度量化",
+        "guide": "把梯度压缩与优化收敛性放在同一问题中，研究通信位数和学习过程之间的取舍。",
+        "question": "区分单步通信减少和达到相同目标质量的总时间，记录压缩引入的误差来源。"
+      },
+      {
+        "title": "PowerSGD: Practical Low-Rank Gradient Compression for Distributed Optimization",
+        "authors": [
+          "Thijs Vogels",
+          "Sai Praneeth Karimireddy",
+          "Martin Jaggi"
+        ],
+        "year": 2019,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1905.13727",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2019/hash/d9fbed9da256e344c1fa46bb46c34c5f-Abstract.html",
+        "name": "PowerSGD",
+        "zh": "利用低秩结构压缩梯度通信",
+        "method": "低秩压缩",
+        "guide": "使用低秩近似和误差反馈减少跨节点传输，并考虑如何利用标准集合通信接口。",
+        "question": "对照逐元素量化，核对压缩本身的计算开销与需要在检查点里保存的额外状态。"
+      },
+      {
+        "title": "Scaling Distributed Machine Learning with In-Network Aggregation",
+        "authors": [
+          "Amedeo Sapio",
+          "Marco Canini",
+          "Chen-Yu Ho",
+          "Jacob Nelson",
+          "Panos Kalnis",
+          "Changhoon Kim",
+          "Arvind Krishnamurthy",
+          "Masoud Moshref",
+          "Dan Ports",
+          "Peter Richtarik"
+        ],
+        "year": 2021,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi21/presentation/sapio",
+        "name": "SwitchML",
+        "zh": "把部分梯度聚合放到交换机",
+        "method": "网内计算",
+        "guide": "用可编程网络设备加速聚合，说明交换机内存约束、端系统协同和数值表示如何共同决定设计。",
+        "question": "交换机里的临时状态与主机中的张量怎样一一对应？节点重试时如何避免错误累计？"
+      },
+      {
+        "title": "ATP: In-network Aggregation for Multi-tenant Learning",
+        "authors": [
+          "ChonLam Lao",
+          "Yanfang Le",
+          "Kshiteej Mahajan",
+          "Yixi Chen",
+          "Wenfei Wu",
+          "Aditya Akella",
+          "Michael Swift"
+        ],
+        "year": 2021,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi21/presentation/lao",
+        "name": "ATP",
+        "zh": "让多个租户共享网内聚合资源",
+        "method": "多租户网络",
+        "guide": "研究多个训练作业竞争有限交换机聚合槽位时的资源分配与退化处理。",
+        "question": "在相同网络负载下比较租户间的完成时间和公平性，检查交换机资源未命中时如何继续执行。"
+      },
+      {
+        "title": "Swing: Short-cutting Rings for Higher Bandwidth Allreduce",
+        "authors": [
+          "Daniele De Sensi",
+          "Tommaso Bonato",
+          "David Saam",
+          "Torsten Hoefler"
+        ],
+        "year": 2024,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi24/presentation/de-sensi",
+        "name": "Swing",
+        "zh": "用拓扑感知的通信顺序改善归约",
+        "method": "集合算法",
+        "guide": "从环形归约的通信步骤和链路利用率出发，重新组织数据交换以改善带宽使用。",
+        "question": "明确论文假设的网络拓扑。跨越不同交换层次后，理论传输轮数是否仍能代表实际代价？"
+      },
+      {
+        "title": "AutoCCL: Automated Collective Communication Tuning for Accelerating Distributed and Parallel DNN Training",
+        "authors": [
+          "Guanbin Xu",
+          "Zhihao Le",
+          "Yinhe Chen",
+          "Zhiqi Lin",
+          "Zewen Jin",
+          "Youshan Miao",
+          "Cheng Li"
+        ],
+        "year": 2025,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi25/presentation/xu-guanbin",
+        "name": "AutoCCL",
+        "zh": "自动选择集合通信配置",
+        "method": "运行时调优",
+        "guide": "把集合通信参数选择转为可测量的优化问题，让策略适应不同拓扑、消息规模和硬件。",
+        "question": "检查调优是否包含并发作业的影响，训练中途发生拓扑变化时何时应失效旧配置？"
+      },
+      {
+        "title": "OptiReduce: Resilient and Tail-Optimal AllReduce for Distributed Deep Learning in the Cloud",
+        "authors": [
+          "Ertza Warraich",
+          "Omer Shabtai",
+          "Khalid Manaa",
+          "Shay Vargaftik",
+          "Yonatan Piasetzky",
+          "Matty Kadosh",
+          "Lalith Suresh",
+          "Muhammad Shahbaz"
+        ],
+        "year": 2025,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi25/presentation/warraich",
+        "name": "OptiReduce",
+        "zh": "控制云端归约的长尾与进度损失",
+        "method": "长尾容错",
+        "guide": "从同步完成时间的可预测性出发设计云端集合通信，联合评估慢速传输处理与训练质量。",
+        "question": "核对允许的梯度近似与最终精度目标，区分通信服务承诺和训练正确性。"
+      }
+    ],
+    "next_topics": [
+      "parallel",
+      "cluster"
+    ]
+  },
+  {
+    "slug": "serving",
+    "title": "在线推理与多租户调度",
+    "group": "推理与存储",
+    "question": "同一块 GPU 上的请求，怎样既跑得快又互不挤占？",
+    "sequence": "从可预测执行与迭代级调度入手，随后对比切分长输入、分离预填充和解码、迁移请求三种做法。",
+    "current": "调度单位已从整条请求细化到迭代、输入块和阶段。面对交互、批量和智能体混合负载，衡量标准也从吞吐转向满足多种延迟目标的有效吞吐。",
+    "exercise": "画出一批长短请求的时间轴，标明首字延迟、逐词延迟和排队时间。再判断哪个租户承担了迁移与等待成本。",
+    "papers": [
+      {
+        "title": "Serving DNNs like Clockwork: Performance Predictability from the Bottom Up",
+        "authors": [
+          "Arpan Gujarati",
+          "Reza Karimi",
+          "Safya Alzayat",
+          "Wei Hao",
+          "Antoine Kaufmann",
+          "Ymir Vigfusson",
+          "Jonathan Mace"
+        ],
+        "year": 2020,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi20/presentation/gujarati",
+        "name": "Clockwork",
+        "zh": "从确定性执行理解可预测推理",
+        "method": "可预测调度",
+        "guide": "把模型加载、执行与排队分别建模，用集中调度减少不可控的延迟波动。它是理解生成模型为何需要不同调度方法的对照组。",
+        "question": "对照固定计算图和输出长度未知的解码任务，列出哪些执行时间能预先估计。"
+      },
+      {
+        "title": "Orca: A Distributed Serving System for Transformer-Based Generative Models",
+        "authors": [
+          "Gyeong-In Yu",
+          "Joo Seong Jeong",
+          "Geon-Woo Kim",
+          "Soojeong Kim",
+          "Byung-Gon Chun"
+        ],
+        "year": 2022,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi22/presentation/yu",
+        "name": "Orca",
+        "zh": "把生成模型的调度拆到单次迭代",
+        "method": "连续批处理",
+        "guide": "每轮迭代重新选择可以一起计算的请求，让已完成的序列及时退出；选择性批处理处理不同序列的形状差异。",
+        "question": "从执行时间图追一条中途加入的请求，思考等待是否从整批结束缩短到单次迭代。"
+      },
+      {
+        "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+        "authors": [
+          "Woosuk Kwon",
+          "Zhuohan Li",
+          "Siyuan Zhuang",
+          "Ying Sheng",
+          "Lianmin Zheng",
+          "Cody Hao Yu",
+          "Joseph E. Gonzalez",
+          "Hao Zhang",
+          "Ion Stoica"
+        ],
+        "year": 2023,
+        "venue": "SOSP",
+        "url": "https://arxiv.org/abs/2309.06180",
+        "publication": "https://doi.org/10.1145/3600006.3613165",
+        "name": "PagedAttention",
+        "zh": "用分页管理生成过程不断增长的 KV 状态",
+        "method": "显存分页",
+        "guide": "把逻辑连续的注意力缓存映射到不连续的物理块，减少预留和碎片浪费，为并发服务腾出空间。",
+        "question": "检查吞吐提升来自显存利用还是计算提速。分页和共享还需另行规定访问权、引用计数与回收。"
+      },
+      {
+        "title": "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve",
+        "authors": [
+          "Amey Agrawal",
+          "Nitin Kedia",
+          "Ashish Panwar",
+          "Jayashree Mohan",
+          "Nipun Kwatra",
+          "Bhargav Gulavani",
+          "Alexey Tumanov",
+          "Ramachandran Ramjee"
+        ],
+        "year": 2024,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi24/presentation/agrawal",
+        "name": "Sarathi-Serve",
+        "zh": "切分长提示以减轻对解码的阻塞",
+        "method": "分块预填充",
+        "guide": "把昂贵的预填充切成更小的工作量，和进行中的解码混合排程，研究吞吐和单词生成间隔的冲突。",
+        "question": "固定同一延迟目标再比较容量。块太大或太小分别会产生哪类开销？"
+      },
+      {
+        "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving",
+        "authors": [
+          "Yinmin Zhong",
+          "Shengyu Liu",
+          "Junda Chen",
+          "Jianbo Hu",
+          "Yibo Zhu",
+          "Xuanzhe Liu",
+          "Xin Jin",
+          "Hao Zhang"
+        ],
+        "year": 2024,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin",
+        "name": "DistServe",
+        "zh": "按服务目标拆开预填充和解码",
+        "method": "阶段解耦",
+        "guide": "把计算特性不同的两个阶段分配给不同 GPU 池，联合选择并行度和放置方案，让更多请求同时满足两类时延约束。",
+        "question": "读跨设备传输 KV 的成本模型。改变互联带宽或上下文长度后，分离仍然划算吗？"
+      },
+      {
+        "title": "Llumnix: Dynamic Scheduling for Large Language Model Serving",
+        "authors": [
+          "Biao Sun",
+          "Ziming Huang",
+          "Hanyu Zhao",
+          "Wencong Xiao",
+          "Xinyi Zhang",
+          "Yong Li",
+          "Wei Lin"
+        ],
+        "year": 2024,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi24/presentation/sun-biao",
+        "name": "Llumnix",
+        "zh": "在推理实例之间移动运行中的请求",
+        "method": "在线迁移",
+        "guide": "把实例压力、请求优先级和资源需求转成动态迁移决策，让负载热点可以在请求开始后继续调整。",
+        "question": "关注迁移时哪些缓存和元数据必须一起转移，哪些状态要在旧实例及时释放。"
+      },
+      {
+        "title": "Fairness in Serving Large Language Models",
+        "authors": [
+          "Ying Sheng",
+          "Shiyi Cao",
+          "Dacheng Li",
+          "Banghua Zhu",
+          "Zhuohan Li",
+          "Danyang Zhuo",
+          "Joseph E. Gonzalez",
+          "Ion Stoica"
+        ],
+        "year": 2024,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi24/presentation/sheng",
+        "name": "VTC",
+        "zh": "给多租户推理建立可度量的公平性",
+        "method": "公平调度",
+        "guide": "用输入和输出 token 的服务代价维护虚拟计数器，把持续有请求的用户之间的服务差异变成可分析的量。",
+        "question": "比较按请求数、token 数与真实计算成本计费。先看论文对持续积压用户的定义，再解释公平界限。"
+      },
+      {
+        "title": "JITServe: SLO-aware LLM Serving with Imprecise Request Information",
+        "authors": [
+          "Wei Zhang",
+          "Zhiyu Wu",
+          "Yi Mu",
+          "Rui Ning",
+          "Banruo Liu",
+          "Nikhil Sarda",
+          "Myungjin Lee",
+          "Fan Lai"
+        ],
+        "year": 2026,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi26/presentation/zhang-wei",
+        "name": "JITServe",
+        "zh": "在请求信息不精确时调度不同延迟目标",
+        "method": "服务目标",
+        "guide": "把流式响应、截止时间与智能体流水线放入同一个调度问题，研究在请求长度信息不完整时如何安排执行。",
+        "question": "把前面几篇的单项指标换成满足约束的请求比例，查看估计误差怎样改变选择。"
+      }
+    ],
+    "next_topics": [
+      "kv",
+      "cluster"
+    ]
+  },
+  {
+    "slug": "kv",
+    "title": "KV 缓存、复用与隔离",
+    "group": "推理与存储",
+    "question": "上下文越来越长，哪些状态可以丢、可以压、可以跨请求复用？",
+    "sequence": "先区分改变模型结构、近似历史注意力和精确前缀复用，再追踪缓存从显存到远端存储的生命周期。",
+    "current": "KV 已成为跨层存储和计算节点移动的有状态资源。共享越深入，越需要明确模型版本、适配器、租户和缓存失效规则。",
+    "exercise": "设计一张缓存键与失效表。逐项写明模型版本、位置、适配器和租户身份变化时应该命中、重算还是回收。",
+    "papers": [
+      {
+        "title": "Fast Transformer Decoding: One Write-Head is All You Need",
+        "authors": [
+          "Noam Shazeer"
+        ],
+        "year": 2019,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/1911.02150",
+        "name": "Multi-Query Attention",
+        "zh": "解码时共享键和值的投影",
+        "method": "模型结构",
+        "guide": "多个查询头共用键和值，减轻增量解码时搬运历史状态的带宽负担。先理解每个 token 产生多少缓存。",
+        "question": "试着按层数、头数和精度估算缓存字节数，区分模型内部共享与跨用户共享。"
+      },
+      {
+        "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+        "authors": [
+          "Joshua Ainslie",
+          "James Lee-Thorp",
+          "Michiel de Jong",
+          "Yury Zemlyanskiy",
+          "Federico Lebrón",
+          "Sumit Sanghai"
+        ],
+        "year": 2023,
+        "venue": "EMNLP",
+        "url": "https://arxiv.org/abs/2305.13245",
+        "publication": "https://aclanthology.org/2023.emnlp-main.298/",
+        "name": "GQA",
+        "zh": "在多头表达能力与缓存大小之间折中",
+        "method": "分组查询",
+        "guide": "按组共享键值头，并讨论如何从已有多头模型继续训练。用一个可调参数串联多头与多查询注意力。",
+        "question": "对照相同模型规模下的质量与实际解码延迟。压缩倍数和服务提速通常不成正比。"
+      },
+      {
+        "title": "H₂O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models",
+        "authors": [
+          "Zhenyu Zhang",
+          "Ying Sheng",
+          "Tianyi Zhou",
+          "Tianlong Chen",
+          "Lianmin Zheng",
+          "Ruisi Cai",
+          "Zhao Song",
+          "Yuandong Tian",
+          "Christopher Ré",
+          "Clark Barrett",
+          "Zhangyang Wang",
+          "Beidi Chen"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2306.14048",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/6ceefa7b15572587b78ecfcebb2827f8-Abstract-Conference.html",
+        "name": "H₂O",
+        "zh": "用历史注意力贡献选择保留的 token",
+        "method": "缓存淘汰",
+        "guide": "保留近期 token 和过去贡献较大的少数 token，在固定缓存预算内近似长上下文注意力。",
+        "question": "把困惑度与需要找回稀有事实的任务分开评估，注意统计偏好对冷门信息的影响。"
+      },
+      {
+        "title": "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache",
+        "authors": [
+          "Zirui Liu",
+          "Jiayi Yuan",
+          "Hongye Jin",
+          "Shaochen Zhong",
+          "Zhaozhuo Xu",
+          "Vladimir Braverman",
+          "Beidi Chen",
+          "Xia Hu"
+        ],
+        "year": 2024,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2402.02750",
+        "publication": "https://proceedings.mlr.press/v235/liu24bz.html",
+        "name": "KIVI",
+        "zh": "按键和值的分布差异量化缓存",
+        "method": "非对称量化",
+        "guide": "分别研究键和值的异常值分布，在不同维度上量化，配合少量高精度残留区控制误差。",
+        "question": "对照内存压缩、反量化开销和任务质量，尤其关注长输入下误差是否累积。"
+      },
+      {
+        "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+        "authors": [
+          "Lianmin Zheng",
+          "Liangsheng Yin",
+          "Zhiqiang Xie",
+          "Chuyue Sun",
+          "Jeff Huang",
+          "Cody Hao Yu",
+          "Shiyi Cao",
+          "Christos Kozyrakis",
+          "Ion Stoica",
+          "Joseph E. Gonzalez",
+          "Clark Barrett",
+          "Ying Sheng"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2312.07104",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/724be4472168f31ba1c9ac630f15dec8-Abstract-Conference.html",
+        "name": "SGLang",
+        "zh": "让结构化生成程序复用前缀计算",
+        "method": "基数树缓存",
+        "guide": "把共享前缀组织成树，让生成分支和重复上下文复用已有计算。程序调度与缓存命中率开始相互影响。",
+        "question": "看多个分支创建和释放的时机。文本一致只是计算复用条件之一，还需要独立的租户与权限检查。"
+      },
+      {
+        "title": "CacheGen: KV Cache Compression and Streaming for Fast Large Language Model Serving",
+        "authors": [
+          "Yuhan Liu",
+          "Hanchen Li",
+          "Yihua Cheng",
+          "Siddhant Ray",
+          "Yuyang Huang",
+          "Qizheng Zhang",
+          "Kuntai Du",
+          "Jiayi Yao",
+          "Shan Lu",
+          "Ganesh Ananthanarayanan",
+          "Michael Maire",
+          "Henry Hoffmann",
+          "Ari Holtzman",
+          "Junchen Jiang"
+        ],
+        "year": 2024,
+        "venue": "SIGCOMM",
+        "url": "https://arxiv.org/abs/2310.07240",
+        "publication": "https://doi.org/10.1145/3651890.3672274",
+        "name": "CacheGen",
+        "zh": "在网络上传输而非重新计算上下文",
+        "method": "缓存传输",
+        "guide": "把预计算的 KV 状态编码为可传输数据，并根据网络状况调整传输和重算的取舍。",
+        "question": "核对带宽、上下文长度和质量损失的实验设定。把这类缓存视作敏感数据时，保留期由谁负责？"
+      },
+      {
+        "title": "Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot",
+        "authors": [
+          "Ruoyu Qin",
+          "Zheming Li",
+          "Weiran He",
+          "Jialei Cui",
+          "Feng Ren",
+          "Mingxing Zhang",
+          "Yongwei Wu",
+          "Weimin Zheng",
+          "Xinran Xu"
+        ],
+        "year": 2025,
+        "venue": "FAST",
+        "url": "https://www.usenix.org/conference/fast25/presentation/qin",
+        "name": "Mooncake",
+        "zh": "把 KV 缓存变成独立的存储资源",
+        "method": "分层存储",
+        "guide": "把分离式推理中的调度与缓存存储放在一起设计，用多层存储减少重复预填充，提供真实负载的系统视角。",
+        "question": "将命中率、首字延迟和拒绝率放在同一张表。外部存储需要明确回收和访问范围。"
+      },
+      {
+        "title": "SYMPHONY: Enabling Compute-Memory Disaggregation in LLM Serving Systems",
+        "authors": [
+          "Saurabh Agarwal",
+          "Bodun Hu",
+          "Anyong Mao",
+          "Aditya Akella",
+          "Shivaram Venkataraman"
+        ],
+        "year": 2026,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi26/presentation/agarwal",
+        "name": "SYMPHONY",
+        "zh": "管理多轮会话的远端缓存状态",
+        "method": "计算内存解耦",
+        "guide": "从多轮对话的状态持续性出发，联合管理推理框架和外部内存资源，比较保留、加载与重新计算的代价。",
+        "question": "按会话间隔和缓存热度拆分工作负载，对照 Mooncake 的放置与复用策略。"
+      }
+    ],
+    "next_topics": [
+      "isolation",
+      "privacy"
+    ]
+  },
+  {
+    "slug": "decode",
+    "title": "注意力内核与推测解码",
+    "group": "推理与存储",
+    "question": "加速改变的是数据移动、执行并行度，还是输出分布本身？",
+    "sequence": "先用 FlashAttention 理解 IO 成本，再读草稿模型与并行验证，并比较多分支候选的代价。",
+    "current": "高性能内核和推测解码都依赖硬件、请求分布与实现细节。算法声称保持的目标分布、数值精度和逐次输出一致性需要分开检验。",
+    "exercise": "写出一次目标模型调用的有效产出，计入草稿开销、被拒绝的候选与批处理机会成本。再写一个回归验证方案。",
+    "papers": [
+      {
+        "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+        "authors": [
+          "Tri Dao",
+          "Daniel Y. Fu",
+          "Stefano Ermon",
+          "Atri Rudra",
+          "Christopher Ré"
+        ],
+        "year": 2022,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2205.14135",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2022/hash/67d57c32e20fd0a7a302cb81d36e40d5-Abstract-Conference.html",
+        "name": "FlashAttention",
+        "zh": "通过分块和在线归一化减少显存往返",
+        "method": "IO 感知",
+        "guide": "避免在高带宽显存中完整物化注意力矩阵，围绕片上内存容量设计分块计算，建立 IO 复杂度的直觉。",
+        "question": "推导一个块合并时最大值和归一化因子如何更新。算法等价不保证浮点结果逐位相同。"
+      },
+      {
+        "title": "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning",
+        "authors": [
+          "Tri Dao"
+        ],
+        "year": 2024,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2307.08691",
+        "publication": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/98ed250b203d1ac6b24bbcf263e3d4a7-Abstract-Conference.html",
+        "name": "FlashAttention-2",
+        "zh": "重新划分线程块与线程束工作",
+        "method": "并行划分",
+        "guide": "通过减少非矩阵计算并改善工作划分，解释为什么数学表达式相同的两个内核有不同的硬件利用率。",
+        "question": "关注短序列、长序列与不同头维度下的上界，避免只看最优规格。"
+      },
+      {
+        "title": "FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision",
+        "authors": [
+          "Jay Shah",
+          "Ganesh Bikshandi",
+          "Ying Zhang",
+          "Vijay Thakkar",
+          "Pradeep Ramani",
+          "Tri Dao"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2407.08608",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/7ede97c3e082c6df10a8d6103a2eebd2-Abstract-Conference.html",
+        "name": "FlashAttention-3",
+        "zh": "利用异步流水与低精度计算",
+        "method": "硬件协同",
+        "guide": "结合新一代 GPU 的异步矩阵乘、数据搬运和低精度能力，重叠不同阶段的工作。",
+        "question": "分开看硬件换代、算法调度与低精度贡献。检查精度测量用的输入分布。"
+      },
+      {
+        "title": "Fast Inference from Transformers via Speculative Decoding",
+        "authors": [
+          "Yaniv Leviathan",
+          "Matan Kalman",
+          "Yossi Matias"
+        ],
+        "year": 2023,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2211.17192",
+        "publication": "https://proceedings.mlr.press/v202/leviathan23a.html",
+        "name": "Speculative Decoding",
+        "zh": "用小模型提议并由目标模型验证",
+        "method": "推测采样",
+        "guide": "廉价模型一次提出多个候选，目标模型并行验证，并通过校正采样保留目标分布。",
+        "question": "读接受概率和拒绝后的分布校正。精确采样的条件是什么，贪心解码又有何区别？"
+      },
+      {
+        "title": "Accelerating Large Language Model Decoding with Speculative Sampling",
+        "authors": [
+          "Charlie Chen",
+          "Sebastian Borgeaud",
+          "Geoffrey Irving",
+          "Jean-Baptiste Lespiau",
+          "Laurent Sifre",
+          "John Jumper"
+        ],
+        "year": 2023,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2302.01318",
+        "name": "Speculative Sampling",
+        "zh": "以独立实验核对推测采样收益",
+        "method": "采样验证",
+        "guide": "从另一组模型与硬件条件研究草稿采样、并行打分和分布校正，提供与推测解码原始工作对读的证据。",
+        "question": "把两篇的草稿成本、目标模型调用次数和生成策略对齐，解释为何同一算法在不同设备上加速比不同。"
+      },
+      {
+        "title": "SpecInfer: Accelerating Generative Large Language Model Serving with Tree-based Speculative Inference and Verification",
+        "authors": [
+          "Xupeng Miao",
+          "Gabriele Oliaro",
+          "Zhihao Zhang",
+          "Xinhao Cheng",
+          "Zeyu Wang",
+          "Zhengxin Zhang",
+          "Rae Ying Yee Wong",
+          "Alan Zhu",
+          "Lijie Yang",
+          "Xiaoxiang Shi",
+          "Chunan Shi",
+          "Zhuoming Chen",
+          "Daiyaan Arfeen",
+          "Reyna Abhyankar",
+          "Zhihao Jia"
+        ],
+        "year": 2024,
+        "venue": "ASPLOS",
+        "url": "https://arxiv.org/abs/2305.09781",
+        "publication": "https://doi.org/10.1145/3620666.3651335",
+        "name": "SpecInfer",
+        "zh": "用一棵候选树组织并行验证",
+        "method": "树形验证",
+        "guide": "将多个推测序列合并成 token 树，在一次目标模型验证中利用共享前缀，换取更高的有效接受量。",
+        "question": "把树宽、树深与额外显存占用放在同一张图中比较。"
+      },
+      {
+        "title": "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads",
+        "authors": [
+          "Tianle Cai",
+          "Yuhong Li",
+          "Zhengyang Geng",
+          "Hongwu Peng",
+          "Jason D. Lee",
+          "Deming Chen",
+          "Tri Dao"
+        ],
+        "year": 2024,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2401.10774",
+        "publication": "https://proceedings.mlr.press/v235/cai24b.html",
+        "name": "Medusa",
+        "zh": "给目标模型增加并行预测头",
+        "method": "多头预测",
+        "guide": "用共享主干的多个预测头提出未来 token，结合树形注意力减少顺序执行的次数。",
+        "question": "注意区分不同训练版本和候选接受规则，验证是否仍保留目标采样分布。"
+      },
+      {
+        "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty",
+        "authors": [
+          "Yuhui Li",
+          "Fangyun Wei",
+          "Chao Zhang",
+          "Hongyang Zhang"
+        ],
+        "year": 2024,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2401.15077",
+        "publication": "https://proceedings.mlr.press/v235/li24bt.html",
+        "name": "EAGLE",
+        "zh": "从特征层预测后续生成状态",
+        "method": "特征推测",
+        "guide": "把草稿生成从直接预测 token 转向高层特征预测，同时利用已知 token 信息减少不确定性。",
+        "question": "在相同并发和温度下对比接受长度与真实延迟，检查草稿模块单独升级后的回归风险。"
+      }
+    ],
+    "next_topics": [
+      "serving",
+      "verification"
+    ]
+  },
+  {
+    "slug": "adapters",
+    "title": "量化、适配器与版本治理",
+    "group": "推理与存储",
+    "question": "模型权重被压缩或挂载多个适配器后，什么才算同一份可复现的模型？",
+    "sequence": "先比较训练增量和推理量化的对象，接着看适配器如何在共享服务中装载、批处理与卸载。",
+    "current": "交付物已经由一个检查点扩展到基座、量化参数、适配器、配置和运行时的组合。质量回归与来源校验需要对整个组合负责。",
+    "exercise": "为两个租户共用基座的服务写一份版本清单，列出可共用的只读数据，以及必须独立授权和回收的对象。",
+    "papers": [
+      {
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "authors": [
+          "Edward J. Hu",
+          "Yelong Shen",
+          "Phillip Wallis",
+          "Zeyuan Allen-Zhu",
+          "Yuanzhi Li",
+          "Shean Wang",
+          "Lu Wang",
+          "Weizhu Chen"
+        ],
+        "year": 2022,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2106.09685",
+        "publication": "https://openreview.net/forum?id=nZeVKeeFYf9",
+        "name": "LoRA",
+        "zh": "把微调写成低秩权重增量",
+        "method": "参数高效微调",
+        "guide": "冻结基座参数，只训练少量低秩矩阵，让同一基座能配合多个任务版本。适合从矩阵形状理解后续的多适配器服务。",
+        "question": "推算不同秩带来的参数量。把增量合入基座后，版本标识、回滚与共享方式有哪些变化？"
+      },
+      {
+        "title": "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale",
+        "authors": [
+          "Tim Dettmers",
+          "Mike Lewis",
+          "Younes Belkada",
+          "Luke Zettlemoyer"
+        ],
+        "year": 2022,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2208.07339",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2022/hash/c3ba4962c05c49636d4c6206a97e9c8a-Abstract-Conference.html",
+        "name": "LLM.int8()",
+        "zh": "为异常特征保留高精度通路",
+        "method": "混合精度",
+        "guide": "把异常维度和大部分普通值分开计算，说明统一低位宽量化为什么在大模型上会遇到异常值问题。",
+        "question": "查清被保留的高精度部分，比较量化节省的内存与为异常值付出的额外算力。"
+      },
+      {
+        "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers",
+        "authors": [
+          "Elias Frantar",
+          "Saleh Ashkboos",
+          "Torsten Hoefler",
+          "Dan Alistarh"
+        ],
+        "year": 2022,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2210.17323",
+        "name": "GPTQ",
+        "zh": "用近似二阶信息补偿逐步量化误差",
+        "method": "训练后量化",
+        "guide": "在少量校准样本上近似局部重建代价，逐步量化参数并调整尚未量化的权重。",
+        "question": "改变校准数据分布后，平均困惑度之外还应检查哪些少数任务和安全行为？"
+      },
+      {
+        "title": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models",
+        "authors": [
+          "Guangxuan Xiao",
+          "Ji Lin",
+          "Mickael Seznec",
+          "Hao Wu",
+          "Julien Demouth",
+          "Song Han"
+        ],
+        "year": 2023,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2211.10438",
+        "publication": "https://proceedings.mlr.press/v202/xiao23c.html",
+        "name": "SmoothQuant",
+        "zh": "把激活量化难度移到权重端",
+        "method": "激活平滑",
+        "guide": "利用等价的逐通道缩放缓和激活异常值，让权重和激活同时低精度执行。与只量化权重的方法形成对照。",
+        "question": "区分缩放前后的数学等价和舍入后的数值偏差，检查校准集能否代表线上输入。"
+      },
+      {
+        "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+        "authors": [
+          "Tim Dettmers",
+          "Artidoro Pagnoni",
+          "Ari Holtzman",
+          "Luke Zettlemoyer"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2305.14314",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/1feb87871436031bdc0f2beaa62a049b-Abstract-Conference.html",
+        "name": "QLoRA",
+        "zh": "在冻结的低位宽基座上训练适配器",
+        "method": "低比特微调",
+        "guide": "把量化基座、低秩更新和分页优化器结合，缓解微调显存压力，同时引入更多需要记录的训练状态。",
+        "question": "对比训练时与部署时的基座精度和量化配置。迁移适配器时需要重新验证哪些假设？"
+      },
+      {
+        "title": "Punica: Multi-Tenant LoRA Serving",
+        "authors": [
+          "Lequn Chen",
+          "Zihao Ye",
+          "Yongji Wu",
+          "Danyang Zhuo",
+          "Luis Ceze",
+          "Arvind Krishnamurthy"
+        ],
+        "year": 2024,
+        "venue": "MLSys",
+        "url": "https://arxiv.org/abs/2310.18547",
+        "publication": "https://proceedings.mlsys.org/paper_files/paper/2024/hash/054de805fcceb78a201f5e9d53c85908-Abstract-Conference.html",
+        "name": "Punica",
+        "zh": "让不同适配器的请求进入同一批次",
+        "method": "多租户执行",
+        "guide": "共享一次基座计算，通过面向异构低秩矩阵的内核处理不同请求各自的增量权重。",
+        "question": "追踪一个请求如何映射到正确的适配器，区分计算复用与访问授权。"
+      },
+      {
+        "title": "S-LoRA: Serving Thousands of Concurrent LoRA Adapters",
+        "authors": [
+          "Ying Sheng",
+          "Shiyi Cao",
+          "Dacheng Li",
+          "Coleman Hooper",
+          "Nicholas Lee",
+          "Shuo Yang",
+          "Christopher Chou",
+          "Banghua Zhu",
+          "Lianmin Zheng",
+          "Kurt Keutzer",
+          "Joseph E. Gonzalez",
+          "Ion Stoica"
+        ],
+        "year": 2024,
+        "venue": "MLSys",
+        "url": "https://arxiv.org/abs/2311.03285",
+        "publication": "https://proceedings.mlsys.org/paper_files/paper/2024/hash/906419cd502575b617cc489a1a696a67-Abstract-Conference.html",
+        "name": "S-LoRA",
+        "zh": "统一调度适配器与 KV 缓存的显存",
+        "method": "统一分页",
+        "guide": "用统一内存池容纳尺寸不同的增量权重与缓存，并处理按需装载、多适配器批处理和张量并行。",
+        "question": "重点读适配器驻留与切换策略。冷门租户的等待和大规模装载压力是否被计入？"
+      },
+      {
+        "title": "dLoRA: Dynamically Orchestrating Requests and Adapters for LoRA LLM Serving",
+        "authors": [
+          "Bingyang Wu",
+          "Ruidong Zhu",
+          "Zili Zhang",
+          "Peng Sun",
+          "Xuanzhe Liu",
+          "Xin Jin"
+        ],
+        "year": 2024,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi24/presentation/wu-bingyang",
+        "name": "dLoRA",
+        "zh": "让请求和适配器随负载动态重排",
+        "method": "动态放置",
+        "guide": "考虑低秩增量合并和分离计算各自的成本，联合调整适配器位置与请求分配。",
+        "question": "把热门适配器切换为长尾分布，分析何时应合并、迁移或保持独立。"
+      }
+    ],
+    "next_topics": [
+      "artifacts",
+      "isolation"
+    ]
+  },
+  {
+    "slug": "retrieval",
+    "title": "向量索引与 RAG 权限边界",
+    "group": "推理与存储",
+    "question": "向量检索怎样兼顾召回、时延、证据质量和用户可见范围？",
+    "sequence": "由近邻图和 GPU 检索开始，进入稠密召回、检索增强生成、带过滤条件的索引和最终授权。",
+    "current": "检索速度、答案忠实度和授权是三个独立目标。权限变动时，索引、重排、拼接上下文和结果缓存都可能保留旧状态。",
+    "exercise": "画出查询经过过滤、召回、重排与生成的路径，标出撤权操作发生后各层何时停止使用过期资料。",
+    "papers": [
+      {
+        "title": "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs",
+        "authors": [
+          "Yu. A. Malkov",
+          "D. A. Yashunin"
+        ],
+        "year": 2020,
+        "venue": "IEEE TPAMI",
+        "url": "https://arxiv.org/abs/1603.09320",
+        "publication": "https://doi.org/10.1109/tpami.2018.2889473",
+        "name": "HNSW",
+        "zh": "多层近邻图如何组织向量搜索",
+        "method": "图索引",
+        "guide": "在多个尺度的近邻图上逐层逼近目标，提供理解构建成本、查询成本和召回率的基础模型。",
+        "question": "固定召回目标，再比较图连接度、内存和搜索预算。图上的近邻关系不提供权限语义。"
+      },
+      {
+        "title": "Billion-scale similarity search with GPUs",
+        "authors": [
+          "Jeff Johnson",
+          "Matthijs Douze",
+          "Hervé Jégou"
+        ],
+        "year": 2021,
+        "venue": "IEEE TBD",
+        "url": "https://arxiv.org/abs/1702.08734",
+        "publication": "https://doi.org/10.1109/tbdata.2019.2921572",
+        "name": "Faiss",
+        "zh": "在 GPU 上探索十亿规模相似度搜索",
+        "method": "向量检索",
+        "guide": "从批量距离计算、近似表示和高效选择等环节解释 GPU 向量检索的性能来源。",
+        "question": "区分内核吞吐与包含数据搬运的端到端延迟，思考框架何时要按用户拆批。"
+      },
+      {
+        "title": "DiskANN: Fast Accurate Billion-point Nearest Neighbor Search on a Single Node",
+        "authors": [
+          "Suhas Jayaram Subramanya",
+          "Fnu Devvrit",
+          "Harsha Vardhan Simhadri",
+          "Ravishankar Krishnawamy",
+          "Rohan Kadekodi"
+        ],
+        "year": 2019,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2019/hash/09853c7fb1d3f8ee67a61b6bf4a7f8e6-Abstract.html",
+        "name": "DiskANN",
+        "zh": "将大规模向量索引扩展到 SSD",
+        "method": "外存检索",
+        "guide": "让紧凑表示驻留内存、图结构和完整向量落到外存，展示存储层次对检索系统的决定作用。",
+        "question": "查看随机 IO 与缓存命中的关系。持久化和备份会如何影响删除语义？"
+      },
+      {
+        "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+        "authors": [
+          "Vladimir Karpukhin",
+          "Barlas Oğuz",
+          "Sewon Min",
+          "Patrick Lewis",
+          "Ledell Wu",
+          "Sergey Edunov",
+          "Danqi Chen",
+          "Wen-tau Yih"
+        ],
+        "year": 2020,
+        "venue": "EMNLP",
+        "url": "https://arxiv.org/abs/2004.04906",
+        "publication": "https://aclanthology.org/2020.emnlp-main.550/",
+        "name": "DPR",
+        "zh": "用双编码器学习开放域问答召回",
+        "method": "稠密召回",
+        "guide": "分别编码问题与文档，通过训练让相关证据更容易被检索，连接索引系统和下游回答质量。",
+        "question": "分开看检索命中和最终回答正确率。召回相关段落不能直接证明回答有可靠依据。"
+      },
+      {
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "authors": [
+          "Patrick Lewis",
+          "Ethan Perez",
+          "Aleksandra Piktus",
+          "Fabio Petroni",
+          "Vladimir Karpukhin",
+          "Naman Goyal",
+          "Heinrich Küttler",
+          "Mike Lewis",
+          "Wen-tau Yih",
+          "Tim Rocktäschel",
+          "Sebastian Riedel",
+          "Douwe Kiela"
+        ],
+        "year": 2020,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2005.11401",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html",
+        "name": "RAG",
+        "zh": "用外部文档补充模型的参数知识",
+        "method": "检索增强",
+        "guide": "把可更新文档库与生成模型组合，提出对检索证据进行建模的两种粒度，形成后续 RAG 研究的基本问题。",
+        "question": "区分模型记忆和检索证据。删除索引条目后，哪些事实仍可能来自模型参数？"
+      },
+      {
+        "title": "Filtered-DiskANN: Graph Algorithms for Approximate Nearest Neighbor Search with Filters",
+        "authors": [
+          "Siddharth Gollapudi",
+          "Neel Karia",
+          "Varun Sivashankar",
+          "Ravishankar Krishnaswamy",
+          "Nikit Begwani",
+          "Swapnil Raz",
+          "Yiyong Lin",
+          "Yin Zhang",
+          "Neelam Mahapatro",
+          "Premkumar Srinivasan",
+          "Amit Singh",
+          "Harsha Vardhan Simhadri"
+        ],
+        "year": 2023,
+        "venue": "WWW",
+        "url": "https://doi.org/10.1145/3543507.3583552",
+        "name": "Filtered-DiskANN",
+        "zh": "把过滤条件引入近邻图搜索",
+        "method": "过滤检索",
+        "guide": "讨论先查再过滤导致的召回损失，并将标签条件引入索引构造与图搜索。",
+        "question": "实验使用的标签过滤不等于完整的授权机制。逐项核对动态权限、拒绝规则和缓存更新。"
+      },
+      {
+        "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+        "authors": [
+          "Akari Asai",
+          "Zeqiu Wu",
+          "Yizhong Wang",
+          "Avirup Sil",
+          "Hannaneh Hajishirzi"
+        ],
+        "year": 2024,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2310.11511",
+        "publication": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/25f7be9694d7b32d5cc670927b8091e1-Abstract-Conference.html",
+        "name": "Self-RAG",
+        "zh": "让模型按需检索并核对证据",
+        "method": "证据评估",
+        "guide": "学习何时检索、如何评判关联性和生成内容的支持程度，减少无条件拼入外部文本带来的噪声。",
+        "question": "比较检索准确率、证据支持程度和回答正确性。自我评价能否替代独立证据？"
+      },
+      {
+        "title": "Permissioned LLMs: Enforcing Access Control in Large Language Models",
+        "authors": [
+          "Bargav Jayaraman",
+          "Virendra Marathe",
+          "Hamid Mozaffari",
+          "William Shen",
+          "Krishnaram Kenthapadi"
+        ],
+        "year": 2025,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/754612bde73a8b65ad8743f1f6d8ddf6-Abstract-Conference.html",
+        "name": "Permissioned LLMs",
+        "zh": "给模型回答设定信息可见范围",
+        "method": "权限评估",
+        "guide": "把大模型的访问控制问题形式化，并用专门指标评估允许使用与不允许使用的信息对回答的影响。",
+        "question": "将模型侧限制与检索前访问控制并列。用户从未获授权的内容，能否仅依赖生成后过滤？"
+      }
+    ],
+    "next_topics": [
+      "grounding",
+      "privacy"
+    ]
+  },
+  {
+    "slug": "confidential",
+    "title": "机密计算与 GPU 信任边界",
+    "group": "可信执行与隐私",
+    "question": "把任务交给云端 GPU，究竟需要信任哪些硬件、驱动、运行时与操作系统？",
+    "sequence": "先画可信计算基，再比较硬件隔离、受信控制通路、静态验证和数据访问模式保护。",
+    "current": "可信执行环境不自动覆盖全部加速器栈。新系统在缩减可信基、设备直连、侧信道假设和可审计执行之间权衡。",
+    "exercise": "沿输入、模型、内核、显存、输出五个位置标注明文所在，写出远程证明能证明什么、哪些执行后行为还要审计。",
+    "papers": [
+      {
+        "title": "Shielding Applications from an Untrusted Cloud with Haven",
+        "authors": [
+          "Andrew Baumann",
+          "Marcus Peinado",
+          "Galen Hunt"
+        ],
+        "year": 2015,
+        "venue": "ACM TOCS",
+        "url": "https://doi.org/10.1145/2799647",
+        "name": "Haven",
+        "zh": "在不受信任的云操作系统上运行应用",
+        "method": "可信计算基",
+        "guide": "把应用及其依赖放进受保护的执行环境，讨论怎样隔开不可信的宿主系统。是理解硬件保护和应用兼容性的起点。",
+        "question": "列出进入可信基的库和系统服务，区分内容保密与外部可见的访问模式。"
+      },
+      {
+        "title": "Graviton: Trusted Execution Environments on GPUs",
+        "authors": [
+          "Stavros Volos",
+          "Kapil Vaswani",
+          "Rodrigo Bruno"
+        ],
+        "year": 2018,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi18/presentation/volos",
+        "name": "Graviton",
+        "zh": "将可信执行边界延伸至 GPU",
+        "method": "硬件隔离",
+        "guide": "在 GPU 上建立受保护的执行上下文，讨论设备内存、命令提交和上下文管理需要哪些硬件支持。",
+        "question": "从 CPU 机密虚拟机出发重画边界，哪些原本受驱动控制的资源需要改变管理方式？"
+      },
+      {
+        "title": "Slalom: Fast, Verifiable and Private Execution of Neural Networks in Trusted Hardware",
+        "authors": [
+          "Florian Tramèr",
+          "Dan Boneh"
+        ],
+        "year": 2019,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/1806.03287",
+        "publication": "https://openreview.net/forum?id=rJVorjCcKQ",
+        "name": "Slalom",
+        "zh": "让可信硬件借助外部加速器完成推理",
+        "method": "可信卸载",
+        "guide": "把大型线性运算交给外部设备，通过可信环境执行校验与部分保护操作，比较全量受信执行和分工执行。",
+        "question": "分别追踪隐私与完整性的保护机制。针对有限网络结构的结论是否可直接迁移到注意力计算？"
+      },
+      {
+        "title": "Telekine: Secure Computing with Cloud GPUs",
+        "authors": [
+          "Tyler Hunt",
+          "Zhipeng Jia",
+          "Vance Miller",
+          "Ariel Szekely",
+          "Yige Hu",
+          "Christopher J. Rossbach",
+          "Emmett Witchel"
+        ],
+        "year": 2020,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi20/presentation/hunt",
+        "name": "Telekine",
+        "zh": "隔离云端 GPU 的计算和交互通路",
+        "method": "访问模式",
+        "guide": "让受信任的应用安全使用远端 GPU，特别关注计算与主机交互产生的可观测信息。",
+        "question": "分开列出网络流量、调用时序和数据内容，识别哪些信息仍属于公开输入。"
+      },
+      {
+        "title": "Visor: Privacy-Preserving Video Analytics as a Cloud Service",
+        "authors": [
+          "Rishabh Poddar",
+          "Ganesh Ananthanarayanan",
+          "Srinath Setty",
+          "Stavros Volos",
+          "Raluca Ada Popa"
+        ],
+        "year": 2020,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity20/presentation/poddar",
+        "name": "Visor",
+        "zh": "保护云端视频分析的处理轨迹",
+        "method": "数据无关执行",
+        "guide": "在可信硬件之外进一步考虑视频内容引起的控制流和访问模式差异，用受保护的视频分析流水线展示系统代价。",
+        "question": "注意中间处理步骤而不只关注神经网络本身。固定工作量如何影响吞吐？"
+      },
+      {
+        "title": "Honeycomb: Secure and Efficient GPU Executions via Static Validation",
+        "authors": [
+          "Haohui Mai",
+          "Jiacheng Zhao",
+          "Hongren Zheng",
+          "Yiyang Zhao",
+          "Zibin Liu",
+          "Mingyu Gao",
+          "Cong Wang",
+          "Huimin Cui",
+          "Xiaobing Feng",
+          "Christos Kozyrakis"
+        ],
+        "year": 2023,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi23/presentation/mai",
+        "name": "Honeycomb",
+        "zh": "通过静态验证缩小 GPU 执行的可信基",
+        "method": "静态验证",
+        "guide": "在尽量少改硬件的前提下验证 GPU 执行行为，用软件约束减小需要信任的系统组件范围。",
+        "question": "对照 Graviton 的硬件假设，列出两者分别要求硬件、驱动和应用作者承担的工作。"
+      },
+      {
+        "title": "A Verified Confidential Computing as a Service Framework for Privacy Preservation",
+        "authors": [
+          "Hongbo Chen",
+          "Haobin Hiroki Chen",
+          "Mingshen Sun",
+          "Kang Li",
+          "Zhaofeng Chen",
+          "XiaoFeng Wang"
+        ],
+        "year": 2023,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity23/presentation/chen-hongbo",
+        "name": "Verified Confidential Cloud",
+        "zh": "验证机密计算服务的隐私保护边界",
+        "method": "形式化验证",
+        "guide": "把云端计算框架的隐私目标写成可以检验的性质，讨论如何连接应用语义、保护框架和底层可信环境。",
+        "question": "核对验证所覆盖的代码与理想化组件，先区分实现保证、规范保证和硬件前提。"
+      },
+      {
+        "title": "Confidential LLM Inference: Performance and Cost Across CPU and GPU TEEs",
+        "authors": [
+          "Marcin Chrapek",
+          "Marcin Copik",
+          "Etienne Mettaz",
+          "Torsten Hoefler"
+        ],
+        "year": 2025,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2509.18886",
+        "name": "Confidential LLM Inference",
+        "zh": "比较 CPU 与 GPU 可信环境中的推理代价",
+        "method": "部署测量",
+        "guide": "把机密推理放回端到端部署环境，比较不同受保护硬件上延迟、吞吐与成本的关系。",
+        "question": "先统一模型尺寸、硬件规格与保护范围，再讨论每百万 token 成本是否可比。"
+      }
+    ],
+    "next_topics": [
+      "private-inference",
+      "isolation"
+    ]
+  },
+  {
+    "slug": "private-inference",
+    "title": "隐私保护推理",
+    "group": "可信执行与隐私",
+    "question": "客户不愿公开输入、服务方不愿公开模型时，系统如何划分信任与开销？",
+    "sequence": "从密文批处理、两方预测协议读起，再看线性与非线性算子的代价差异，最后进入 Transformer。",
+    "current": "端到端代价受通信轮次、字节量、离线预处理和近似算子共同影响。跨论文比较必须先对齐模型输出、威胁假设和网络环境。",
+    "exercise": "为三种系统列出输入可见方、权重可见方、输出可见方和需要信任的参与者，随后分别估算局域网与广域网的部署代价。",
+    "papers": [
+      {
+        "title": "CryptoNets: Applying Neural Networks to Encrypted Data with High Throughput and Accuracy",
+        "authors": [
+          "Ran Gilad-Bachrach",
+          "Nathan Dowlin",
+          "Kim Laine",
+          "Kristin Lauter",
+          "Michael Naehrig",
+          "John Wernsing"
+        ],
+        "year": 2016,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v48/gilad-bachrach16.html",
+        "name": "CryptoNets",
+        "zh": "在加密输入上执行神经网络",
+        "method": "密文推理",
+        "guide": "通过适配神经网络算子，让云端能够处理加密后的输入，集中展示批处理摊薄成本的可能性。",
+        "question": "区别整批吞吐和单次交互延迟。对激活函数的限制如何影响模型选择？"
+      },
+      {
+        "title": "Oblivious Neural Network Predictions via MiniONN Transformations",
+        "authors": [
+          "Jian Liu",
+          "Mika Juuti",
+          "Yao Lu",
+          "N. Asokan"
+        ],
+        "year": 2017,
+        "venue": "CCS",
+        "url": "https://doi.org/10.1145/3133956.3134056",
+        "name": "MiniONN",
+        "zh": "将现有网络改造成双方私有的预测服务",
+        "method": "两方推理",
+        "guide": "把预测服务拆成预处理和在线阶段，讨论如何在保护用户输入的同时限制模型暴露。",
+        "question": "对照 CryptoNets，标记双方分别需要提前完成的工作，注意结果本身仍可能透露信息。"
+      },
+      {
+        "title": "GAZELLE: A Low Latency Framework for Secure Neural Network Inference",
+        "authors": [
+          "Chiraag Juvekar",
+          "Vinod Vaikuntanathan",
+          "Anantha Chandrakasan"
+        ],
+        "year": 2018,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity18/presentation/juvekar",
+        "name": "GAZELLE",
+        "zh": "按网络层选择不同安全计算工具",
+        "method": "混合协议",
+        "guide": "让线性层和非线性层采用各自更适合的计算表示，在衔接处转换。理解混合设计的好入口。",
+        "question": "读分层延迟分解，比较转换开销和单层加速，确认网络环境是否公平。"
+      },
+      {
+        "title": "Delphi: A Cryptographic Inference Service for Neural Networks",
+        "authors": [
+          "Pratyush Mishra",
+          "Ryan Lehmkuhl",
+          "Akshayaram Srinivasan",
+          "Wenting Zheng",
+          "Raluca Ada Popa"
+        ],
+        "year": 2020,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity20/presentation/mishra",
+        "name": "Delphi",
+        "zh": "从隐私推理代价反向设计网络",
+        "method": "模型协同设计",
+        "guide": "结合密码协议与网络结构搜索，在预测质量和安全推理运行成本之间寻找可接受的选择。",
+        "question": "区分系统优化和更换模型产生的收益。把训练成本计入后，用户量达到多少才值得？"
+      },
+      {
+        "title": "Cheetah: Lean and Fast Secure Two-Party Deep Neural Network Inference",
+        "authors": [
+          "Zhicong Huang",
+          "Wen-jie Lu",
+          "Cheng Hong",
+          "Jiansheng Ding"
+        ],
+        "year": 2022,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity22/presentation/huang-zhicong",
+        "name": "Cheetah",
+        "zh": "降低安全两方推理的在线代价",
+        "method": "算子优化",
+        "guide": "以卷积、矩阵运算和非线性操作为核心，系统分析两方推理中的通信与计算负担。",
+        "question": "比较不同网络延迟下的瓶颈，不能直接把半诚实环境的成本套到更强威胁模型。"
+      },
+      {
+        "title": "SIMC: ML Inference Secure Against Malicious Clients at Semi-Honest Cost",
+        "authors": [
+          "Nishanth Chandran",
+          "Divya Gupta",
+          "Sai Lakshmi Bhavana Obbattu",
+          "Akash Shah"
+        ],
+        "year": 2022,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity22/presentation/chandran",
+        "name": "SIMC",
+        "zh": "面对偏离协议的客户端如何保护模型",
+        "method": "威胁模型",
+        "guide": "把客户端可能偏离约定的情况纳入推理设计，为理解为何同样的模型推理任务会有不同安全成本提供对照。",
+        "question": "逐项核对保护哪一方、哪些行为能被识别，以及结果交付时允许揭露什么。"
+      },
+      {
+        "title": "MPCFormer: fast, performant and private Transformer inference with MPC",
+        "authors": [
+          "Dacheng Li",
+          "Rulin Shao",
+          "Hongyi Wang",
+          "Han Guo",
+          "Eric P. Xing",
+          "Hao Zhang"
+        ],
+        "year": 2023,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2211.01452",
+        "publication": "https://openreview.net/forum?id=CWmvjOEhgH-",
+        "name": "MPCFormer",
+        "zh": "把 Transformer 的非线性开销引入模型设计",
+        "method": "模型近似",
+        "guide": "研究在多方安全计算环境中运行 Transformer 的瓶颈，通过近似算子与知识蒸馏协调运行成本和模型质量。",
+        "question": "把近似后的任务质量单独列出，确认比较的对象是原模型还是替代模型。"
+      },
+      {
+        "title": "Sok: Private Transformer-based Model Inference",
+        "authors": [
+          "Yuntian Chen",
+          "Tianpei Lu",
+          "Zhanyong Tang",
+          "Bingsheng Zhang",
+          "Zhiying Shi",
+          "Yuxiang Luan",
+          "Zhuzhu Wang"
+        ],
+        "year": 2026,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity26/presentation/chen-yuntian",
+        "name": "SoK · Private Transformer",
+        "zh": "统一比较 Transformer 私有推理系统",
+        "method": "系统综述",
+        "guide": "按隐私前提、算子设计、计算与通信代价梳理路线，并在统一配置下重新比较代表性实现。",
+        "question": "回头检查前面论文的结论在何种部署条件下成立，优先阅读统一评测表和可复现性讨论。"
+      }
+    ],
+    "next_topics": [
+      "confidential",
+      "verification"
+    ]
+  },
+  {
+    "slug": "verification",
+    "title": "可验证训练与推理审计",
+    "group": "可信执行与隐私",
+    "question": "模型和机器都不归我，怎样判断服务商确实执行了约定的工作？",
+    "sequence": "区分训练历史、单次推理、近似复算和端到端审计四种证明对象。",
+    "current": "密码学证明、统计性复算和硬件辅助抽查提供不同强度的证据。结果一致、指定模型确实参与以及训练数据合规是三个独立命题。",
+    "exercise": "给每篇论文标出验证者掌握的信息、校验对象、误报或漏报来源，以及失效时可追溯的证据。",
+    "papers": [
+      {
+        "title": "SafetyNets: Verifiable Execution of Deep Neural Networks on an Untrusted Cloud",
+        "authors": [
+          "Zahra Ghodsi",
+          "Tianyu Gu",
+          "Siddharth Garg"
+        ],
+        "year": 2017,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1706.10268",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2017/hash/6048ff4e8cb07aa60b6777b6f7384d52-Abstract.html",
+        "name": "SafetyNets",
+        "zh": "让不受信任的计算方给出推理正确性证据",
+        "method": "可验证执行",
+        "guide": "建立服务方完成网络计算、较弱的客户端验证结果的系统模型，明确正确性与保护输入隐私的差异。",
+        "question": "先确认网络和数值表示的限制，再问服务端额外付出了多少计算。"
+      },
+      {
+        "title": "Proof-of-Learning: Definitions and Practice",
+        "authors": [
+          "Hengrui Jia",
+          "Mohammad Yaghini",
+          "Christopher A. Choquette-Choo",
+          "Natalie Dullerud",
+          "Anvith Thudi",
+          "Varun Chandrasekaran",
+          "Nicolas Papernot"
+        ],
+        "year": 2021,
+        "venue": "IEEE S&P",
+        "url": "https://doi.org/10.1109/sp40001.2021.00106",
+        "name": "Proof-of-Learning",
+        "zh": "怎样记录可复查的训练历史",
+        "method": "训练溯源",
+        "guide": "将检查点、训练顺序和抽样复查组织成学习过程的证据，适合作为理解训练审计问题定义的起点。",
+        "question": "把证据可重放、过程真实性和数据合法性分开。这篇工作的初始假设不等于完整可信证明。"
+      },
+      {
+        "title": "zkCNN: Zero Knowledge Proofs for Convolutional Neural Network Predictions and Accuracy",
+        "authors": [
+          "Tianyi Liu",
+          "Xiang Xie",
+          "Yupeng Zhang"
+        ],
+        "year": 2021,
+        "venue": "CCS",
+        "url": "https://doi.org/10.1145/3460120.3485379",
+        "name": "zkCNN",
+        "zh": "验证卷积网络的预测和准确率",
+        "method": "模型证明",
+        "guide": "将预测与评估结果作为不同的可验证声明，展示模型服务中如何在不完全公开内部信息时提供证据。",
+        "question": "分别记录证明生成开销、客户端验证时间与声明覆盖范围，避免只引用验证时间。"
+      },
+      {
+        "title": "Scaling up Trustless DNN Inference with Zero-Knowledge Proofs",
+        "authors": [
+          "Daniel Kang",
+          "Tatsunori Hashimoto",
+          "Ion Stoica",
+          "Yi Sun"
+        ],
+        "year": 2022,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2210.08674",
+        "name": "Trustless DNN Inference",
+        "zh": "扩展可证明推理的网络规模",
+        "method": "证明系统",
+        "guide": "从系统层面梳理为深度网络预测生成正确性证明的瓶颈，比较不同算子给端到端执行带来的代价。",
+        "question": "把预处理、模型承诺、证明生成和验证时间分开记录，再看大模型工作改变了哪一个成本。"
+      },
+      {
+        "title": "zkLLM: Zero Knowledge Proofs for Large Language Models",
+        "authors": [
+          "Haochen Sun",
+          "Jason Li",
+          "Hongyang Zhang"
+        ],
+        "year": 2024,
+        "venue": "CCS",
+        "url": "https://arxiv.org/abs/2404.16109",
+        "publication": "https://doi.org/10.1145/3658644.3670334",
+        "name": "zkLLM",
+        "zh": "把可验证推理的对象扩展到大语言模型",
+        "method": "大模型验证",
+        "guide": "研究 Transformer 中大规模张量和非线性运算带来的证明成本，把关注点从小型卷积模型推进到语言模型。",
+        "question": "核验计算所用的数值表示与原始部署是否一致，记录哪些工程环节没有进入证明对象。"
+      },
+      {
+        "title": "TOPLOC: A Locality Sensitive Hashing Scheme for Trustless Verifiable Inference",
+        "authors": [
+          "Jack Min Ong",
+          "Matthew Di Ferrante",
+          "Aaron Pazdera",
+          "Ryan Garner",
+          "Sami Jaghouar",
+          "Manveer Basra",
+          "Max Ryabinin",
+          "Johannes Hagemann"
+        ],
+        "year": 2025,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2501.16007",
+        "publication": "https://proceedings.mlr.press/v267/ong25a.html",
+        "name": "TOPLOC",
+        "zh": "以中间表示摘要校验推理一致性",
+        "method": "近似复算",
+        "guide": "用紧凑的中间表示指纹支持独立复算，容忍不同硬件和运行环境造成的部分数值差异。",
+        "question": "与完整计算证明对照，检查验证者是否还需持有模型、重算成本和判定阈值。"
+      },
+      {
+        "title": "Holding Secrets Accountable: Auditing Privacy-Preserving Machine Learning",
+        "authors": [
+          "Hidde Lycklama",
+          "Alexander Viand",
+          "Nicolas Küchler",
+          "Christian Knabenhans",
+          "Anwar Hithnawi"
+        ],
+        "year": 2024,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity24/presentation/lycklama",
+        "name": "Holding Secrets Accountable",
+        "zh": "审计保密训练中的责任归属",
+        "method": "隐私审计",
+        "guide": "研究隐私保护机器学习中的事后核验问题，协调原始数据保密需求与第三方审计所需的信息。",
+        "question": "区分参与方违规、计算结果错误与审计证据缺失三类问题，各自需要哪些记录？"
+      },
+      {
+        "title": "Trusting What You Cannot See: Auditable Fine-Tuning and Inference for Proprietary AI",
+        "authors": [
+          "Heng Jin",
+          "Chaoyu Zhang",
+          "Hexuan Yu",
+          "Shanghao Shi",
+          "Ning Zhang",
+          "Y. Thomas Hou",
+          "Wenjing Lou"
+        ],
+        "year": 2026,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity26/presentation/jin",
+        "name": "AFTUNE",
+        "zh": "对闭源模型微调和推理做抽样审计",
+        "method": "分块抽查",
+        "guide": "将执行链拆成可审查的片段，在受信环境中核验抽样块，降低完整复现云端工作的成本。",
+        "question": "检查抽取比例、验证覆盖和可信硬件的关系。能发现异常并不等于每一步都被验证。"
+      }
+    ],
+    "next_topics": [
+      "confidential",
+      "certification"
+    ]
+  },
+  {
+    "slug": "isolation",
+    "title": "共享 GPU、前缀隐私与服务隔离",
+    "group": "可信执行与隐私",
+    "question": "两个互不信任的租户共享推理基础设施时，究竟允许共享哪些状态？",
+    "sequence": "先比较模型副本、设备资源和请求级调度，再看细粒度前缀复用、跨模型缓存和时延隔离。",
+    "current": "共享 GPU 的安全边界包含内存、缓存、算力、公平性和生命周期。性能隔离与信息隔离相互关联，却需要不同性质的证据。",
+    "exercise": "定义互不信任的两个租户。画出能共享的公共前缀、必须私有的会话缓存，以及撤销访问时需要同步失效的位置。",
+    "papers": [
+      {
+        "title": "AlpaServe: Statistical Multiplexing with Model Parallelism for Deep Learning Serving",
+        "authors": [
+          "Zhuohan Li",
+          "Lianmin Zheng",
+          "Yinmin Zhong",
+          "Vincent Liu",
+          "Ying Sheng",
+          "Xin Jin",
+          "Yanping Huang",
+          "Zhifeng Chen",
+          "Hao Zhang",
+          "Joseph E. Gonzalez",
+          "Ion Stoica"
+        ],
+        "year": 2023,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi23/presentation/li-zhouhan",
+        "name": "AlpaServe",
+        "zh": "利用模型并行在多模型之间共享资源",
+        "method": "统计复用",
+        "guide": "研究在请求到达存在突发的情况下，如何联合选择模型切分和副本放置以利用资源池。",
+        "question": "读请求分布和突发性假设，检查平均服务率能否解释最差租户的等待。"
+      },
+      {
+        "title": "Transparent GPU Sharing in Container Clouds for Deep Learning Workloads",
+        "authors": [
+          "Bingyang Wu",
+          "Zili Zhang",
+          "Zhihao Bai",
+          "Xuanzhe Liu",
+          "Xin Jin"
+        ],
+        "year": 2023,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi23/presentation/wu",
+        "name": "TGS",
+        "zh": "在容器云中透明共享 GPU",
+        "method": "执行隔离",
+        "guide": "考察深度学习作业以容器方式共享 GPU 时的资源竞争，研究如何保护优先工作负载并提升空闲资源利用率。",
+        "question": "检查显存、计算和主机传输分别受到什么约束，哪些属于性能保证而非机密性。"
+      },
+      {
+        "title": "ServerlessLLM: Low-Latency Serverless Inference for Large Language Models",
+        "authors": [
+          "Yao Fu",
+          "Leyang Xue",
+          "Yeqi Huang",
+          "Andrei-Octavian Brabete",
+          "Dmitrii Ustiugov",
+          "Yuvraj Patel",
+          "Luo Mai"
+        ],
+        "year": 2024,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi24/presentation/fu",
+        "name": "ServerlessLLM",
+        "zh": "按需启动模型并管理冷启动",
+        "method": "模型生命周期",
+        "guide": "联合利用分层存储、快速加载和运行时调度降低模型冷启动成本，说明实例放置与缓存状态的联系。",
+        "question": "把模型检查点复用和用户会话复用分开，列出冷启动时应校验的版本与来源。"
+      },
+      {
+        "title": "XSched: Preemptive Scheduling for Diverse XPUs",
+        "authors": [
+          "Weihang Shen",
+          "Mingcong Han",
+          "Jialong Liu",
+          "Rong Chen",
+          "Haibo Chen"
+        ],
+        "year": 2025,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi25/presentation/shen-weihang",
+        "name": "XSched",
+        "zh": "为不同加速器提供可抢占的调度抽象",
+        "method": "资源控制",
+        "guide": "研究怎样在原生调度能力不统一的设备上实现可组合的抢占策略，支持不同优先级任务共存。",
+        "question": "考察抢占粒度、响应时延与未完成操作恢复。释放计算队列是否也意味着释放设备内存？"
+      },
+      {
+        "title": "Hydragen: High-Throughput LLM Inference with Shared Prefixes",
+        "authors": [
+          "Jordan Juravsky",
+          "Bradley Brown",
+          "Ryan Ehrlich",
+          "Daniel Y. Fu",
+          "Christopher Ré",
+          "Azalia Mirhoseini"
+        ],
+        "year": 2024,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2402.05099",
+        "name": "Hydragen",
+        "zh": "共享前缀下的批量注意力计算",
+        "method": "前缀复用",
+        "guide": "分离共享前缀和各自后缀的注意力计算，再合并结果，减少重复读取相同上下文。",
+        "question": "将系统允许共享的公共前缀和用户私有前缀分组，重算受限共享下还能留下多少收益。"
+      },
+      {
+        "title": "DroidSpeak: KV Cache Sharing Across Fine-tuned Model Variants",
+        "authors": [
+          "Yuhan Liu",
+          "Yuyang Huang",
+          "Jiayi Yao",
+          "Shaoting Feng",
+          "Zhuohan Gu",
+          "Kuntai Du",
+          "Hanchen Li",
+          "Yihua Cheng",
+          "Junchen Jiang",
+          "Shan Lu",
+          "Madan Musuvathi",
+          "Esha Choukse"
+        ],
+        "year": 2026,
+        "venue": "NSDI",
+        "url": "https://www.usenix.org/conference/nsdi26/presentation/liu-yuhan",
+        "name": "DroidSpeak",
+        "zh": "研究不同微调版本能否复用上下文",
+        "method": "跨版本共享",
+        "guide": "分析多个模型变体处理相同上下文时的缓存关系，在选择性重算和复用之间协调代价与质量。",
+        "question": "区分计算上近似可用、策略上允许共享和质量上足够可靠三个判断。"
+      },
+      {
+        "title": "CachePrune: Privacy-Aware and Fine-Grained KV Cache Sharing for Efficient LLM Inference",
+        "authors": [
+          "Guanlong Wu",
+          "Zhaohan li",
+          "Yao Zhang",
+          "Zheng Zhang",
+          "Jianyu Niu",
+          "Ye Wu",
+          "Yinqian Zhang"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2605.23640",
+        "name": "CachePrune",
+        "zh": "在前缀复用时识别敏感上下文",
+        "method": "隐私保护",
+        "guide": "将内容敏感度纳入细粒度缓存共享决策，衡量缓存提速与隐私约束的权衡。",
+        "question": "重点核对隐私定义、数据集和分类误差。它对哪些可观察行为提供了证据，哪些未覆盖？"
+      },
+      {
+        "title": "Token Latency Fairness: Performance Isolation for Multi-Tenant LLM Serving",
+        "authors": [
+          "Dev Bali",
+          "Soujanya Ponnapalli",
+          "Yichuan Wang",
+          "Natacha Crooks",
+          "Scott Shenker",
+          "Matei Zaharia"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2609.18112",
+        "name": "Token Latency Fairness",
+        "zh": "将性能隔离细化到逐词延迟",
+        "method": "服务公平",
+        "guide": "用多租户推理中的 token 等待体验审视公平性，补充仅按累计服务量比较的指标。",
+        "question": "与 VTC 对照，检查同样的累计服务量是否会产生不同的单次响应体验。"
+      }
+    ],
+    "next_topics": [
+      "kv",
+      "confidential"
+    ]
+  },
+  {
+    "slug": "dp",
+    "title": "差分隐私与隐私预算",
+    "group": "数据与生命周期",
+    "question": "怎样把训练数据中的个人贡献限制成可说明、可累计和可复核的保证？",
+    "sequence": "先学相邻数据集和保护单位，再比较私有优化、知识迁移、用户级建模和经验审计。",
+    "current": "差分隐私已从优化器内部的问题扩展到跨作业预算管理。给出一个 ε 远远不够，还要解释邻接关系、抽样、组合和实施偏差。",
+    "exercise": "把同一个数据集分别按样本、用户定义保护单位。列出训练、调参、选模以及重复发布各自消耗的预算。",
+    "papers": [
+      {
+        "title": "Differential Privacy",
+        "authors": [
+          "Cynthia Dwork"
+        ],
+        "year": 2006,
+        "venue": "ICALP",
+        "url": "https://doi.org/10.1007/11787006_1",
+        "name": "Differential Privacy",
+        "zh": "以相邻数据集定义隐私保证",
+        "method": "基础定义",
+        "guide": "从单条记录改变对输出分布的影响来定义保护目标，是理解后续噪声、预算和组合分析的共同语言。",
+        "question": "用一句话说明自己的系统到底保护谁。样本邻接和用户邻接会得出不同结论。"
+      },
+      {
+        "title": "Deep Learning with Differential Privacy",
+        "authors": [
+          "Martín Abadi",
+          "Andy Chu",
+          "Ian Goodfellow",
+          "H. Brendan McMahan",
+          "Ilya Mironov",
+          "Kunal Talwar",
+          "Li Zhang"
+        ],
+        "year": 2016,
+        "venue": "CCS",
+        "url": "https://arxiv.org/abs/1607.00133",
+        "publication": "https://doi.org/10.1145/2976749.2978318",
+        "name": "DP-SGD",
+        "zh": "把隐私保证引入深度学习训练",
+        "method": "私有优化",
+        "guide": "结合逐样本梯度裁剪、噪声注入与隐私记账，让优化过程对单条样本的依赖受到限制。",
+        "question": "记录采样假设、裁剪界限和训练轮数。不要脱离数据集规模和效用单看预算。"
+      },
+      {
+        "title": "Renyi Differential Privacy",
+        "authors": [
+          "Ilya Mironov"
+        ],
+        "year": 2017,
+        "venue": "IEEE CSF",
+        "url": "https://arxiv.org/abs/1702.07476",
+        "publication": "https://doi.org/10.1109/csf.2017.11",
+        "name": "Rényi DP",
+        "zh": "用另一种隐私记账方式理解多轮组合",
+        "method": "隐私记账",
+        "guide": "从多次机制组合的角度解释为什么训练系统要追踪一组隐私代价，并在报告阶段统一换算。",
+        "question": "将隐私记账与模型更新分开画，确认最终报告中的参数分别由谁设定。"
+      },
+      {
+        "title": "Scalable Private Learning with PATE",
+        "authors": [
+          "Nicolas Papernot",
+          "Shuang Song",
+          "Ilya Mironov",
+          "Ananth Raghunathan",
+          "Kunal Talwar",
+          "Úlfar Erlingsson"
+        ],
+        "year": 2018,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/1802.08908",
+        "publication": "https://openreview.net/forum?id=rkZB1XbRZ",
+        "name": "PATE",
+        "zh": "通过教师投票传递私有知识",
+        "method": "知识迁移",
+        "guide": "把敏感数据分给不同教师模型，由带隐私保护的聚合结果监督学生，给出优化器以外的另一条路线。",
+        "question": "什么情况下教师意见集中能节省隐私预算？公开查询样本的来源又有什么要求？"
+      },
+      {
+        "title": "Learning Differentially Private Recurrent Language Models",
+        "authors": [
+          "H. Brendan McMahan",
+          "Daniel Ramage",
+          "Kunal Talwar",
+          "Li Zhang"
+        ],
+        "year": 2018,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/1710.06963",
+        "publication": "https://openreview.net/forum?id=BJ0hF1Z0b",
+        "name": "User-level DP",
+        "zh": "把语言模型训练的保护单位换成用户",
+        "method": "用户级隐私",
+        "guide": "从一个用户可能贡献多段文本出发，讨论参与者级更新的裁剪与聚合，更贴近个体数据的实际边界。",
+        "question": "对照 DP-SGD，重新定义一次抽样和一次贡献，说明用户活跃度不均时的处理。"
+      },
+      {
+        "title": "Privacy Budget Scheduling",
+        "authors": [
+          "Tao Luo",
+          "Mingen Pan",
+          "Pierre Tholoniat",
+          "Asaf Cidon",
+          "Roxana Geambasu",
+          "Mathias Lécuyer"
+        ],
+        "year": 2021,
+        "venue": "OSDI",
+        "url": "https://www.usenix.org/conference/osdi21/presentation/luo",
+        "name": "PrivateKube",
+        "zh": "像调度资源一样调度隐私预算",
+        "method": "预算调度",
+        "guide": "把多任务对同一批数据的隐私支出建模为不可随意重复使用的共享资源，讨论作业完成率与公平性。",
+        "question": "比较算力资源释放和隐私预算消耗。作业取消后哪些成本可以退回？"
+      },
+      {
+        "title": "Tight Auditing of Differentially Private Machine Learning",
+        "authors": [
+          "Milad Nasr",
+          "Jamie Hayes",
+          "Thomas Steinke",
+          "Borja Balle",
+          "Florian Tramèr",
+          "Matthew Jagielski",
+          "Nicholas Carlini",
+          "Andreas Terzis"
+        ],
+        "year": 2023,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity23/presentation/nasr",
+        "name": "Tight Auditing",
+        "zh": "用实证审计核对隐私实现",
+        "method": "经验审计",
+        "guide": "研究如何让经验隐私下界更接近理论保证，为检查训练实现与书面声明之间的差异提供方法。",
+        "question": "区分经验下界与理论上界。一次审计没有发现异常，能否推出所有数据上都安全？"
+      },
+      {
+        "title": "Auditing f-differential privacy in one run",
+        "authors": [
+          "Saeed Mahloujifar",
+          "Luca Melis",
+          "Kamalika Chaudhuri"
+        ],
+        "year": 2025,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v267/mahloujifar25a.html",
+        "name": "One-run audit",
+        "zh": "降低审计私有训练的重复运行成本",
+        "method": "审计效率",
+        "guide": "以一次训练运行评估隐私性质，讨论在大模型训练代价不断增加时如何获得有解释力的统计证据。",
+        "question": "核对置信度与参与审计的数据条件，并与多次独立训练的结论范围对比。"
+      }
+    ],
+    "next_topics": [
+      "federated",
+      "attribution"
+    ]
+  },
+  {
+    "slug": "federated",
+    "title": "联邦学习与可信聚合",
+    "group": "数据与生命周期",
+    "question": "数据留在本地之后，还有哪些信息会离开设备？聚合方如何同时保护隐私和模型质量？",
+    "sequence": "先看分布差异和通信限制，再分别读安全聚合、异常更新容忍和隐私与稳健性的联合设计。",
+    "current": "系统要同时面对部分参与、非独立同分布和不可靠客户端。隐藏单个更新与检查单个更新之间存在结构性张力，二者无法随意叠加。",
+    "exercise": "给每个方法画出服务器可见的信息。撤去可信参考集或允许部分设备中途掉线，结论会怎样变化？",
+    "papers": [
+      {
+        "title": "Communication-Efficient Learning of Deep Networks from Decentralized Data",
+        "authors": [
+          "H. Brendan McMahan",
+          "Eider Moore",
+          "Daniel Ramage",
+          "Seth Hampson",
+          "Blaise Agüera y Arcas"
+        ],
+        "year": 2017,
+        "venue": "AISTATS",
+        "url": "https://arxiv.org/abs/1602.05629",
+        "publication": "https://proceedings.mlr.press/v54/mcmahan17a.html",
+        "name": "FedAvg",
+        "zh": "让分散设备在本地计算后聚合",
+        "method": "本地更新",
+        "guide": "给出联邦优化的基本循环，比较本地训练轮数、参与比例和通信成本。理解后续工作的共同基线。",
+        "question": "画出一次聚合的数据流。原始数据不离开设备，并不意味着更新本身有隐私保证。"
+      },
+      {
+        "title": "Advances and Open Problems in Federated Learning",
+        "authors": [
+          "Peter Kairouz",
+          "H. Brendan McMahan",
+          "Brendan Avent",
+          "Aurélien Bellet",
+          "Mehdi Bennis",
+          "Arjun Nitin Bhagoji",
+          "Kallista Bonawitz",
+          "Zachary Charles",
+          "Graham Cormode",
+          "Rachel Cummings",
+          "Rafael G. L. D'Oliveira",
+          "Hubert Eichner",
+          "Salim El Rouayheb",
+          "David Evans",
+          "Josh Gardner",
+          "Zachary Garrett",
+          "Adrià Gascón",
+          "Badih Ghazi",
+          "Phillip B. Gibbons",
+          "Marco Gruteser",
+          "Zaid Harchaoui",
+          "Chaoyang He",
+          "Lie He",
+          "Zhouyuan Huo",
+          "Ben Hutchinson",
+          "Justin Hsu",
+          "Martin Jaggi",
+          "Tara Javidi",
+          "Gauri Joshi",
+          "Mikhail Khodak",
+          "Jakub Konečný",
+          "Aleksandra Korolova",
+          "Farinaz Koushanfar",
+          "Sanmi Koyejo",
+          "Tancrède Lepoint",
+          "Yang Liu",
+          "Prateek Mittal",
+          "Mehryar Mohri",
+          "Richard Nock",
+          "Ayfer Özgür",
+          "Rasmus Pagh",
+          "Mariana Raykova",
+          "Hang Qi",
+          "Daniel Ramage",
+          "Ramesh Raskar",
+          "Dawn Song",
+          "Weikang Song",
+          "Sebastian U. Stich",
+          "Ziteng Sun",
+          "Ananda Theertha Suresh",
+          "Florian Tramèr",
+          "Praneeth Vepakomma",
+          "Jianyu Wang",
+          "Li Xiong",
+          "Zheng Xu",
+          "Qiang Yang",
+          "Felix X. Yu",
+          "Han Yu",
+          "Sen Zhao"
+        ],
+        "year": 2021,
+        "venue": "FnT ML",
+        "url": "https://arxiv.org/abs/1912.04977",
+        "publication": "https://doi.org/10.1561/2200000083",
+        "name": "Advances in FL",
+        "zh": "系统梳理联邦学习的研究边界",
+        "method": "领域综述",
+        "guide": "把跨设备与跨组织场景、统计异质性、通信约束和隐私安全问题放在一起，适合建立研究地图。",
+        "question": "围绕一个真实任务填写参与者数量、客户端可用性和可信假设，再挑选对应该场景的章节。"
+      },
+      {
+        "title": "Federated Optimization in Heterogeneous Networks",
+        "authors": [
+          "Tian Li",
+          "Anit Kumar Sahu",
+          "Manzil Zaheer",
+          "Maziar Sanjabi",
+          "Ameet Talwalkar",
+          "Virginia Smith"
+        ],
+        "year": 2020,
+        "venue": "MLSys",
+        "url": "https://arxiv.org/abs/1812.06127",
+        "publication": "https://proceedings.mlsys.org/paper/2020/file/1f5fe83998a09396ebe6477d9475ba0c-Paper.pdf",
+        "name": "FedProx",
+        "zh": "用近端约束控制本地更新偏离",
+        "method": "异构优化",
+        "guide": "限制本地模型与全局模型的距离，同时允许不同客户端完成不同工作量，研究设备和数据异质性。",
+        "question": "看文中对本地计算不充分的建模。正常异质性不能直接当作不可信行为。"
+      },
+      {
+        "title": "SCAFFOLD: Stochastic Controlled Averaging for Federated Learning",
+        "authors": [
+          "Sai Praneeth Karimireddy",
+          "Satyen Kale",
+          "Mehryar Mohri",
+          "Sashank J. Reddi",
+          "Sebastian U. Stich",
+          "Ananda Theertha Suresh"
+        ],
+        "year": 2020,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/1910.06378",
+        "publication": "https://proceedings.mlr.press/v119/karimireddy20a.html",
+        "name": "SCAFFOLD",
+        "zh": "用控制变量减少客户端漂移",
+        "method": "方差校正",
+        "guide": "在客户端与服务端维护校正信息，抵消局部目标与整体目标之间的偏差。",
+        "question": "与 FedProx 并读，比较额外状态、通信量和参与频率要求。"
+      },
+      {
+        "title": "Practical Secure Aggregation for Privacy-Preserving Machine Learning",
+        "authors": [
+          "Keith Bonawitz",
+          "Vladimir Ivanov",
+          "Ben Kreuter",
+          "Antonio Marcedone",
+          "H. Brendan McMahan",
+          "Sarvar Patel",
+          "Daniel Ramage",
+          "Aaron Segal",
+          "Karn Seth"
+        ],
+        "year": 2017,
+        "venue": "CCS",
+        "url": "https://doi.org/10.1145/3133956.3133982",
+        "name": "Secure Aggregation",
+        "zh": "让服务器只得到聚合结果",
+        "method": "隐私聚合",
+        "guide": "为跨设备训练设计支持部分掉线的安全聚合协议，把单个更新可见性与系统规模显式联系起来。",
+        "question": "逐项核验最小参与人数、串通假设与协议完成条件，注意聚合输出仍携带群体信息。"
+      },
+      {
+        "title": "Machine Learning with Adversaries: Byzantine Tolerant Gradient Descent",
+        "authors": [
+          "Peva Blanchard",
+          "El Mahdi El Mhamdi",
+          "Rachid Guerraoui",
+          "Julien Stainer"
+        ],
+        "year": 2017,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2017/hash/f4b9ec30ad9f68f89b29639786cb62ef-Abstract.html",
+        "name": "Krum",
+        "zh": "在不可靠工作节点中聚合梯度",
+        "method": "稳健聚合",
+        "guide": "通过更新之间的几何关系选择代表性梯度，给出讨论容错条件的经典基线。",
+        "question": "检查对正常梯度分布和不可靠参与者比例的前提。高度非独立同分布时还成立吗？"
+      },
+      {
+        "title": "FLTrust: Byzantine-robust Federated Learning via Trust Bootstrapping",
+        "authors": [
+          "Xiaoyu Cao",
+          "Minghong Fang",
+          "Jia Liu",
+          "Neil Zhenqiang Gong"
+        ],
+        "year": 2021,
+        "venue": "NDSS",
+        "url": "https://arxiv.org/abs/2012.13995",
+        "publication": "https://www.ndss-symposium.org/ndss-paper/fltrust-byzantine-robust-federated-learning-via-trust-bootstrapping/",
+        "name": "FLTrust",
+        "zh": "用受信样本建立聚合参照",
+        "method": "信任引导",
+        "guide": "用服务端持有的少量受信数据建立方向参照，根据本地更新和参照的关系调整贡献。",
+        "question": "参考样本偏向某一群体时，诚实但罕见的客户端是否会被低估？"
+      },
+      {
+        "title": "DP-BREM: Differentially-Private and Byzantine-Robust Federated Learning with Client Momentum",
+        "authors": [
+          "Xiaolan Gu",
+          "Ming Li",
+          "Li Xiong"
+        ],
+        "year": 2025,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity25/presentation/gu-xiaolan",
+        "name": "DP-BREM",
+        "zh": "联合考虑隐私保护和异常参与者",
+        "method": "联合保证",
+        "guide": "把客户端动量、差分隐私和稳健聚合放入同一框架，展示独立机制组合后面临的新统计问题。",
+        "question": "在相同隐私预算、分布差异和参与规模下比较结果，避免三个指标只固定其中一个。"
+      }
+    ],
+    "next_topics": [
+      "dp",
+      "sanitization"
+    ]
+  },
+  {
+    "slug": "lineage",
+    "title": "数据来源、许可与供应链",
+    "group": "数据与生命周期",
+    "question": "一个模型能否回溯到具体的数据选择、训练记录和构建环节？",
+    "sequence": "先读数据库里的来源定义，再走过数据说明、构建认证、训练集记录、许可变化与模型派生关系。",
+    "current": "声明文档、签名链和统计证据的保证各不相同。完整的模型发布链要能回答来源、变动、审计和授权撤回四类问题。",
+    "exercise": "选一份模型发布包，列出要验证的输入清单、转换记录、责任主体和下游派生版本，并标明缺失证据。",
+    "papers": [
+      {
+        "title": "Why and Where: A Characterization of Data Provenance",
+        "authors": [
+          "Peter Buneman",
+          "Sanjeev Khanna",
+          "Tan Wang-Chiew"
+        ],
+        "year": 2001,
+        "venue": "ICDT",
+        "url": "https://doi.org/10.1007/3-540-44503-x_20",
+        "name": "Why and Where",
+        "zh": "区分结果为何出现与具体值来自哪里",
+        "method": "数据溯源",
+        "guide": "从数据库查询结果出发区分两类来源问题，为后续的数据清洗、训练集归属和模型派生提供概念基础。",
+        "question": "举例说明去重后保留一条记录，为什么可能仍需保留多条来源链。"
+      },
+      {
+        "title": "Datasheets for Datasets",
+        "authors": [
+          "Timnit Gebru",
+          "Jamie Morgenstern",
+          "Briana Vecchione",
+          "Jennifer Wortman Vaughan",
+          "Hanna Wallach",
+          "Hal Daumé",
+          "Kate Crawford"
+        ],
+        "year": 2021,
+        "venue": "Communications of the ACM",
+        "url": "https://arxiv.org/abs/1803.09010",
+        "publication": "https://doi.org/10.1145/3458723",
+        "name": "Datasheets",
+        "zh": "把数据收集条件变成可审查的说明书",
+        "method": "数据治理",
+        "guide": "用一套固定问题记录采集动机、组成、预处理、用途约束和维护责任，适合为模型数据建立审查模板。",
+        "question": "把条目分为可自动获取的事实和必须由负责人判断的事项，标出更新责任。"
+      },
+      {
+        "title": "Model Cards for Model Reporting",
+        "authors": [
+          "Margaret Mitchell",
+          "Simone Wu",
+          "Andrew Zaldivar",
+          "Parker Barnes",
+          "Lucy Vasserman",
+          "Ben Hutchinson",
+          "Elena Spitzer",
+          "Inioluwa Deborah Raji",
+          "Timnit Gebru"
+        ],
+        "year": 2019,
+        "venue": "FAT*",
+        "url": "https://arxiv.org/abs/1810.03993",
+        "publication": "https://doi.org/10.1145/3287560.3287596",
+        "name": "Model Cards",
+        "zh": "把模型适用范围与分组评估交付给使用者",
+        "method": "模型文档",
+        "guide": "要求发布模型时同时说明预期用途、测试条件、限制和不同群体的表现，连接模型研发与使用决策。",
+        "question": "对照数据说明书，列出训练资料已经披露却无法推出的部署风险。"
+      },
+      {
+        "title": "in-toto: Providing farm-to-table guarantees for bits and bytes",
+        "authors": [
+          "Santiago Torres-Arias",
+          "Hammad Afzali",
+          "Trishank Karthik Kuppusamy",
+          "Reza Curtmola",
+          "Justin Cappos"
+        ],
+        "year": 2019,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity19/presentation/torres-arias",
+        "name": "in-toto",
+        "zh": "把构建步骤和产物绑定成可核对的链",
+        "method": "制品完整性",
+        "guide": "用签名元数据记录各环节实际使用与生成的对象，让验证者检查供应链是否遵守预期步骤和角色分工。",
+        "question": "把源码换成数据集、转换脚本、权重和适配器。签名可以证明出处，但不能证明内容质量。"
+      },
+      {
+        "title": "Documenting Large Webtext Corpora: A Case Study on the Colossal Clean Crawled Corpus",
+        "authors": [
+          "Jesse Dodge",
+          "Maarten Sap",
+          "Ana Marasović",
+          "William Agnew",
+          "Gabriel Ilharco",
+          "Dirk Groeneveld",
+          "Margaret Mitchell",
+          "Matt Gardner"
+        ],
+        "year": 2021,
+        "venue": "EMNLP",
+        "url": "https://arxiv.org/abs/2104.08758",
+        "publication": "https://aclanthology.org/2021.emnlp-main.98/",
+        "name": "Documenting C4",
+        "zh": "追踪大规模网络语料的隐性选择",
+        "method": "语料审计",
+        "guide": "分析网页来源与过滤策略对训练语料的影响，把看似简单的清洗操作还原成会改变数据分布的设计选择。",
+        "question": "比较被保留和移除的数据，判断过滤标准是否对不同语言或群体产生偏差。"
+      },
+      {
+        "title": "Data Portraits: Recording Foundation Model Training Data",
+        "authors": [
+          "Marc Marone",
+          "Benjamin Van Durme"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2303.03919",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/3112ee706d21d734c15532c1239773e1-Abstract-Datasets_and_Benchmarks.html",
+        "name": "Data Portraits",
+        "zh": "记录基础模型训练数据的可查询痕迹",
+        "method": "数据记录",
+        "guide": "用紧凑的数据结构支持对候选文本进行语料重叠检查，不必重新扫描整个原始语料库。",
+        "question": "能查到片段的存在不代表能证明模型记住了它。注意分词、匹配长度和误报条件。"
+      },
+      {
+        "title": "Consent in Crisis: The Rapid Decline of the AI Data Commons",
+        "authors": [
+          "Shayne Longpre",
+          "Robert Mahari",
+          "Ariel Lee",
+          "Campbell Lund",
+          "Hamidah Oderinwale",
+          "William Brannon",
+          "Nayan Saxena",
+          "Naana Obeng-Marnu",
+          "Tobin South",
+          "Cole Hunter",
+          "Kevin Klyman",
+          "Christopher Klamm",
+          "Hailey Schoelkopf",
+          "Nikhil Singh",
+          "Manuel Cherep",
+          "Ahmad Anis",
+          "An Dinh",
+          "Caroline Chitongo",
+          "Da Yin",
+          "Damien Sileo",
+          "Deividas Mataciunas",
+          "Diganta Misra",
+          "Emad Alghamdi",
+          "Enrico Shippole",
+          "Jianguo Zhang",
+          "Joanna Materzynska",
+          "Kun Qian",
+          "Kush Tiwary",
+          "Lester Miranda",
+          "Manan Dey",
+          "Minnie Liang",
+          "Mohammed Hamdy",
+          "Niklas Muennighoff",
+          "Seonghyeon Ye",
+          "Seungone Kim",
+          "Shrestha Mohanty",
+          "Vipul Gupta",
+          "Vivek Sharma",
+          "Vu Minh Chien",
+          "Xuhui Zhou",
+          "Yizhi Li",
+          "Caiming Xiong",
+          "Luis Villa",
+          "Stella Biderman",
+          "Hanlin Li",
+          "Daphne Ippolito",
+          "Sara Hooker",
+          "Jad Kabbara",
+          "Sandy Pentland"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2407.14933",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/c3738949a80306cc48a8ea8ba0560f9d-Abstract-Datasets_and_Benchmarks_Track.html",
+        "name": "Consent in Crisis",
+        "zh": "追踪数据源许可与访问意愿的变化",
+        "method": "纵向测量",
+        "guide": "对训练语料常用来源进行时间维度的观察，解释过去可取得的数据为何不能默认持续可用。",
+        "question": "将站点声明、授权条款和技术访问限制分列出来，不要用其中一项替代其他判断。"
+      },
+      {
+        "title": "Attesting Model Lineage by Consisted Knowledge Evolution with Fine-Tuning Trajectory",
+        "authors": [
+          "Zhuoyi Shang",
+          "Jiasen Li",
+          "Pengzhen Chen",
+          "Yanwei Liu",
+          "Xiaoyan Gu",
+          "Weiping Wang"
+        ],
+        "year": 2026,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity26/presentation/shang",
+        "name": "Model Lineage",
+        "zh": "通过微调轨迹核对模型派生关系",
+        "method": "谱系验证",
+        "guide": "从微调过程中知识演化的一致性寻找模型亲缘证据，为缺少完备构建记录的情形提供另一种核验思路。",
+        "question": "对照 in-toto，区分经过签名的历史事实和基于模型表现的推断性证据。"
+      }
+    ],
+    "next_topics": [
+      "artifacts",
+      "release"
+    ]
+  },
+  {
+    "slug": "operations",
+    "title": "生产 ML、监控与分布漂移",
+    "group": "数据与生命周期",
+    "question": "离线评估没问题，为什么系统上线后仍可能持续产生错误结果？",
+    "sequence": "追踪管线依赖、上线准入、数据校验、模型断言和部署分布变化，把安全保证落到运行期。",
+    "current": "训练与服务的一致性同时取决于数据契约、特征版本、依赖变更和监控反馈。检测漂移能触发复查，却不能替代有标签的质量评估。",
+    "exercise": "为一次模型上线设计可阻断发布的硬条件、上线后的告警和回滚阈值，各举一例说明误报代价。",
+    "papers": [
+      {
+        "title": "Hidden Technical Debt in Machine Learning Systems",
+        "authors": [
+          "D. Sculley",
+          "Gary Holt",
+          "Daniel Golovin",
+          "Eugene Davydov",
+          "Todd Phillips",
+          "Dietmar Ebner",
+          "Vinay Chaudhary",
+          "Michael Young",
+          "Jean-François Crespo",
+          "Dan Dennison"
+        ],
+        "year": 2015,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html",
+        "name": "Hidden Technical Debt",
+        "zh": "识别机器学习系统里的隐性技术债",
+        "method": "系统综述",
+        "guide": "从数据依赖、反馈回路、配置与隐形消费者出发，说明模型代码仅占生产故障链的一小部分。",
+        "question": "用论文中的分类给一个现有系统画依赖图，圈出没有明确负责人的边。"
+      },
+      {
+        "title": "TFX: A TensorFlow-Based Production-Scale Machine Learning Platform",
+        "authors": [
+          "Denis Baylor",
+          "Eric Breck",
+          "Heng-Tze Cheng",
+          "Noah Fiedel",
+          "Chuan Yu Foo",
+          "Zakaria Haque",
+          "Salem Haykal",
+          "Mustafa Ispir",
+          "Vihan Jain",
+          "Levent Koc",
+          "Chiu Yuen Koo",
+          "Lukasz Lew",
+          "Clemens Mewald",
+          "Akshay Naresh Modi",
+          "Neoklis Polyzotis",
+          "Sukriti Ramesh",
+          "Sudip Roy",
+          "Steven Euijong Whang",
+          "Martin Wicke",
+          "Jarek Wilkiewicz",
+          "Xin Zhang",
+          "Martin Zinkevich"
+        ],
+        "year": 2017,
+        "venue": "KDD",
+        "url": "https://doi.org/10.1145/3097983.3098021",
+        "name": "TFX",
+        "zh": "把训练、验证和发布组成可重复的流水线",
+        "method": "工程平台",
+        "guide": "用平台组件规范数据进入、训练、分析和部署过程，为多团队共享的生产环境提供可操作的架构范例。",
+        "question": "追踪一次新数据进入后哪些步骤自动执行，哪些地方需要人工审批与版本记录。"
+      },
+      {
+        "title": "The ML test score: A rubric for ML production readiness and technical debt reduction",
+        "authors": [
+          "Eric Breck",
+          "Shanqing Cai",
+          "Eric Nielsen",
+          "Michael Salib",
+          "D. Sculley"
+        ],
+        "year": 2017,
+        "venue": "IEEE Big Data",
+        "url": "https://doi.org/10.1109/bigdata.2017.8258038",
+        "name": "ML Test Score",
+        "zh": "把生产准备度拆成可验证的检查项",
+        "method": "测试体系",
+        "guide": "覆盖数据、模型、基础设施和监控的测试建议，适合将抽象技术债转换成发布前的验收项目。",
+        "question": "为每个检查项指定失败条件和证据，避免只统计测试数量。"
+      },
+      {
+        "title": "Data Validation for Machine Learning",
+        "authors": [
+          "Eric Breck",
+          "Marty Zinkevich",
+          "Neoklis Polyzotis",
+          "Steven Whang",
+          "Sudip Roy"
+        ],
+        "year": 2019,
+        "venue": "MLSys",
+        "url": "https://research.google/pubs/data-validation-for-machine-learning/",
+        "name": "Data Validation",
+        "zh": "在数据进入训练前发现异常",
+        "method": "数据契约",
+        "guide": "基于统计摘要和模式约束发现输入异常及训练与服务偏差，讨论在持续更新的数据管线里怎样维护规则。",
+        "question": "检查合法新类别和异常值如何区分，哪些数据变动应该阻断新版本发布？"
+      },
+      {
+        "title": "Model Assertions for Monitoring and Improving ML Models",
+        "authors": [
+          "Daniel Kang",
+          "Deepti Raghavan",
+          "Peter Bailis",
+          "Matei Zaharia"
+        ],
+        "year": 2020,
+        "venue": "MLSys",
+        "url": "https://arxiv.org/abs/2003.01668",
+        "publication": "https://proceedings.mlsys.org/paper_files/paper/2020/hash/e851ca7b43815718fbbac8afb2246bf8-Abstract.html",
+        "name": "Model Assertions",
+        "zh": "把可检查的行为约束放到线上",
+        "method": "运行时断言",
+        "guide": "将应用领域知识转为模型输出应满足的性质，利用违例进行监控和后续数据选择。",
+        "question": "断言覆盖不了哪些仍会影响用户的错误？审视告警出现时是否有人工复核渠道。"
+      },
+      {
+        "title": "Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift",
+        "authors": [
+          "Stephan Rabanser",
+          "Stephan Günnemann",
+          "Zachary C. Lipton"
+        ],
+        "year": 2019,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1810.11953",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2019/hash/846c260d715e5b854ffad5f70a516c88-Abstract.html",
+        "name": "Failing Loudly",
+        "zh": "用统计检验检测数据分布变化",
+        "method": "漂移检测",
+        "guide": "比较不同表示方式、降维和统计检验的组合，研究查出分布变化与定位问题样本的差别。",
+        "question": "比较样本规模和漂移强度。检测到变化时，是否已经有证据说明任务质量下降？"
+      },
+      {
+        "title": "WILDS: A Benchmark of in-the-Wild Distribution Shifts",
+        "authors": [
+          "Pang Wei Koh",
+          "Shiori Sagawa",
+          "Henrik Marklund",
+          "Sang Michael Xie",
+          "Marvin Zhang",
+          "Akshay Balsubramani",
+          "Weihua Hu",
+          "Michihiro Yasunaga",
+          "Richard Lanas Phillips",
+          "Irena Gao",
+          "Tony Lee",
+          "Etienne David",
+          "Ian Stavness",
+          "Wei Guo",
+          "Berton A. Earnshaw",
+          "Imran S. Haque",
+          "Sara Beery",
+          "Jure Leskovec",
+          "Anshul Kundaje",
+          "Emma Pierson",
+          "Sergey Levine",
+          "Chelsea Finn",
+          "Percy Liang"
+        ],
+        "year": 2021,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2012.07421",
+        "publication": "https://proceedings.mlr.press/v139/koh21a.html",
+        "name": "WILDS",
+        "zh": "在真实分布变化下评估泛化可靠性",
+        "method": "数据基准",
+        "guide": "用现实任务中的时间、地点与群体差异构建分布外评估，暴露随机切分难以表现的误差。",
+        "question": "对照平均结果和最差群体表现，给出与部署环境一致的测试集划分。"
+      },
+      {
+        "title": "“Everyone wants to do the model work, not the data work”: Data Cascades in High-Stakes AI",
+        "authors": [
+          "Nithya Sambasivan",
+          "Shivani Kapania",
+          "Hannah Highfill",
+          "Diana Akrong",
+          "Praveen Paritosh",
+          "Lora M Aroyo"
+        ],
+        "year": 2021,
+        "venue": "CHI",
+        "url": "https://doi.org/10.1145/3411764.3445518",
+        "name": "Data Cascades",
+        "zh": "追踪早期数据问题如何层层传导",
+        "method": "工程实证",
+        "guide": "通过实践者访谈研究数据问题为何晚到生产阶段才被看见，为技术监控之外的流程和责任划分提供证据。",
+        "question": "把一条失败链按发现时间和可修复时间重排，找出应该前移的检查。"
+      }
+    ],
+    "next_topics": [
+      "resilience",
+      "assurance"
+    ]
+  },
+  {
+    "slug": "erasure",
+    "title": "机器遗忘与可审计删除",
+    "group": "数据与生命周期",
+    "question": "删除原始样本以后，怎样判断模型、索引和派生工件是否仍受它影响？",
+    "sequence": "从机器遗忘的系统定义读起，区分分片重训、可证明移除、近似删除、连续请求与大模型行为评估。",
+    "current": "删除后与从未见过数据的模型等价、降低某类回答概率、停止访问特定文档，是三种不同目标。验收应先声明要实现哪一个。",
+    "exercise": "为一个删除请求画出原始记录、训练分片、检查点、优化器、检索索引与缓存的依赖图，给每条边定义完成证据。",
+    "papers": [
+      {
+        "title": "Towards Making Systems Forget with Machine Unlearning",
+        "authors": [
+          "Yinzhi Cao",
+          "Junfeng Yang"
+        ],
+        "year": 2015,
+        "venue": "IEEE S&P",
+        "url": "https://doi.org/10.1109/sp.2015.35",
+        "name": "Machine Unlearning Origins",
+        "zh": "将数据删除提升为系统能力",
+        "method": "问题定义",
+        "guide": "从已训练系统如何消除数据影响出发，研究哪些计算可以拆成便于增量更新的形式。",
+        "question": "把删除原记录、删除统计量和更新模型分开。哪些状态是已丢失的历史信息？"
+      },
+      {
+        "title": "Machine Unlearning",
+        "authors": [
+          "Lucas Bourtoule",
+          "Varun Chandrasekaran",
+          "Christopher A. Choquette-Choo",
+          "Hengrui Jia",
+          "Adelin Travers",
+          "Baiwu Zhang",
+          "David Lie",
+          "Nicolas Papernot"
+        ],
+        "year": 2021,
+        "venue": "IEEE S&P",
+        "url": "https://arxiv.org/abs/1912.03817",
+        "publication": "https://doi.org/10.1109/sp40001.2021.00019",
+        "name": "SISA",
+        "zh": "将重训练限制在受影响的分片",
+        "method": "分片训练",
+        "guide": "通过数据分片、训练切片和状态保存缩小删除后的重算范围，在训练前做出有利于后续撤回的设计选择。",
+        "question": "用真实删除请求分布比较计算节省、存储开销以及模型质量变化。"
+      },
+      {
+        "title": "Certified Data Removal from Machine Learning Models",
+        "authors": [
+          "Chuan Guo",
+          "Tom Goldstein",
+          "Awni Hannun",
+          "Laurens Van Der Maaten"
+        ],
+        "year": 2020,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v119/guo20c.html",
+        "name": "Certified Removal",
+        "zh": "给删除后的模型分布定义可核验保证",
+        "method": "可证明移除",
+        "guide": "用与重新训练参照的接近程度描述移除保证，在受限模型和损失条件下研究高效更新。",
+        "question": "写下理论前提、随机性的来源和允许偏差，不能用普通测试集上的相似准确率替代。"
+      },
+      {
+        "title": "Descent-to-Delete: Gradient-Based Methods for Machine Unlearning",
+        "authors": [
+          "Seth Neel",
+          "Aaron Roth",
+          "Saeed Sharifi-Malvajerdi"
+        ],
+        "year": 2021,
+        "venue": "ALT",
+        "url": "https://arxiv.org/abs/2007.02923",
+        "publication": "https://proceedings.mlr.press/v132/neel21a.html",
+        "name": "Descent-to-Delete",
+        "zh": "用优化过程支持连续删除请求",
+        "method": "在线更新",
+        "guide": "研究在多次数据变动后保持删除性质的计算成本，并区分内部状态与外部可观察输出。",
+        "question": "对照一次性与连续请求的保证，检查是否还需清理优化器和缓存状态。"
+      },
+      {
+        "title": "Adaptive Machine Unlearning",
+        "authors": [
+          "Varun Gupta",
+          "Christopher Jung",
+          "Seth Neel",
+          "Aaron Roth",
+          "Saeed Sharifi-Malvajerdi",
+          "Chris Waites"
+        ],
+        "year": 2021,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2106.04378",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2021/hash/87f7ee4fdb57bdfd52179947211b7ebb-Abstract.html",
+        "name": "Adaptive Unlearning",
+        "zh": "处理依赖既往结果的删除请求",
+        "method": "自适应保证",
+        "guide": "当下一次请求取决于之前发布的模型时，独立请求的分析可能不再适用。论文讨论如何理解这种序列依赖。",
+        "question": "以连续发布多个模型版本为例，列出用户可以观察到哪些历史输出。"
+      },
+      {
+        "title": "On the Necessity of Auditable Algorithmic Definitions for Machine Unlearning",
+        "authors": [
+          "Anvith Thudi",
+          "Hengrui Jia",
+          "Ilia Shumailov",
+          "Nicolas Papernot"
+        ],
+        "year": 2022,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity22/presentation/thudi",
+        "name": "Auditable Unlearning",
+        "zh": "审计删除时究竟应该检查什么？",
+        "method": "审计定义",
+        "guide": "讨论只看模型结果能否判断是否执行过指定删除流程，强调算法和操作记录在审计中的作用。",
+        "question": "给出“结果相似但过程不同”的例子，明确验证者可以要求哪些证据。"
+      },
+      {
+        "title": "TOFU: A Task of Fictitious Unlearning for LLMs",
+        "authors": [
+          "Pratyush Maini",
+          "Zhili Feng",
+          "Avi Schwarzschild",
+          "Zachary C. Lipton",
+          "J. Zico Kolter"
+        ],
+        "year": 2024,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2401.06121",
+        "name": "TOFU",
+        "zh": "用虚构人物信息评估语言模型遗忘",
+        "method": "语言模型基准",
+        "guide": "用可控的虚构资料构造遗忘集与保留集，使语言模型遗忘后的行为和相关知识保留可以分别评价。",
+        "question": "比较不回答、答错与接近未见过资料的模型分布，检查评价指标在测哪一项。"
+      },
+      {
+        "title": "Towards Effective Evaluations and Comparisons for LLM Unlearning Methods",
+        "authors": [
+          "Qizhou Wang",
+          "Bo Han",
+          "Puning Yang",
+          "Jianing ZHU",
+          "Tongliang Liu",
+          "Masashi Sugiyama"
+        ],
+        "year": 2025,
+        "venue": "ICLR",
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/3a91841d2bcc0b13a3d0d5d60c9f0581-Abstract-Conference.html",
+        "name": "LLM Unlearning Evaluation",
+        "zh": "系统比较大模型遗忘实验的评价条件",
+        "method": "评测方法",
+        "guide": "聚焦不同遗忘方法能够公平比较所需的实验控制，检查超参数、保留能力和遗忘效果之间的取舍。",
+        "question": "采用相同模型能力损失预算重新比较方法排序，标记重训参照缺失带来的限制。"
+      }
+    ],
+    "next_topics": [
+      "attribution",
+      "lineage"
+    ]
+  },
+  {
+    "slug": "attribution",
+    "title": "数据归因、去重与训练集选择",
+    "group": "数据与生命周期",
+    "question": "一条预测为什么会变化，是因为训练数据、采样比例，还是模型实现？",
+    "sequence": "从单样本影响和数据价值估计出发，比较训练轨迹、子集重训和大规模近似，再延伸到数据选择的端到端评估。",
+    "current": "全局数据价值、对某条预测的影响和样本是否出现过是不同问题。归因结果要用明确的干预参照和稳定性检查校验。",
+    "exercise": "选一批重复或标签可疑的数据，先定义要解释的预测变化，再写出小规模重训对照和允许的近似误差。",
+    "papers": [
+      {
+        "title": "Understanding Black-box Predictions via Influence Functions",
+        "authors": [
+          "Pang Wei Koh",
+          "Percy Liang"
+        ],
+        "year": 2017,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/1703.04730",
+        "publication": "https://proceedings.mlr.press/v70/koh17a.html",
+        "name": "Influence Functions",
+        "zh": "用局部近似追溯预测与训练样本的关系",
+        "method": "影响函数",
+        "guide": "通过估计改变训练样本权重对模型行为的影响，给出连接个体预测与训练数据的经典视角。",
+        "question": "检查模型结构、优化收敛与局部近似条件。高影响分数本身不能证明数据存在问题。"
+      },
+      {
+        "title": "Data Shapley: Equitable Valuation of Data for Machine Learning",
+        "authors": [
+          "Amirata Ghorbani",
+          "James Zou"
+        ],
+        "year": 2019,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/1904.02868",
+        "publication": "https://proceedings.mlr.press/v97/ghorbani19c.html",
+        "name": "Data Shapley",
+        "zh": "按对目标效用的贡献评估数据价值",
+        "method": "数据估值",
+        "guide": "在不同训练子集上比较加入样本带来的边际贡献，展示数据价值对评价任务与参考集的依赖。",
+        "question": "更换验证集、子群权重或评价指标后，哪些数据的排序会改变？"
+      },
+      {
+        "title": "Estimating Training Data Influence by Tracing Gradient Descent",
+        "authors": [
+          "Garima Pruthi",
+          "Frederick Liu",
+          "Mukund Sundararajan",
+          "Satyen Kale"
+        ],
+        "year": 2020,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2002.08484",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2020/hash/e6385d39ec9394f2f3a354d9d2b88eec-Abstract.html",
+        "name": "TracIn",
+        "zh": "从优化轨迹估计训练数据影响",
+        "method": "轨迹归因",
+        "guide": "借助训练检查点和梯度关系近似训练样本对目标样本的影响，让归因与训练实际经历的路径相关。",
+        "question": "检查检查点频率、学习率与存储预算。归因结果对训练种子有多敏感？"
+      },
+      {
+        "title": "Datamodels: Predicting Predictions from Training Data",
+        "authors": [
+          "Andrew Ilyas",
+          "Sung Min Park",
+          "Logan Engstrom",
+          "Guillaume Leclerc",
+          "Aleksander Madry"
+        ],
+        "year": 2022,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2202.00622",
+        "publication": "https://proceedings.mlr.press/v162/ilyas22a.html",
+        "name": "Datamodels",
+        "zh": "用训练集成员关系预测模型输出",
+        "method": "子集对照",
+        "guide": "通过训练大量数据子集模型学习样本选择与预测之间的关系，为测量数据变动的效果建立可检验参照。",
+        "question": "注意重训次数与子集抽样分布。对小幅替换有效的模型能否外推到大规模删除？"
+      },
+      {
+        "title": "TRAK: Attributing Model Behavior at Scale",
+        "authors": [
+          "Sung Min Park",
+          "Kristian Georgiev",
+          "Andrew Ilyas",
+          "Guillaume Leclerc",
+          "Aleksander Madry"
+        ],
+        "year": 2023,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2303.14186",
+        "publication": "https://proceedings.mlr.press/v202/park23c.html",
+        "name": "TRAK",
+        "zh": "扩展深度网络的数据归因能力",
+        "method": "近似归因",
+        "guide": "通过低维表示和模型集合近似复杂的数据归因任务，降低对大量子集重训的依赖。",
+        "question": "对照 Datamodels 的参照实验，同时报告归因准确性、成本和跨随机种子的稳定性。"
+      },
+      {
+        "title": "Deduplicating Training Data Makes Language Models Better",
+        "authors": [
+          "Katherine Lee",
+          "Daphne Ippolito",
+          "Andrew Nystrom",
+          "Chiyuan Zhang",
+          "Douglas Eck",
+          "Chris Callison-Burch",
+          "Nicholas Carlini"
+        ],
+        "year": 2022,
+        "venue": "ACL",
+        "url": "https://arxiv.org/abs/2107.06499",
+        "publication": "https://aclanthology.org/2022.acl-long.577/",
+        "name": "Deduplication",
+        "zh": "用去重改善语言模型训练数据质量",
+        "method": "重复检测",
+        "guide": "比较不同粒度的重复数据识别方法，分析重复片段对训练和评估重叠、记忆与计算效率的影响。",
+        "question": "将严格重复和近似重复分开，检查去重对低资源语言和稀有样本的副作用。"
+      },
+      {
+        "title": "Deduplicating Training Data Mitigates Privacy Risks in Language Models",
+        "authors": [
+          "Nikhil Kandpal",
+          "Eric Wallace",
+          "Colin Raffel"
+        ],
+        "year": 2022,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2202.06539",
+        "publication": "https://proceedings.mlr.press/v162/kandpal22a",
+        "name": "Deduplication and Privacy",
+        "zh": "用实证研究检查语料去重的隐私效果",
+        "method": "隐私分析",
+        "guide": "把重复出现的文本与模型记忆风险联系起来，研究清洗训练数据能够减轻哪些隐私问题。",
+        "question": "将经验风险降低与差分隐私保证放在两栏，不要让一个替代另一个。"
+      },
+      {
+        "title": "DataComp-LM: In search of the next generation of training sets for language models",
+        "authors": [
+          "Jeffrey Li",
+          "Alex Fang",
+          "Georgios Smyrnis",
+          "Maor Ivgi",
+          "Matt Jordan",
+          "Samir Gadre",
+          "Hritik Bansal",
+          "Etash Guha",
+          "Sedrick Keh",
+          "Kushal Arora",
+          "Saurabh Garg",
+          "Rui Xin",
+          "Niklas Muennighoff",
+          "Reinhard Heckel",
+          "Jean Mercat",
+          "Mayee Chen",
+          "Suchin Gururangan",
+          "Mitchell Wortsman",
+          "Alon Albalak",
+          "Yonatan Bitton",
+          "Marianna Nezhurina",
+          "Amro Abbas",
+          "Cheng-Yu Hsieh",
+          "Dhruba Ghosh",
+          "Josh Gardner",
+          "Maciej Kilian",
+          "Hanlin Zhang",
+          "Rulin Shao",
+          "Sarah Pratt",
+          "Sunny Sanyal",
+          "Gabriel Ilharco",
+          "Giannis Daras",
+          "Kalyani Marathe",
+          "Aaron Gokaslan",
+          "Jieyu Zhang",
+          "Khyathi Chandu",
+          "Thao Nguyen",
+          "Igor Vasiljevic",
+          "Sham Kakade",
+          "Shuran Song",
+          "Sujay Sanghavi",
+          "Fartash Faghri",
+          "Sewoong Oh",
+          "Luke Zettlemoyer",
+          "Kyle Lo",
+          "Alaaeldin El-Nouby",
+          "Hadi Pouransari",
+          "Alexander Toshev",
+          "Stephanie Wang",
+          "Dirk Groeneveld",
+          "Luca Soldaini",
+          "Pang Wei Koh",
+          "Jenia Jitsev",
+          "Thomas Kollar",
+          "Alexandros G. Dimakis",
+          "Yair Carmon",
+          "Achal Dave",
+          "Ludwig Schmidt",
+          "Vaishaal Shankar"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2406.11794",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/19e4ea30dded58259665db375885e412-Abstract-Datasets_and_Benchmarks_Track.html",
+        "name": "DataComp-LM",
+        "zh": "固定训练预算比较语料选择方法",
+        "method": "训练集基准",
+        "guide": "在可比较的模型和训练预算下更换预处理、过滤与语料选择方法，使数据管线成为可评估的研究对象。",
+        "question": "对照处理前后的实际 token 数、重复率、评测污染和少数语言覆盖。"
+      }
+    ],
+    "next_topics": [
+      "erasure",
+      "sanitization"
+    ]
+  },
+  {
+    "slug": "release",
+    "title": "软件供应链与模型发布治理",
+    "group": "数据与生命周期",
+    "question": "模型从数据仓库到生产容器要经过哪些可验证的信任交接？",
+    "sequence": "从更新安全、身份签名和依赖仓库读到真实部署问题，再将软件供应链的检查点迁移到模型登记与版本发布。",
+    "current": "模型制品由权重、适配器、依赖、配置与运行环境共同组成。签名解决发布主体和完整性问题，复现、行为验证与授权审查还需独立证据。",
+    "exercise": "画一个模型发布清单，标出每个工件的生产者、验证者、失效条件和回滚路径。列出单靠摘要哈希无法回答的问题。",
+    "papers": [
+      {
+        "title": "Survivable key compromise in software update systems",
+        "authors": [
+          "Justin Samuel",
+          "Nick Mathewson",
+          "Justin Cappos",
+          "Roger Dingledine"
+        ],
+        "year": 2010,
+        "venue": "CCS",
+        "url": "https://doi.org/10.1145/1866307.1866315",
+        "name": "TUF",
+        "zh": "在密钥或更新服务失效时保护软件交付",
+        "method": "可信更新",
+        "guide": "把软件更新责任分成多个角色，管理元数据版本、时间与签名要求，为模型分发中的版本回退和密钥轮换建立参照。",
+        "question": "从客户端判断新版本有效的角度看，版本号、过期时间和签名分别承诺了什么？"
+      },
+      {
+        "title": "Sigstore: Software Signing for Everybody",
+        "authors": [
+          "Zachary Newman",
+          "John Speed Meyers",
+          "Santiago Torres-Arias"
+        ],
+        "year": 2022,
+        "venue": "CCS",
+        "url": "https://doi.org/10.1145/3548606.3560596",
+        "name": "Sigstore",
+        "zh": "降低软件签名与公开验证的管理成本",
+        "method": "身份签名",
+        "guide": "研究短期身份凭证和透明记录如何支持软件签名，减少开发者手工管理长期签名密钥的负担。",
+        "question": "写出验证端应当预期的身份与构建上下文。通过签名校验与值得部署之间还差哪些判断？"
+      },
+      {
+        "title": "A large-scale audit of dataset licensing and attribution in AI",
+        "authors": [
+          "Shayne Longpre",
+          "Robert Mahari",
+          "Anthony Chen",
+          "Naana Obeng-Marnu",
+          "Damien Sileo",
+          "William Brannon",
+          "Niklas Muennighoff",
+          "Nathan Khazam",
+          "Jad Kabbara",
+          "Kartik Perisetla",
+          "Xinyi Wu",
+          "Enrico Shippole",
+          "Kurt Bollacker",
+          "Tongshuang Wu",
+          "Luis Villa",
+          "Sandy Pentland",
+          "Sara Hooker"
+        ],
+        "year": 2024,
+        "venue": "Nature Machine Intelligence",
+        "url": "https://doi.org/10.1038/s42256-024-00878-8",
+        "name": "Data Provenance Audit",
+        "zh": "大规模检查训练数据集的许可与归属记录",
+        "method": "数据许可",
+        "guide": "核对多份数据集的来源、授权与归属信息，揭示声明缺失和沿派生链传播的文档问题。",
+        "question": "逐项区分许可证、发布者声称的用途和原始数据来源，确认二次分发的资料是否足以作出判断。"
+      },
+      {
+        "title": "An Industry Interview Study of Software Signing for Supply Chain Security",
+        "authors": [
+          "Kelechi G. Kalu",
+          "Tanmay Singla",
+          "Chinenye Okafor",
+          "Santiago Torres-Arias",
+          "James C. Davis"
+        ],
+        "year": 2025,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity25/presentation/kalu",
+        "name": "Signing in Practice",
+        "zh": "从行业访谈理解软件签名的落地阻力",
+        "method": "实践研究",
+        "guide": "研究实践者如何认识、使用与维护软件签名，指出流程、认知和工具集成对安全效果的影响。",
+        "question": "把“发布者完成签名”和“使用者真正检查签名”分开核对。"
+      },
+      {
+        "title": "Machine Learning Operations (MLOps): Overview, Definition, and Architecture",
+        "authors": [
+          "Dominik Kreuzberger",
+          "Niklas Kühl",
+          "Sebastian Hirschl"
+        ],
+        "year": 2023,
+        "venue": "IEEE Access",
+        "url": "https://doi.org/10.1109/access.2023.3262138",
+        "name": "MLOps Architecture",
+        "zh": "梳理生产机器学习系统的角色和组件",
+        "method": "架构综述",
+        "guide": "整理模型开发、持续交付、运行和监控之间的组织结构与依赖，为定位模型仓库、流水线和服务责任人提供地图。",
+        "question": "标出模型注册、审批和部署各由谁触发，是否能用独立证据还原一次发布？"
+      },
+      {
+        "title": "Challenges in Deploying Machine Learning: A Survey of Case Studies",
+        "authors": [
+          "Andrei Paleyes",
+          "Raoul-Gabriel Urma",
+          "Neil D. Lawrence"
+        ],
+        "year": 2022,
+        "venue": "ACM Computing Surveys",
+        "url": "https://doi.org/10.1145/3533378",
+        "name": "Deployment Case Studies",
+        "zh": "从案例归纳模型部署中的长期挑战",
+        "method": "案例综述",
+        "guide": "从现实部署案例提取贯穿数据、模型、集成与监控阶段的常见困难，帮助检验实验室方案能否落地。",
+        "question": "用本路线前面的措施对照案例，哪些问题源于角色和流程，哪些可以由技术控制解决？"
+      },
+      {
+        "title": "Attesting LLM Pipelines: Enforcing Verifiable Training and Release Claims",
+        "authors": [
+          "Zhuoran Tan",
+          "Jeremy Singer",
+          "Christos Anagnostopoulos"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2603.28988",
+        "name": "Attesting LLM Pipelines",
+        "zh": "从签名步骤走向可检查的模型发布声明",
+        "method": "流水线证明",
+        "guide": "把训练输入、依赖和发布产物之间的关系组织为可检查的声明，讨论在模型交付之前怎样进行策略验证。",
+        "question": "区分“构建输入可追溯”和“训练过程符合预期”两类证据。哪些检查仍必须在实际服务中运行？"
+      },
+      {
+        "title": "Why Johnny Adopts Identity-Based Software Signing: A Usability Case Study of Sigstore",
+        "authors": [
+          "Kelechi G. Kalu",
+          "Sofia Okorafor",
+          "Tanmay Singla",
+          "Sophie Chen",
+          "Santiago Torres-Arias",
+          "James C. Davis"
+        ],
+        "year": 2026,
+        "venue": "USENIX Security",
+        "url": "https://www.usenix.org/conference/usenixsecurity26/presentation/kalu",
+        "name": "Identity-Based Signing",
+        "zh": "从 Sigstore 用户研究检查签名可用性",
+        "method": "可用性",
+        "guide": "从身份式软件签名的采用体验回看真实使用者的需求，补充系统设计论文中较少覆盖的验证误区。",
+        "question": "在开发、发布与使用三个角色之间追踪信任配置，判断默认行为是否足以完成校验。"
+      }
+    ],
+    "next_topics": [
+      "artifacts",
+      "runtime"
+    ]
+  },
+  {
+    "slug": "artifacts",
+    "title": "模型登记、序列化与制品清单",
+    "group": "模型完整性与评估",
+    "question": "下载一个检查点后，怎样判断它来自哪个实验、依赖什么，以及服务是否加载了预期版本？",
+    "sequence": "先从模型登记和实验复现建立版本观念，再看序列化选择、分发保护与可机读的材料清单。",
+    "current": "开放模型的交付范围包括权重、配置、分词器、适配器、依赖与运行环境。安全格式只缩小特定加载风险，完整性、来源与行为验证仍要分别完成。",
+    "exercise": "为一个量化模型列一份最小制品清单，并模拟基座、适配器或运行时发生独立更新。哪些质量检查和发布证明必须重做？",
+    "papers": [
+      {
+        "title": "ModelDB: A System for Machine Learning Model Management",
+        "authors": [
+          "Manasi Vartak",
+          "Harihar Subramanyam",
+          "Wei-En Lee",
+          "Srinidhi Viswanathan",
+          "Saadiyah Husnoo",
+          "Samuel Madden",
+          "Matei Zaharia"
+        ],
+        "year": 2016,
+        "venue": "HILDA",
+        "url": "https://people.csail.mit.edu/matei/papers/2016/hilda_modeldb.pdf",
+        "name": "ModelDB",
+        "zh": "把训练实验和模型版本变成可查询记录",
+        "method": "模型登记",
+        "guide": "从开发者需要回看大量历史模型的问题出发，记录模型构建过程与依赖，支持比较、筛选和复盘。",
+        "question": "当某个特征后来发现有问题时，你能否找全所有使用它的模型及下游版本？"
+      },
+      {
+        "title": "ModelHub: Towards Unified Data and Lifecycle Management for Deep Learning",
+        "authors": [
+          "Hui Miao",
+          "Ang Li",
+          "Larry S. Davis",
+          "Amol Deshpande"
+        ],
+        "year": 2016,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/1611.06224",
+        "name": "ModelHub",
+        "zh": "统一管理深度学习模型的版本和存储",
+        "method": "生命周期",
+        "guide": "将模型开发看成反复派生版本的过程，研究如何组织、比较和存储多个深度网络版本。",
+        "question": "区分纯文件版本和包含计算图、配置及训练过程的版本，检查版本间共享何时会带来回滚依赖。"
+      },
+      {
+        "title": "Accelerating the Machine Learning Lifecycle with MLflow",
+        "authors": [
+          "Matei Zaharia",
+          "Andrew Chen",
+          "Aaron Davidson",
+          "Ali Ghodsi",
+          "Sue Ann Hong",
+          "Andy Konwinski",
+          "Siddharth Murching",
+          "Tomas Nykodym",
+          "Paul Ogilvie",
+          "Mani Parkhe",
+          "Fen Xie",
+          "Corey Zumar"
+        ],
+        "year": 2018,
+        "venue": "IEEE Data Engineering Bulletin",
+        "url": "https://people.eecs.berkeley.edu/~matei/papers/2018/ieee_mlflow.pdf",
+        "name": "MLflow",
+        "zh": "连接实验跟踪、项目复现和模型交付",
+        "method": "实验管理",
+        "guide": "用统一接口记录实验，封装可复现项目和可部署模型，适合给训练产物建立端到端的来源说明。",
+        "question": "检查实验追踪中记录了哪些外部数据和环境依赖，说明哪些信息仍需额外保护。"
+      },
+      {
+        "title": "An Empirical Study of Safetensors' Usage Trends and Developers' Perceptions",
+        "authors": [
+          "Beatrice Casey",
+          "Kaia Damian",
+          "Andrew Cotaj",
+          "Joanna C. S. Santos"
+        ],
+        "year": 2025,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2501.02170",
+        "name": "Safetensors Adoption",
+        "zh": "跟踪模型序列化实践和开发者选择",
+        "method": "格式实证",
+        "guide": "结合生态使用情况与开发者视角讨论模型安全格式的采用过程，区分张量数据封装与任意程序执行的责任边界。",
+        "question": "即使模型文件使用受限格式，配置、自定义算子和运行时依赖还需要什么独立检查？"
+      },
+      {
+        "title": "CryptoTensors: A Light-Weight Large Language Model File Format for Highly-Secure Model Distribution",
+        "authors": [
+          "Huifeng Zhu",
+          "Shijie Li",
+          "Qinfeng Li",
+          "Yier Jin"
+        ],
+        "year": 2025,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2512.04580",
+        "name": "CryptoTensors",
+        "zh": "讨论模型分发中的权重保密",
+        "method": "分发保护",
+        "guide": "从私有模型在分发和使用中的保密需求出发，研究文件格式、保护机制与运行代价之间的关系。",
+        "question": "区分存储时、传输中和运行时的权重可见性，避免把加密文件直接等同于受保护执行。"
+      },
+      {
+        "title": "AIBoMGen: Generating an AI Bill of Materials for Secure, Transparent, and Compliant Model Training",
+        "authors": [
+          "Wiebe Vandendriessche",
+          "Jordi Thijsman",
+          "Laurens D'hooge",
+          "Bruno Volckaert",
+          "Merlijn Sebrechts"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2601.05703",
+        "name": "AIBoMGen",
+        "zh": "生成可核验的 AI 组件清单",
+        "method": "清单生成",
+        "guide": "从模型和训练环境中汇总组件信息，讨论怎样生成标准化记录以支持来源追踪和交付复查。",
+        "question": "用同一模型的两个派生版本比较清单，检查能否表示训练数据、许可证和依赖版本之间的关系。"
+      },
+      {
+        "title": "A Large-Scale Measurement of AI Bill of Materials Completeness in Hugging Face Models",
+        "authors": [
+          "Md Erfan",
+          "Ahmed Ryan",
+          "Md Rayhanur Rahman"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2607.17242",
+        "name": "AI BoM Completeness",
+        "zh": "从大规模模型库实测清单完整性",
+        "method": "生态测量",
+        "guide": "分析模型库中的可机读文档在来源、数据、授权等字段上有多少信息可用，揭示自动生成清单的输入限制。",
+        "question": "区分字段缺失、内容不完整和内容不实三种情况，哪些问题可以仅靠静态清单发现？"
+      },
+      {
+        "title": "AgentRiskBOM: A Risk-Scoping Security Bill of Materials for Agentic AI Systems",
+        "authors": [
+          "Srimonti Dutta",
+          "Akshata Kishore Moharir"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2606.21877",
+        "name": "AgentRiskBOM",
+        "zh": "将制品清单扩展到技能和智能体运行依赖",
+        "method": "系统扩展",
+        "guide": "把模型、工具、技能与执行权限纳入智能体系统的风险范围描述，使传统构建清单能够连接到运行时治理。",
+        "question": "静态记录无法代表所有实时状态。哪些动态工具选择、跨角色委托和实际数据流还要由审计日志补充？"
+      }
+    ],
+    "next_topics": [
+      "lineage",
+      "adapters"
+    ]
+  },
+  {
+    "slug": "certification",
+    "title": "模型行为验证与鲁棒性证书",
+    "group": "模型完整性与评估",
+    "question": "在明确的输入范围里，能否对模型行为给出比有限测试更强的保证？",
+    "sequence": "先读性质表达和精确求解，再比较松弛、抽象解释、界传播、分支搜索和统计型证书。",
+    "current": "可证明的结论取决于模型表示、输入集合和输出性质。实际服务中的预处理、量化、动态路由与代码实现未必在证明覆盖范围内。",
+    "exercise": "写出一个部署性质的前提和结论，标记模型结构、不确定输入、可接受误差与求解超时时应报告的状态。",
+    "papers": [
+      {
+        "title": "Reluplex: An Efficient SMT Solver for Verifying Deep Neural Networks",
+        "authors": [
+          "Guy Katz",
+          "Clark Barrett",
+          "David Dill",
+          "Kyle Julian",
+          "Mykel Kochenderfer"
+        ],
+        "year": 2017,
+        "venue": "CAV",
+        "url": "https://arxiv.org/abs/1702.01135",
+        "publication": "https://doi.org/10.1007/978-3-319-63387-9_5",
+        "name": "Reluplex",
+        "zh": "把神经网络行为约束交给形式化求解器",
+        "method": "精确验证",
+        "guide": "以分段线性神经网络为对象，把输入与输出要求写成可检查的约束，展示验证问题与测试集评估的差异。",
+        "question": "读清安全、反例和未能判定三种结果。超时的查询不能计入通过。"
+      },
+      {
+        "title": "Provable defenses against adversarial examples via the convex outer adversarial polytope",
+        "authors": [
+          "Eric Wong",
+          "J. Zico Kolter"
+        ],
+        "year": 2018,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/1711.00851",
+        "publication": "https://proceedings.mlr.press/v80/wong18a.html",
+        "name": "Convex Outer Polytope",
+        "zh": "用可计算外界提供保守保证",
+        "method": "凸松弛",
+        "guide": "用可处理的凸集合包围可能输出区域，并将保证纳入训练目标，在可扩展性和紧致程度之间取舍。",
+        "question": "对照真实可达区域和近似外界，解释为何无法认证不一定意味着性质不成立。"
+      },
+      {
+        "title": "An abstract domain for certifying neural networks",
+        "authors": [
+          "Gagandeep Singh",
+          "Timon Gehr",
+          "Markus Püschel",
+          "Martin Vechev"
+        ],
+        "year": 2019,
+        "venue": "POPL",
+        "url": "https://doi.org/10.1145/3290354",
+        "name": "DeepPoly",
+        "zh": "用抽象解释覆盖神经网络的可能行为",
+        "method": "抽象解释",
+        "guide": "定义适合网络层操作的抽象域和传播方法，给出如何在不枚举输入的情况下近似输出范围。",
+        "question": "找出哪一步引入了最大的近似损失，并比较其计算成本。"
+      },
+      {
+        "title": "Efficient Neural Network Robustness Certification with General Activation Functions",
+        "authors": [
+          "Huan Zhang",
+          "Tsui-Wei Weng",
+          "Pin-Yu Chen",
+          "Cho-Jui Hsieh",
+          "Luca Daniel"
+        ],
+        "year": 2018,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1811.00866",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2018/hash/d04863f100d59b3eb688a11f95b0ae60-Abstract.html",
+        "name": "CROWN",
+        "zh": "推广到不同激活函数的鲁棒性界",
+        "method": "界传播",
+        "guide": "把验证写成分层上下界传播问题，支持更丰富的激活函数，是理解后续通用验证器的重要连接点。",
+        "question": "比较不同激活形状和输入区间下的界，确认计算得到的是单个样本还是数据集上的性质。"
+      },
+      {
+        "title": "A Convex Relaxation Barrier to Tight Robustness Verification of Neural Networks",
+        "authors": [
+          "Hadi Salman",
+          "Greg Yang",
+          "Huan Zhang",
+          "Cho-Jui Hsieh",
+          "Pengchuan Zhang"
+        ],
+        "year": 2019,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1902.08722",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2019/hash/246a3c5544feb054f3ea718f61adfa16-Abstract.html",
+        "name": "Convex Relaxation Barrier",
+        "zh": "研究验证松弛本身的能力上限",
+        "method": "方法边界",
+        "guide": "把算法实现差异和松弛形式带来的固有误差分开，解释仅优化求解速度为什么无法解决所有认证困难。",
+        "question": "区分求解未收敛和近似本身过松，想一想应该增加计算还是改变验证表示。"
+      },
+      {
+        "title": "The Marabou Framework for Verification and Analysis of Deep Neural Networks",
+        "authors": [
+          "Guy Katz",
+          "Derek A. Huang",
+          "Duligur Ibeling",
+          "Kyle Julian",
+          "Christopher Lazarus",
+          "Rachel Lim",
+          "Parth Shah",
+          "Shantanu Thakoor",
+          "Haoze Wu",
+          "Aleksandar Zeljić",
+          "David L. Dill",
+          "Mykel J. Kochenderfer",
+          "Clark Barrett"
+        ],
+        "year": 2019,
+        "venue": "CAV",
+        "url": "https://doi.org/10.1007/978-3-030-25540-4_26",
+        "name": "Marabou",
+        "zh": "把验证问题变成可重复的工具流程",
+        "method": "验证框架",
+        "guide": "把网络读取、性质定义与求解过程组织在通用框架中，便于比较不同网络、输入条件和证明任务。",
+        "question": "把性质写成开发者能复核的断言，并核对使用的模型版本与服务模型是否相同。"
+      },
+      {
+        "title": "Beta-CROWN: Efficient Bound Propagation with Per-neuron Split Constraints for Complete and Incomplete Neural Network Robustness Verification",
+        "authors": [
+          "Shiqi Wang",
+          "Huan Zhang",
+          "Kaidi Xu",
+          "Xue Lin",
+          "Suman Jana",
+          "Cho-Jui Hsieh",
+          "J. Zico Kolter"
+        ],
+        "year": 2021,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2103.06624",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2021/hash/fac7fead96dafceaf80c1daffeae82a4-Abstract.html",
+        "name": "β-CROWN",
+        "zh": "把神经元分支约束与界传播结合",
+        "method": "完整验证",
+        "guide": "结合高效的界传播和分支定界，对之前难以判定的区域做更细的处理。",
+        "question": "比较相同时间预算下的已证、否证和未知比例，不要仅比较成功样本的平均求解时间。"
+      },
+      {
+        "title": "Certified Adversarial Robustness via Randomized Smoothing",
+        "authors": [
+          "Jeremy M Cohen",
+          "Elan Rosenfeld",
+          "J. Zico Kolter"
+        ],
+        "year": 2019,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/1902.02918",
+        "publication": "https://proceedings.mlr.press/v97/cohen19c.html",
+        "name": "Randomized Smoothing",
+        "zh": "通过随机平滑给出统计型鲁棒半径",
+        "method": "统计证书",
+        "guide": "将分类器平滑后，基于采样结果给出特定范数下的分类稳定性证书，提供不同于确定性求解的路线。",
+        "question": "区分原分类器和平滑分类器，核对置信水平、拒答和推理成本。"
+      }
+    ],
+    "next_topics": [
+      "verification",
+      "safe-rl"
+    ]
+  },
+  {
+    "slug": "sanitization",
+    "title": "训练数据完整性与后门防护",
+    "group": "模型完整性与评估",
+    "question": "拿到外部数据或预训练模型后，怎样选择检查、修复和验收策略？",
+    "sequence": "先界定污染假设与防护目标，再比较数据筛查、模型检查、训练修复与统一评测。",
+    "current": "不同防护依赖的数据、模型访问能力和干净参照样本差异很大。可靠的评估同时考察正常性能、检测误报、修复后残留风险和迁移效果。",
+    "exercise": "分别为只有第三方权重、拥有训练集、拥有小份可信样本三种情况选择可行的防护，并写出无法验证的部分。",
+    "papers": [
+      {
+        "title": "Certified Defenses for Data Poisoning Attacks",
+        "authors": [
+          "Jacob Steinhardt",
+          "Pang Wei Koh",
+          "Percy Liang"
+        ],
+        "year": 2017,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1706.03691",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2017/hash/9d7311ba459f9e45ed746755a32dcd11-Abstract.html",
+        "name": "Certified Data Defenses",
+        "zh": "界定数据污染下可获得的可靠性保证",
+        "method": "防护建模",
+        "guide": "给出训练数据受到有限污染时如何分析风险上界的思路，把清洗策略的有效性与假设放在同一个框架。",
+        "question": "关注污染比例、数据几何与模型类别，明确哪些结论不能直接扩展到深度语言模型。"
+      },
+      {
+        "title": "Backdoor Learning: A Survey",
+        "authors": [
+          "Yiming Li",
+          "Yong Jiang",
+          "Zhifeng Li",
+          "Shu-Tao Xia"
+        ],
+        "year": 2024,
+        "venue": "IEEE TNNLS",
+        "url": "https://arxiv.org/abs/2007.08745",
+        "publication": "https://doi.org/10.1109/TNNLS.2022.3182979",
+        "name": "Backdoor Learning Survey",
+        "zh": "按生命周期梳理后门风险和防御",
+        "method": "领域综述",
+        "guide": "将训练数据、训练过程和交付模型区分开，建立数据检测、模型检测与修复的分类框架。",
+        "question": "用一张表列出各类方法所需的模型权限、可信数据和验证资源。"
+      },
+      {
+        "title": "Spectral Signatures in Backdoor Attacks",
+        "authors": [
+          "Brandon Tran",
+          "Jerry Li",
+          "Aleksander Madry"
+        ],
+        "year": 2018,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1811.00636",
+        "publication": "https://papers.neurips.cc/paper_files/paper/2018/hash/280cf18baf4311c92aa5a042336587d3-Abstract.html",
+        "name": "Spectral Signatures",
+        "zh": "从表征分布识别异常训练样本",
+        "method": "数据筛查",
+        "guide": "研究模型内部表示能否提供识别混合训练数据中异常群组的线索，为数据审查提供统计视角。",
+        "question": "正常的稀有子群也可能显得异常。如何在保护长尾样本的同时评价筛查误差？"
+      },
+      {
+        "title": "Fine-Pruning: Defending Against Backdooring Attacks on Deep Neural Networks",
+        "authors": [
+          "Kang Liu",
+          "Brendan Dolan-Gavitt",
+          "Siddharth Garg"
+        ],
+        "year": 2018,
+        "venue": "RAID",
+        "url": "https://arxiv.org/abs/1805.12185",
+        "publication": "https://doi.org/10.1007/978-3-030-00470-5_13",
+        "name": "Fine-Pruning",
+        "zh": "结合参数裁剪和可信样本微调",
+        "method": "模型修复",
+        "guide": "在已有模型上结合结构调整和后续微调，讨论如何降低不必要的异常行为并保留主要功能。",
+        "question": "对比仅微调、仅裁剪和联合方法，检查正常准确率与修复效果是否都被报告。"
+      },
+      {
+        "title": "Neural Cleanse: Identifying and Mitigating Backdoor Attacks in Neural Networks",
+        "authors": [
+          "Bolun Wang",
+          "Yuanshun Yao",
+          "Shawn Shan",
+          "Huiying Li",
+          "Bimal Viswanath",
+          "Haitao Zheng",
+          "Ben Y. Zhao"
+        ],
+        "year": 2019,
+        "venue": "IEEE S&P",
+        "url": "https://doi.org/10.1109/sp.2019.00031",
+        "name": "Neural Cleanse",
+        "zh": "对第三方分类模型进行行为体检",
+        "method": "模型检查",
+        "guide": "从不同输出类别之间的异常差异判断模型是否值得进一步审查，同时比较几种缓解方式。",
+        "question": "关注异常判定对类别结构与基础数据的依赖，避免把检测结果直接当作模型来源证明。"
+      },
+      {
+        "title": "Neural Attention Distillation: Erasing Backdoor Triggers from Deep Neural Networks",
+        "authors": [
+          "Yige Li",
+          "Xixiang Lyu",
+          "Nodens Koren",
+          "Lingjuan Lyu",
+          "Bo Li",
+          "Xingjun Ma"
+        ],
+        "year": 2021,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2101.05930",
+        "publication": "https://openreview.net/pdf/42f5786a622e8cdc4ce43d79d5d83ebe8e4feeeb.pdf",
+        "name": "NAD",
+        "zh": "通过注意力蒸馏修复模型",
+        "method": "表征修复",
+        "guide": "利用可信样本和教师信号调整不可靠模型的中间表示，给出与直接修改参数结构不同的修复视角。",
+        "question": "教师是否可靠、干净样本有多少、修复是否损伤正常小群体？设计分项评估。"
+      },
+      {
+        "title": "Anti-Backdoor Learning: Training Clean Models on Poisoned Data",
+        "authors": [
+          "Yige Li",
+          "Xixiang Lyu",
+          "Nodens Koren",
+          "Lingjuan Lyu",
+          "Bo Li",
+          "Xingjun Ma"
+        ],
+        "year": 2021,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2110.11571",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2021/hash/7d38b1e9bd793d3f45e0e212a729a93c-Abstract.html",
+        "name": "Anti-Backdoor Learning",
+        "zh": "将异常数据的影响控制纳入训练",
+        "method": "训练期防护",
+        "guide": "研究不同样本的训练动态，利用学习过程中的差异控制可疑样本对模型的贡献。",
+        "question": "核对训练动态能否区分异常与天然简单的样本，关注分布迁移。"
+      },
+      {
+        "title": "BackdoorBench: A Comprehensive Benchmark of Backdoor Learning",
+        "authors": [
+          "Baoyuan Wu",
+          "Hongrui Chen",
+          "Mingda Zhang",
+          "Zihao Zhu",
+          "Shaokui Wei",
+          "Danni Yuan",
+          "Chao Shen"
+        ],
+        "year": 2022,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2206.12654",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2022/hash/4491ea1c91aa2b22c373e5f1dfce234f-Abstract-Datasets_and_Benchmarks.html",
+        "name": "BackdoorBench",
+        "zh": "用统一基准对照模型防护方法",
+        "method": "评测基准",
+        "guide": "把多类设置、模型架构、数据条件与防护方法放进同一评估框架，避免从单一场景推断通用性。",
+        "question": "选择权限和数据假设相同的方法再比较，逐项查看效用保留与残余风险。"
+      }
+    ],
+    "next_topics": [
+      "attribution",
+      "operations"
+    ]
+  },
+  {
+    "slug": "watermark",
+    "title": "模型归属与生成内容溯源",
+    "group": "模型完整性与评估",
+    "question": "要证明的是模型来源、数据参与过训练，还是一段输出来自某个生成服务？",
+    "sequence": "从参数水印、模型指纹和训练数据标记入手，再比较语言模型输出标记的检测、质量与规模化评估。",
+    "current": "签名链验证已登记的工件，统计标记提供特定条件下的来源证据。二者都不能单独证明文本真实、作者身份或法律权属。",
+    "exercise": "写一份检测报告模板，包含假设、样本长度、参考分布、误报概率和不能推导的结论。",
+    "papers": [
+      {
+        "title": "Embedding Watermarks into Deep Neural Networks",
+        "authors": [
+          "Yusuke Uchida",
+          "Yuki Nagai",
+          "Shigeyuki Sakazawa",
+          "Shin'ichi Satoh"
+        ],
+        "year": 2017,
+        "venue": "ICMR",
+        "url": "https://arxiv.org/abs/1701.04082",
+        "publication": "https://doi.org/10.1145/3078971.3078974",
+        "name": "DNN Watermarks",
+        "zh": "在模型参数中嵌入可验证标识",
+        "method": "参数水印",
+        "guide": "将标识整合进网络训练，再通过参数访问检查标识，帮助区分白盒证明与只观察输出的验证。",
+        "question": "谁有权访问模型参数？检查重新训练、压缩与版本转换对证据稳定性的影响。"
+      },
+      {
+        "title": "IPGuard: Protecting Intellectual Property of Deep Neural Networks via Fingerprinting the Classification Boundary",
+        "authors": [
+          "Xiaoyu Cao",
+          "Jinyuan Jia",
+          "Neil Zhenqiang Gong"
+        ],
+        "year": 2021,
+        "venue": "AsiaCCS",
+        "url": "https://arxiv.org/abs/1910.12903",
+        "publication": "https://doi.org/10.1145/3433210.3437526",
+        "name": "IPGuard",
+        "zh": "在只观察模型输出时判断行为相似性",
+        "method": "模型指纹",
+        "guide": "借助决策边界附近的模型行为建立可区分的指纹，研究如何在不直接取得权重的情况下比较模型。",
+        "question": "相似任务上独立训练的模型也可能行为相似。核对负对照和归属判定阈值。"
+      },
+      {
+        "title": "Radioactive data: tracing through training",
+        "authors": [
+          "Alexandre Sablayrolles",
+          "Matthijs Douze",
+          "Cordelia Schmid",
+          "Hervé Jégou"
+        ],
+        "year": 2020,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2002.00937",
+        "publication": "https://proceedings.mlr.press/v119/sablayrolles20a.html",
+        "name": "Radioactive Data",
+        "zh": "检验训练数据是否影响了下游模型",
+        "method": "数据溯源",
+        "guide": "把追踪对象从参数转向训练数据，研究受控数据标记能否在学习后的模型中留下统计证据。",
+        "question": "比较与数据归因方法的区别。只能在有标记数据的前提下支持哪些结论？"
+      },
+      {
+        "title": "A Watermark for Large Language Models",
+        "authors": [
+          "John Kirchenbauer",
+          "Jonas Geiping",
+          "Yuxin Wen",
+          "Jonathan Katz",
+          "Ian Miers",
+          "Tom Goldstein"
+        ],
+        "year": 2023,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2301.10226",
+        "publication": "https://proceedings.mlr.press/v202/kirchenbauer23a.html",
+        "name": "A Watermark for LLMs",
+        "zh": "用生成过程中的统计信号辨认来源",
+        "method": "文本水印",
+        "guide": "将标记机制放入逐词生成过程，讨论检测可靠性、输出质量与所需文本量的关系。",
+        "question": "检查评估的文本长度、采样设置和误报口径，判断短回答与长文章是否可以共用阈值。"
+      },
+      {
+        "title": "On the Reliability of Watermarks for Large Language Models",
+        "authors": [
+          "John Kirchenbauer",
+          "Jonas Geiping",
+          "Yuxin Wen",
+          "Manli Shu",
+          "Khalid Saifullah",
+          "Kezhi Kong",
+          "Kasun Fernando",
+          "Aniruddha Saha",
+          "Micah Goldblum",
+          "Tom Goldstein"
+        ],
+        "year": 2024,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2306.04634",
+        "publication": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/d78e9e4316e1714fbb0f20be66f8044c-Abstract-Conference.html",
+        "name": "Watermark Reliability",
+        "zh": "考察语言模型水印在不同文本条件下的可靠性",
+        "method": "稳健评估",
+        "guide": "系统比较检测能力随文本长度、编辑与组合变化的情况，强调判断需要有匹配的统计参照。",
+        "question": "给出一个证据不足时应保持不确定的场景，避免把单次检测当成确定性结论。"
+      },
+      {
+        "title": "Unbiased Watermark for Large Language Models",
+        "authors": [
+          "Zhengmian Hu",
+          "Lichang Chen",
+          "Xidong Wu",
+          "Yihan Wu",
+          "Hongyang Zhang",
+          "Heng Huang"
+        ],
+        "year": 2024,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2310.10669",
+        "publication": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/c5b00c5bdcc6fe35907dbcca03d27652-Abstract-Conference.html",
+        "name": "Unbiased Watermark",
+        "zh": "研究保持原始输出分布的标记机制",
+        "method": "分布保持",
+        "guide": "把生成质量与分布保持作为明确目标，为比较不同水印设计的统计偏差提供依据。",
+        "question": "先明确分布保持是对什么随机性取平均，再检查单次输出与持续使用的区别。"
+      },
+      {
+        "title": "A Resilient and Accessible Distribution-Preserving Watermark for Large Language Models",
+        "authors": [
+          "Yihan Wu",
+          "Zhengmian Hu",
+          "Junfeng Guo",
+          "Hongyang Zhang",
+          "Heng Huang"
+        ],
+        "year": 2024,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2310.07710",
+        "publication": "https://proceedings.mlr.press/v235/wu24h.html",
+        "name": "Distribution-Preserving Watermark",
+        "zh": "在分布保持和可检测性之间寻找平衡",
+        "method": "质量评估",
+        "guide": "围绕可检测、可使用和分布保持三个目标设计文本标记方法，适合比较不同理论定义对应的实际检测表现。",
+        "question": "检查分布等价定义适用于单次生成还是多次使用，并核对短文本的检验条件。"
+      },
+      {
+        "title": "Scalable watermarking for identifying large language model outputs",
+        "authors": [
+          "Sumanth Dathathri",
+          "Abigail See",
+          "Sumedh Ghaisas",
+          "Po-Sen Huang",
+          "Rob McAdam",
+          "Johannes Welbl",
+          "Vandana Bachani",
+          "Alex Kaskasoli",
+          "Robert Stanforth",
+          "Tatiana Matejovicova",
+          "Jamie Hayes",
+          "Nidhi Vyas",
+          "Majd Al Merey",
+          "Jonah Brown-Cohen",
+          "Rudy Bunel",
+          "Borja Balle",
+          "Taylan Cemgil",
+          "Zahra Ahmed",
+          "Kitty Stacpoole",
+          "Ilia Shumailov",
+          "Ciprian Baetu",
+          "Sven Gowal",
+          "Demis Hassabis",
+          "Pushmeet Kohli"
+        ],
+        "year": 2024,
+        "venue": "Nature",
+        "url": "https://doi.org/10.1038/s41586-024-08025-4",
+        "name": "SynthID-Text",
+        "zh": "把生成内容标记推向真实服务规模",
+        "method": "部署评估",
+        "guide": "在大规模语言模型服务背景下考察水印对生成质量、检测表现与实际应用的影响。",
+        "question": "区分实验设计中的用户偏好、误报和可检测性，记录哪些场景仍缺乏充分证据。"
+      }
+    ],
+    "next_topics": [
+      "lineage",
+      "verification"
+    ]
+  }
+]

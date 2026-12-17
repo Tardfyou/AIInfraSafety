@@ -202,7 +202,7 @@ class Database(unittest.TestCase):
             self.assertEqual(conn.execute("PRAGMA quick_check").fetchone()[0], "ok")
             self.assertEqual(
                 conn.execute(
-                    "select note from items where id=?", (self.agent.id,)
+                    "select note from reading where item_id=?", (self.agent.id,)
                 ).fetchone()[0],
                 "local",
             )

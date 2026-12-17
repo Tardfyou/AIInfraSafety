@@ -7,7 +7,7 @@ import sqlite3
 import sys
 from contextlib import closing
 
-from . import library
+from . import db, library
 from .config import CREDIT, DATA, KINDS, LICENSE, TRACKS, VERSION, localday
 from .exports import label, snippet, title
 
@@ -59,6 +59,17 @@ TOOLS = [
         "阅读北京时间的安全日报，默认今天。day 用 YYYY-MM-DD。",
         {"day": {"type": "string", "maxLength": 10}, "track": TRACK, "limit": LIMIT},
     ),
+    tool(
+        "safety_papers",
+        "浏览本地精选研究路线。省略 topic 返回方向目录与标识，指定 topic 按阅读次序取经典与进阶论文，q 可按标题、方法或作者检索。",
+        {
+            "track": TRACK,
+            "topic": {"type": "string", "maxLength": 42},
+            "q": {"type": "string", "maxLength": 160},
+            "stage": {"type": "integer", "minimum": 1, "maximum": 3},
+            "limit": LIMIT,
+        },
+    ),
 ]
 
 
@@ -85,7 +96,52 @@ def read(name, args):
         sqlite3.connect((DATA / "reader.sqlite3").as_uri() + "?mode=ro", uri=True, timeout=5)
     ) as conn:
         conn.row_factory = sqlite3.Row
+        db.bind_reader(conn, db.get(conn, "bound_account", "local"))
         conn.execute("PRAGMA query_only=ON")
+        if name == "safety_papers":
+            if not any(args.get(k) for k in ("topic", "q", "stage")):
+                rows = conn.execute(
+                    """SELECT slug,track,title,cluster,question FROM guides
+                    WHERE (?='' OR track=?) ORDER BY track,position""",
+                    (args.get("track", ""),) * 2,
+                )
+                result = [dict(row) for row in rows]
+                return {"notice": RULE, "paths": result[: args.get("limit", len(result))]}
+            rows = library.listing(
+                conn,
+                {**args, "catalog": "curated", "limit": 30 if args.get("topic") else limit},
+                private=False,
+                cap=30,
+            )["items"]
+            if args.get("topic"):
+                rows.sort(key=lambda x: x["position"])
+            return {
+                "notice": RULE,
+                "items": [
+                    {
+                        k: row[k]
+                        for k in (
+                            "topic",
+                            "route_title",
+                            "position",
+                            "stage",
+                            "method",
+                            "guide",
+                            "question",
+                            "track",
+                            "name",
+                            "year",
+                            "venue",
+                            "title",
+                            "original",
+                            "authors",
+                            "url",
+                            "publication",
+                        )
+                    }
+                    for row in rows[:limit]
+                ],
+            }
         if name == "safety_hot":
             rows = library.hotspots(conn, args, private=False)
         elif name == "safety_daily":

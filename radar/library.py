@@ -8,12 +8,18 @@ import time
 from collections import Counter
 from datetime import date, timedelta
 
+from . import shelf
 from .config import KINDS, TRACKS, localday
 
-VIEW = """items i LEFT JOIN translations t ON t.item_id=i.id AND t.source_title=i.title"""
+VIEW = """personal i LEFT JOIN translations t ON t.item_id=i.id AND t.source_title=i.title"""
 FIELDS = "i.*, coalesce(t.zh_title,'') AS zh_title, coalesce(t.zh_summary,'') AS zh_summary"
-PRIVATE = {"saved_at", "read_at", "hidden_at", "note"}
+PRIVATE = shelf.PRIVATE
 SORTS = {
+    "path": "topic,position,id",
+    "old": "published,id",
+    "changed": "changed_at DESC,id",
+    "opened": "opened_at DESC,id",
+    "archived": "archived_at DESC,id",
     "new": "published DESC,priority DESC,id",
     "mixed": """day DESC, row_number() OVER (
         PARTITION BY day,kind,track ORDER BY published DESC,priority DESC,id
@@ -34,6 +40,8 @@ def day(value):
 def export(row, private=True):
     r = dict(row)
     r["tags"] = json.loads(r["tags"])
+    if private:
+        r["folders"] = json.loads(r.get("folders", "[]"))
     if not private:
         for key in PRIVATE:
             r.pop(key, None)
@@ -43,6 +51,40 @@ def export(row, private=True):
 def where(args, private=True):
     filters = ["hidden_at>0" if private and args.get("hidden") == "1" else "hidden_at=0"]
     values = []
+    mode = args.get("catalog")
+    if mode == "curated":
+        filters.append("topic IS NOT NULL")
+    elif mode != "all" and not (
+        private
+        and any(args.get(x) for x in ("shelf", "folder", "saved", "hidden", "q", "topic"))
+    ):
+        filters.append("seen>0")
+    if private:
+        if name := args.get("shelf"):
+            if name not in shelf.SHELVES:
+                raise ValueError("阅读筛选无效")
+            filters.append("(" + shelf.SHELVES[name] + ")")
+        if folder := args.get("folder"):
+            filters.append(
+                "i.id IN (SELECT item_id FROM membership WHERE account=reader_id() AND folder=?)"
+            )
+            values.append(folder)
+        if args.get("active") == "1":
+            filters.append("archived_at=0")
+    if topic := args.get("topic"):
+        filters.append("topic=?")
+        values.append(topic)
+    if args.get("core") == "1":
+        filters.append("stage=1")
+    if stage := args.get("stage"):
+        filters.append("stage=?")
+        values.append(int(stage))
+    if venue := args.get("venue"):
+        if venue == "reviewed":
+            filters.append("venue!='arXiv'")
+        else:
+            filters.append("venue=?")
+            values.append(venue)
     if track := args.get("track"):
         if track not in TRACKS:
             raise ValueError("方向无效")
@@ -89,6 +131,14 @@ def where(args, private=True):
             "i.authors",
             "i.source",
             "i.tags",
+            "i.name",
+            "i.method",
+            "i.guide",
+            "i.question",
+            "i.route_title",
+            "i.venue",
+            "i.cluster",
+            "i.year",
             "i.url",
             "t.zh_title",
             "t.zh_summary",
@@ -119,12 +169,23 @@ def detail(conn, item_id):
     if not row:
         return None
     data = export(row)
+    if row["topic"]:
+        data["path"] = [
+            dict(r)
+            for r in conn.execute(
+                """SELECT id,name,position,read_at FROM personal
+                 WHERE topic=? AND hidden_at=0 ORDER BY position""",
+                (row["topic"],),
+            )
+        ]
+        data["path_size"] = len(data["path"])
     related = conn.execute(
         f"""SELECT {FIELDS} FROM {VIEW}
         WHERE i.id!=? AND hidden_at=0 AND ((?!='' AND story=?) OR
         ((track=? OR track='both' OR ?='both') AND
           EXISTS(SELECT 1 FROM json_each(i.tags) jt JOIN json_each(?) jt2 ON jt.value=jt2.value)))
         ORDER BY (story!='' AND story=?) DESC,
+          (i.topic IS NOT NULL AND i.topic=?) DESC,
           (SELECT count(*) FROM json_each(i.tags) j JOIN json_each(?) j2 ON j.value=j2.value) DESC,
           published DESC,id LIMIT 5""",
         (
@@ -135,6 +196,7 @@ def detail(conn, item_id):
             row["track"],
             row["tags"],
             row["story"],
+            row["topic"],
             row["tags"],
         ),
     )
@@ -147,23 +209,7 @@ def detail(conn, item_id):
 
 
 def change(conn, item_id, payload):
-    keys = {"read": "read_at", "saved": "saved_at", "hidden": "hidden_at"}
-    if not isinstance(payload, dict) or not payload or set(payload) - set(keys) - {"note"}:
-        raise ValueError("请求字段无效")
-    changes = {}
-    for k, v in payload.items():
-        if k == "note":
-            if not isinstance(v, str) or len(v) > 6000:
-                raise ValueError("笔记最多 6000 字")
-            changes["note"] = v.strip()
-        elif type(v) is bool:
-            changes[keys[k]] = int(time.time()) if v else 0
-        else:
-            raise ValueError("状态必须为布尔值")
-    sql = ",".join(f"{k}=?" for k in changes)
-    if not conn.execute(
-        f"UPDATE items SET {sql} WHERE id=?", [*changes.values(), item_id]
-    ).rowcount:
+    if not shelf.edit(conn, item_id, payload):
         return None
     row = conn.execute(f"SELECT {FIELDS} FROM {VIEW} WHERE i.id=?", (item_id,)).fetchone()
     return export(row)
@@ -217,14 +263,14 @@ def overview(conn, since=0):
         count(*) FILTER (WHERE day=?) AS today,
         coalesce(max(seen),0) AS last_seen,
         count(*) FILTER (WHERE seen>? AND ?>0) AS arrivals,
-        count(*) FILTER (WHERE saved_at>0) AS saved,
+        (SELECT count(*) FROM personal WHERE hidden_at=0 AND saved_at>0) AS saved,
         count(*) FILTER (WHERE read_at=0) AS unread,
         count(*) FILTER (WHERE track!='infra') AS agent,
         count(*) FILTER (WHERE track!='agent') AS infra,
         count(*) FILTER (WHERE kind='news') AS news,
         count(*) FILTER (WHERE kind='paper') AS paper,
         count(*) FILTER (WHERE kind='advisory') AS advisory,
-        count(DISTINCT source) AS publishers FROM items WHERE hidden_at=0""",
+        count(DISTINCT source) AS publishers FROM personal WHERE hidden_at=0 AND seen>0""",
         (dates[-1], since, since),
     ).fetchone()
     weekly = {d: {"day": d, "agent": 0, "infra": 0, "total": 0} for d in dates}
@@ -233,7 +279,7 @@ def overview(conn, since=0):
     nodes = []
     for r in conn.execute(
         f"""SELECT i.id,i.title,t.zh_title,day,track,tags,kind,published,precision,source,priority
-            FROM {VIEW} WHERE hidden_at=0 AND day BETWEEN ? AND ?
+            FROM {VIEW} WHERE hidden_at=0 AND seen>0 AND day BETWEEN ? AND ?
             ORDER BY published DESC,priority DESC,i.id""",
         (dates[0], dates[-1]),
     ):
@@ -258,9 +304,9 @@ def overview(conn, since=0):
             if r["track"] in (k, "both"):
                 bucket[k] += 1
                 tracks[k].update(tags)
-    all_tags = conn.execute("""SELECT j.value,count(*) AS count FROM items i, json_each(i.tags) j
-                 WHERE i.hidden_at=0 GROUP BY j.value ORDER BY count DESC, j.value""").fetchall()
-    channels = conn.execute("""SELECT source,count(*) n FROM items WHERE hidden_at=0
+    all_tags = conn.execute("""SELECT j.value,count(*) AS count FROM personal i, json_each(i.tags) j
+                 WHERE i.hidden_at=0 AND i.seen>0 GROUP BY j.value ORDER BY count DESC, j.value""").fetchall()
+    channels = conn.execute("""SELECT source,count(*) n FROM personal WHERE hidden_at=0 AND seen>0
               GROUP BY source ORDER BY n DESC,source""").fetchall()
     return {
         "day": dates[-1],
@@ -271,7 +317,7 @@ def overview(conn, since=0):
                 """
             SELECT day,count(*) AS n, count(*) FILTER(WHERE track!='infra') AS agent,
               count(*) FILTER(WHERE track!='agent') AS infra
-            FROM items WHERE kind='paper' AND hidden_at=0 AND day>=?
+            FROM personal WHERE seen>0 AND kind='paper' AND hidden_at=0 AND day>=?
             GROUP BY day ORDER BY day""",
                 ((end - timedelta(days=13)).isoformat(),),
             )
@@ -296,8 +342,8 @@ def overview(conn, since=0):
 def days(conn):
     return [
         dict(row)
-        for row in conn.execute("""SELECT day, count(*) AS n FROM items
-        WHERE hidden_at=0 GROUP BY day ORDER BY day DESC LIMIT 1096""")
+        for row in conn.execute("""SELECT day, count(*) AS n FROM personal
+        WHERE hidden_at=0 AND seen>0 GROUP BY day ORDER BY day DESC LIMIT 1096""")
     ]
 
 

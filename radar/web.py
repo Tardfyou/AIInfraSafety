@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from flask import Flask, Response, abort, g, jsonify, request
 
-from . import db, exports, library, login, translate
+from . import catalog, db, exports, library, login, shelf, subjects, translate
 from .config import SOURCES, VERSION, localday
 from .sync import Sync
 
@@ -44,7 +44,7 @@ def status(conn, sync, translator, full=False):
     if full:
         result["channels"] = []
         numbers = dict(
-            conn.execute("""SELECT source_id,count(*) FROM channels c JOIN items i ON c.item_id=i.id
+            conn.execute("""SELECT source_id,count(*) FROM channels c JOIN personal i ON c.item_id=i.id
                                   WHERE i.hidden_at=0 GROUP BY source_id""").fetchall()
         )
         for k, s in SOURCES.items():
@@ -165,6 +165,71 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     def items():
         with db.session() as conn:
             return jsonify(library.listing(conn, request.args))
+
+    @app.get("/api/library")
+    def reading_paths():
+        with db.session() as conn:
+            paths = catalog.index(conn)
+            requested = request.args.get("topic")
+            for guide in paths:
+                if guide["slug"] == requested:
+                    guide["recent"] = subjects.recent(conn, requested, guide["track"])
+            return jsonify(paths=paths, shelf=shelf.info(conn))
+
+    @app.get("/api/shelf")
+    def bookshelf():
+        with db.session() as conn:
+            return jsonify(shelf.info(conn))
+
+    @app.post("/api/folders")
+    @app.route("/api/folders/<folder_id>", methods=["PATCH", "DELETE"])
+    def folders(folder_id=None):
+        with db.session() as conn:
+            return jsonify(shelf.folder(conn, request.method, request.get_json(), folder_id))
+
+    @app.post("/api/bulk")
+    def batch():
+        with db.session() as conn:
+            return jsonify(shelf.bulk(conn, request.get_json()))
+
+    @app.get("/api/citations.bib")
+    def citations():
+        with db.session() as conn:
+            sql, values = library.where({**request.args, "catalog": "curated"})
+            if key := request.args.get("id"):
+                sql += " AND i.id=?"
+                values.append(key)
+            rows = conn.execute(
+                f"""SELECT p.*,o.url FROM picks p JOIN items o ON o.id=p.item_id
+               WHERE p.item_id IN (SELECT i.id FROM {library.VIEW} WHERE {sql})
+               ORDER BY p.topic,p.position""",
+                values,
+            )
+            content = "\n".join(catalog.cite(row) for row in rows)
+            if not content:
+                return jsonify(error="没有匹配的精选文献"), 404
+            return Response(
+                content,
+                content_type="application/x-bibtex; charset=utf-8",
+                headers={"Content-Disposition": 'attachment; filename="AIInfraSafety.bib"'},
+            )
+
+    @app.get("/api/reading.json")
+    def private_export():
+        with db.session() as conn:
+            records = [
+                library.export(r)
+                for r in conn.execute(f"""SELECT {library.FIELDS}
+                FROM {library.VIEW} WHERE i.id IN
+                 (SELECT item_id FROM reading WHERE account=reader_id()) ORDER BY changed_at DESC""")
+            ]
+            out = jsonify(
+                date=localday(), folders=shelf.info(conn)["folders"], records=records
+            )
+            out.headers["Content-Disposition"] = (
+                'attachment; filename="my-reading-library.json"'
+            )
+            return out
 
     @app.route("/api/items/<item_id>", methods=["GET", "PATCH"])
     def single(item_id):

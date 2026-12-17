@@ -14,10 +14,11 @@ export const views = {
   home: ['grid', '安全总览'],
   hot: ['hot', '热点追踪'],
   news: ['bolt', '实时动态'],
-  papers: ['paper', '研究论文'],
+  library: ['star', '论文精选'],
+  papers: ['paper', '实时论文'],
   advisories: ['shield', '修复公告'],
   daily: ['daily', '安全日报'],
-  saved: ['save', '我的收藏'],
+  saved: ['save', '我的书架'],
   hidden: ['hide', '已隐藏'],
   sources: ['data', '信源管理'],
   feed: ['inbox', '全部内容'],
@@ -39,6 +40,7 @@ export function prettyDay(d) {
   );
 }
 export function dateText(r, full = false) {
+  if (r.precision === 'year') return r.day + ' 年';
   const prefix = { announcement: '公告', digest: '收录', day: '发布', time: '发布' }[r.precision] || '收录';
   if (full) return r.day + (r.precision === 'time' ? ' ' + time(r.published).slice(-5) : '') + ' ' + prefix;
   if (r.precision === 'time' && r.day === today()) return '今天 ' + time(r.published);
@@ -70,7 +72,7 @@ export function navigation(view, params, o, status) {
   const c = o.counts;
   const navItem = (v, count) =>
     `<a href="#${v}" ${view === v ? 'aria-current="page"' : ''}>${icon(views[v][0], 18)}<span>${views[v][1]}</span>${count !== undefined ? '<b>' + num(count) + '</b>' : ''}</a>`;
-  const nav = `<div class="navset"><p>主要内容</p>${['home', 'hot', 'news', 'papers', 'advisories', 'daily'].map((v) => navItem(v)).join('')}${navItem('saved', c.saved || undefined)}</div>
+  const nav = `<div class="navset"><p>主要内容</p>${['home', 'hot', 'news', 'library', 'papers', 'advisories', 'daily'].map((v) => navItem(v)).join('')}${navItem('saved', c.saved || undefined)}</div>
     <div class="navset"><p>关注方向</p>${['agent', 'infra'].map((k) => `<a class="track-nav" href="#feed?track=${k}" ${view === 'feed' && params.track === k ? 'aria-current="page"' : ''}>${dot(k)}<span>${tracks[k]}</span><b>${num(c[k])}</b></a>`).join('')}</div>
     <div class="navset secondary">${navItem('sources', status.errors || undefined)}${navItem('hidden')}
       <button data-do="rss">${icon('rss', 17)}RSS 订阅</button>${navItem('about')}</div>`;
@@ -92,7 +94,7 @@ export function navigation(view, params, o, status) {
   const mobile = [
     ['home', '总览'],
     ['news', '动态'],
-    ['papers', '论文'],
+    ['library', '论文'],
     ['advisories', '公告'],
     ['daily', '日报'],
   ]
@@ -114,7 +116,8 @@ export function heading(view, params, o) {
     papers: `已收录 <b>${num(c.paper)}</b> 篇研究`,
     advisories: `共 <b>${num(c.advisory)}</b> 条 · 修复信息以维护者发布为准`,
     daily: '按北京时间归档，随新资料更新',
-    saved: `<b>${num(c.saved)}</b> 条收藏 · 笔记仅保存在本机`,
+    library: '按子方向读经典论文与近期代表作',
+    saved: `<b>${num(c.saved)}</b> 条收藏 · 进度与笔记随账号保存`,
     hidden: '已从阅读列表移除，可随时恢复',
     sources: '本机采集记录 · 北京时间',
     feed: `已收录 <b>${num(c[params.track] || c.total)}</b> 条资料`,
@@ -201,15 +204,19 @@ export function itemRow(r, { rank, hidden = false, compact = false, view = '' } 
   const label = `<a class="track ${r.track}" href="#feed?track=${r.track === 'both' ? '' : r.track}">${dot(r.track)}${tracks[r.track]}</a>`;
   const save = button('save', name, `data-save="${r.id}" aria-pressed="${!!r.saved_at}"`, 'plain bookmark');
   return `<article class="item ${r.read_at ? 'read' : ''} ${compact ? 'compact' : ''}" data-row="${r.id}">
+    ${view === 'saved' ? `<input type="checkbox" aria-label="选择论文" class="batch-box" value="${r.id}">` : ''}
     ${rank ? `<b class="rank">${String(rank).padStart(2, '0')}</b>` : ''}
     <div class="time-rail"><strong>${r.day === today() ? '今天' : r.day.slice(5).replace('-', ' / ')}</strong><span>${r.precision === 'time' ? time(r.published).slice(-5) : r.precision === 'announcement' ? '公告' : r.precision === 'digest' ? '收录' : '发布'}</span>${dot(r.track)}</div>
     <div class="item-body">
       <div class="meta">${type}${label}<i></i><span class="origin">${secondary}</span><i></i><time title="${dateText(r, true)}">${dateText(r)}</time>${r.zh_title ? '<small class="mt">机译</small>' : ''}</div>
       <h3><button data-open="${r.id}">${title(r)}</button></h3>
+      ${r.topic ? `<a class="route-badge" href="#library?topic=${r.topic}">精选 · ${h(r.route_title)} ↗</a>` : ''}
+      ${view === 'saved' && r.note ? `<div class="my-excerpt">${h(r.note)}</div>` : ''}
       ${view === 'papers' && (r.original || r.zh_title) ? '<p class="paper-original">' + h(r.zh_title ? r.title : r.original) + '</p>' : ''}
       ${view === 'papers' && r.authors ? '<p class="paper-authors">' + h(r.authors) + '</p>' : ''}
       ${info ? `<p class="synopsis">${info}</p>` : ''}
       <div class="tail">${severity ? `<span class="severity ${r.severity}">评级 · ${severity}</span>` : ''}
+      ${r.archived_at ? '<b class="tag">已归档</b>' : r.read_at ? '<span class="tag">已读</span>' : r.queued_at ? '<span class="tag">稍后读</span>' : r.opened_at ? '<span class="tag">阅读中</span>' : ''}
       ${r.tags
         .slice(0, 3)
         .map((t) => tagLink(t))
@@ -459,7 +466,7 @@ export function drawerHeader(what, id = '') {
     ${id ? button('copy', '复制本地链接', `data-do="copy-current"`) : ''}
     ${button('x', '关闭', 'data-do="close"')}</div>`;
 }
-export function detail(r) {
+export function detail(r, readingTools = '') {
   const original = r.zh_title ? r.title : r.original;
   const save = r.saved_at ? '已收藏' : '收藏';
   const isStory = (a) => a.story && a.story === r.story;
@@ -485,11 +492,12 @@ export function detail(r) {
       <button class="link-btn" data-read="${r.id}" data-value="${r.read_at ? '0' : '1'}">${r.read_at ? '标为未读' : '标为已读'}</button>
       <button class="link-btn" ${r.hidden_at ? 'data-restore' : 'data-hide'}="${r.id}">${r.hidden_at ? '恢复' : '隐藏'}</button>
     </div>
+    ${readingTools}
     <form id="notes" data-id="${r.id}"><label for="note">我的笔记</label><textarea id="note" rows="3" maxlength="6000" placeholder="记下思考或后续要读的内容…">${h(r.note)}</textarea>
       <div><small id="note-status">保存在本机 · 记笔记时自动收藏</small><button type="submit" class="border-btn">保存笔记</button></div>
     </form>
     ${relatedList('同一事件的其他报道', grouped)}${relatedList('相关内容', related)}
-    <p class="fine">本机首次收录于 ${new Date((r.seen + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ')}（北京时间）</p>
+    <p class="fine">${r.seen ? '本机首次收录于 ' + new Date((r.seen + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ') + '（北京时间）' : '本地精选题录 · 请以原论文为准'}</p>
   </div>`;
 }
 export function subscriptions(p) {

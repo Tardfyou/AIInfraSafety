@@ -72,7 +72,7 @@ def translate(title, summary, *, strict=False):
     return translated, brief
 
 
-PENDING = """SELECT i.id,i.title,i.summary,i.kind FROM items i
+PENDING = """SELECT i.id,i.title,i.summary,i.kind FROM personal i
 LEFT JOIN translations t ON t.item_id=i.id AND t.source_title=i.title
 WHERE hidden_at=0 AND i.title NOT GLOB '*[一-鿿]*'
 AND (t.item_id IS NULL OR (t.zh_title='' AND t.retry<=?))"""

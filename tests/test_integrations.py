@@ -44,7 +44,9 @@ class LocalIntegrations(unittest.TestCase):
             self.assertEqual(library.detail(conn, self.key)["note"], "本机隐私示例")
         (previous,) = self.folder.glob("before-restore-*.sqlite3")
         with sqlite3.connect(previous) as conn:
-            self.assertEqual(conn.execute("SELECT note FROM items").fetchone()[0], "最新笔记")
+            self.assertEqual(
+                conn.execute("SELECT note FROM reading").fetchone()[0], "最新笔记"
+            )
         with self.assertRaises(ValueError):
             restore.verify(restore.TARGET)
 
@@ -70,7 +72,7 @@ class LocalIntegrations(unittest.TestCase):
         self.assertIsNone(
             mcp.respond({"jsonrpc": "2.0", "method": "notifications/initialized"})
         )
-        self.assertEqual(len(call("tools/list")["tools"]), 3)
+        self.assertEqual(len(call("tools/list")["tools"]), 4)
         self.assertTrue(
             call("tools/call", name="safety_search", arguments={"saved": True})["isError"]
         )
