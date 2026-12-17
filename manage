@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# This file never reads shell code from .env. Docker Compose parses the values.
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+umask 077
+if [[ "${1:-}" == mcp ]]; then
+    exec python3 -m radar.mcp
+fi
+if [[ ! -f .env ]]; then
+    printf 'RADAR_UID=%s\nRADAR_GID=%s\nRADAR_PORT=8765\nCOMPOSE_FILE=compose.yaml\n' \
+        "$(id -u)" "$(id -g)" >.env
+fi
+mkdir -p data
+case "${1:-help}" in
+    start)
+        docker compose up --build -d --wait radar
+        docker compose port radar 8080 | sed 's|^|http://|'
+        ;;
+    translate)
+        mkdir -p models
+        if ! grep -q '^COMPOSE_FILE=.*compose.translate.yaml' .env; then
+            if grep -q '^COMPOSE_FILE=' .env; then
+                file="$(mktemp .env.tmp.XXXXXX)"
+                sed '/^COMPOSE_FILE=/s/$/:compose.translate.yaml/' .env >"$file"
+                mv -- "$file" .env
+            else
+                printf '\nCOMPOSE_FILE=compose.yaml:compose.translate.yaml\n' >> .env
+            fi
+        fi
+        model='qwen3:4b-instruct-2507-q4_K_M'
+        docker compose up -d translator
+        docker compose exec -T translator ollama show "$model" >/dev/null 2>&1 ||
+            docker compose exec -T translator ollama pull "$model"
+        docker compose up --build -d --wait radar
+        ;;
+    status)
+        docker compose ps
+        docker compose exec -T radar python -m radar stats
+        ;;
+    logs) docker compose logs --tail 80 -f radar ;;
+    sync) docker compose exec -T radar python -m radar sync ;;
+    backup) docker compose exec -T radar python -m radar backup ;;
+    restart) docker compose restart radar ;;
+    stop) docker compose stop ;;
+    restore)
+        if [[ $# -ne 2 || ! -f "$2" ]]; then
+            echo "请指定要恢复的 SQLite 备份文件" >&2
+            exit 2
+        fi
+        python3 scripts/restore.py --check "$2"
+        docker compose stop radar
+        trap 'docker compose up -d --wait radar' EXIT
+        python3 scripts/restore.py "$2"
+        ;;
+    *)
+        echo "用法  ./manage {start|translate|status|logs|sync|backup|restore <file>|restart|stop|mcp}"
+        ;;
+esac

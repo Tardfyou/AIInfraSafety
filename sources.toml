@@ -1,0 +1,139 @@
+# 单位为分钟。修改后重启服务。删除或注释某个信源会停止更新，已收录资料仍可阅读。
+[settings]
+history_days = 30
+feed_max_days = 100
+backup_keep_days = 14
+manual_cooldown = 600
+
+# 公开短摘要和题录，保留原文、站内链接和署名。
+[[source]]
+id = "hot"
+name = "AI Safety HOT · 近期简报"
+type = "hot"
+url = "https://aisafetyhot.com/api/mcp"
+minutes = 30
+
+[[source]]
+id = "archive"
+name = "AI Safety HOT · 中文日报与论文"
+type = "archive"
+url = "https://github.com/wuyoscar/AISafetyHot"
+minutes = 180
+
+[[source]]
+id = "arxiv-cr"
+name = "arXiv · cs.CR"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.CR"
+minutes = 180
+
+[[source]]
+id = "arxiv-dc"
+name = "arXiv · cs.DC"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.DC"
+minutes = 240
+
+[[source]]
+id = "arxiv-ai"
+name = "arXiv · cs.AI"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.AI"
+minutes = 240
+
+[[source]]
+id = "arxiv-lg"
+name = "arXiv · cs.LG"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.LG"
+minutes = 240
+
+[[source]]
+id = "mcp"
+name = "MCP 官方博客"
+url = "https://blog.modelcontextprotocol.io/index.xml"
+minutes = 180
+
+[[source]]
+id = "cloud"
+name = "Google Cloud · Security"
+url = "https://cloudblog.withgoogle.com/products/identity-security/rss/"
+minutes = 90
+
+[[source]]
+id = "aws"
+name = "AWS Security"
+url = "https://aws.amazon.com/blogs/security/feed/"
+minutes = 90
+
+[[source]]
+id = "ms"
+name = "Microsoft Security"
+url = "https://www.microsoft.com/en-us/security/blog/feed/"
+minutes = 90
+
+[[source]]
+id = "docker"
+name = "Docker"
+url = "https://www.docker.com/blog/feed/"
+minutes = 180
+
+[[source]]
+id = "hf"
+name = "Hugging Face"
+url = "https://huggingface.co/blog/feed.xml"
+minutes = 240
+
+[[source]]
+id = "openai"
+name = "OpenAI"
+url = "https://openai.com/news/rss.xml"
+minutes = 120
+
+[[source]]
+id = "owasp"
+name = "OWASP GenAI"
+url = "https://genai.owasp.org/feed/"
+minutes = 360
+
+[[source]]
+id = "wiz"
+name = "Wiz Research"
+url = "https://www.wiz.io/blog/rss.xml"
+minutes = 120
+
+[[source]]
+id = "trails"
+name = "Trail of Bits"
+url = "https://blog.trailofbits.com/feed/"
+minutes = 120
+
+[[source]]
+id = "snyk"
+name = "Snyk"
+url = "https://snyk.io/blog/feed/"
+minutes = 120
+
+[[source]]
+id = "thn"
+name = "The Hacker News"
+url = "https://feeds.feedburner.com/TheHackersNews"
+minutes = 60
+
+[[source]]
+id = "cloudflare"
+name = "Cloudflare"
+url = "https://blog.cloudflare.com/rss/"
+minutes = 120
+
+[[source]]
+id = "github"
+name = "GitHub Security"
+url = "https://github.blog/security/feed/"
+minutes = 120
+
+# 只取维护者已公开的修复通告的标题、日期、评级、修复版本和链接。
+[advisories]
+minutes = 240
+agent = ["modelcontextprotocol/python-sdk", "modelcontextprotocol/typescript-sdk", "langchain-ai/langchain", "openai/openai-agents-python"]
+infra = ["vllm-project/vllm", "sgl-project/sglang", "BerriAI/litellm", "huggingface/transformers", "pytorch/pytorch", "ollama/ollama"]

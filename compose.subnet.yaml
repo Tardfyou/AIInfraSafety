@@ -1,0 +1,6 @@
+# Optional override for hosts where Docker's automatic address pools are full.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "${RADAR_SUBNET:?Set an unused private subnet in .env}"

@@ -1,0 +1,19 @@
+# 来源与致谢
+
+[AIInfraSafety](https://github.com/Tardfyou/AIInfraSafety) 的产品设计和信息组织参考了 [wuyoscar](https://github.com/wuyoscar) 创作的 [AI Safety HOT](https://aisafetyhot.com/zh) 和 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护中文简报、论文题录、公开接口与归档。
+
+参考项目公开仓库主要提供归档、Agent 技能和接口文档。本项目按个人阅读需求独立实现采集、存储、筛选、排序、可视化、阅读界面和部署工具，仅追踪 Agent 安全与 AI 基础设施安全。两者独立维护，原作者未参与或背书本项目。仓库没有复制原站的应用源码、标志、截图或数据库。
+
+## 内容来源与许可
+
+**AI Safety HOT（https://aisafetyhot.com）** 公开仓库的每日精选、论文导读、速读、目录等文字遵循原作者的 [许可声明](https://github.com/wuyoscar/AISafetyHot/blob/main/LICENSE) 和 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans)。本地运行时会筛选、合并、分类、重新排序并可能截短这些材料，保留署名和原始阅读链接。请遵循非商业使用条件并保留来源及改动说明。
+
+- 近期简报来自 [公开 MCP 接口](https://github.com/wuyoscar/AISafetyHot/blob/main/docs/agent.md)，使用其匿名范围的短摘要和链接。
+- 归档来自 [daily](https://github.com/wuyoscar/AISafetyHot/tree/main/daily)、[papers](https://github.com/wuyoscar/AISafetyHot/tree/main/papers) 和 [daily-papers](https://github.com/wuyoscar/AISafetyHot/tree/main/daily-papers)。
+- 其他原始文章、论文、公告和相关数据属于各自的作者及出版方。完整信源清单见 [sources.toml](sources.toml)。使用这些资料时应核对原始来源、适用条款和转载许可。
+
+本仓库的 [MIT 许可](LICENSE) 仅适用于本项目自行编写的代码和文档。第三方文字、论文、图片、模型、数据与商标不包含在该授权中。公开仓库不保存抓取结果、个人阅读数据或翻译模型。运行时获取的内容仅供本地阅读。
+
+## 技术依赖
+
+感谢 [Flask](https://github.com/pallets/flask)、[Waitress](https://github.com/Pylons/waitress)、[defusedxml](https://github.com/tiran/defusedxml)、[SQLite](https://sqlite.org/)、[Docker Compose](https://github.com/docker/compose)、[Playwright](https://github.com/microsoft/playwright) 与 [Ruff](https://github.com/astral-sh/ruff)。可选翻译功能通过 [Ollama](https://github.com/ollama/ollama) 在本机运行 [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)。各项依赖沿用各自的许可。

@@ -1,0 +1,76 @@
+# AIInfraSafety
+
+一个可自行部署的中文安全阅读站，只追踪 **Agent 安全**和 **AI Infra 安全**。在本机阅读技术动态、论文与维护者公告，按天回顾，长期保留自己的收藏和笔记。
+
+> **来源与致谢**　这款聚焦两个方向的本地版本参考自 [wuyoscar 的 AI Safety HOT](https://aisafetyhot.com/zh) 与 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护公开资料和接口。上游公开仓库以归档和 Agent 工具为主，本项目独立编写采集服务、数据存储、界面与部署工具。本站由社区独立维护，与原站没有隶属关系。
+>
+> 自写代码使用 [MIT](LICENSE)。**AI Safety HOT（https://aisafetyhot.com）** 的仓库文字保留 [原许可 CC BY-NC 4.0](https://github.com/wuyoscar/AISafetyHot/blob/main/LICENSE)。详见 [来源、改动与第三方权利说明](NOTICE.md)。
+
+![AIInfraSafety 桌面版，用示例数据展示热点、主题星图和阅读列表](docs/overview.png)
+
+截图使用测试数据演示界面。[查看手机布局](docs/mobile.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
+
+## 快速开始
+
+需要 Linux、Bash、Docker Engine 与支持 `--wait` 的 Docker Compose。基础版不需要 API Key、GPU 或外部数据库。
+
+```bash
+git clone https://github.com/Tardfyou/AIInfraSafety.git
+cd AIInfraSafety
+./manage start
+```
+
+打开 [本机阅读站](http://127.0.0.1:8765/)。服务启动后在后台拉取公开资料，可在 [信源管理](http://127.0.0.1:8765/#sources) 查看进度。首次启动会创建本机专用的 `.env` 和 `data/`。仓库不携带抓取数据，首次同步需要网络。
+
+如果需要给没有中文标题的资料补充中文译名和导读，可选用 [Qwen3-4B-Instruct-2507](https://ollama.com/library/qwen3:4b-instruct-2507-q4_K_M) 在本机运行。此步骤需要下载 Ollama 镜像和约 2.5 GB 的模型。模型使用 CPU，容器上限为 2 核、5 GiB 内存，空闲后卸载权重。翻译不依赖收费服务。
+
+```bash
+./manage translate
+```
+
+翻译服务只接收公开标题与摘要片段，不传递用户笔记。机器译文有标识，可以在详情中核对原题和原文。镜像和模型遵循各自的许可。
+
+## 追踪的方向
+
+| 方向 | 话题示例 |
+| --- | --- |
+| [Agent 安全](http://127.0.0.1:8765/#feed?track=agent) | 工具调用与审批、MCP 身份与权限、提示注入防护、代码助手沙箱、记忆保护、多智能体协作与行为审计 |
+| [AI Infra 安全](http://127.0.0.1:8765/#feed?track=infra) | 训练与推理服务、GPU 和缓存隔离、模型供应链、推理网关、模型工件完整性、RAG 数据保护 |
+
+默认使用中英文规则，同时识别技术对象与安全主题。一般产品发布、单纯的性能优化和宽泛的 AI 话题会被过滤。规则可能误收或漏收，详情页支持隐藏和恢复。涉及两个方向的资料同时进入两个分类，总量只计一次。
+
+## 阅读方式
+
+- **总览和热点**显示 72 小时内的事件，按独立来源数、时效和主题相关性排名。原站给出相同事件编号的报道会合并。点击星图节点或趋势图可查看近一周的相关文章。
+- **动态、论文与修复公告**支持按方向、话题、来源、时间和未读状态筛选。按 `/` 搜索标题、摘要、作者、链接、标签与本机笔记。首页按日期交错展示不同类型，各分类页可改为最近收录排序。
+- **安全日报**按北京时间汇总，能切换历史日期、下载 Markdown。原发日期缺失时明确标注 arXiv 公告日或上游日报收录日。
+- **收藏和笔记**保存到本机 SQLite。页面会自动保存笔记，写下笔记会同时收藏。隐藏不会删除记录。
+- **RSS / MCP** 将阅读内容提供给本机订阅器和 Agent。RSS、日报 Markdown 和只读 MCP 均排除私人笔记。
+
+## 后台更新
+
+默认每 30 分钟检查一次 AI Safety HOT 近期简报。其他信源分别按配置更新，包括 [arXiv](https://info.arxiv.org/help/rss.html)、项目维护者的公开修复公告、云平台与安全团队博客。当前清单和频率见 [sources.toml](sources.toml)。匿名接口可能限流，单一信源失败会延后重试，已收录的资料仍可阅读。
+
+```bash
+./manage status     # 查看服务和条目计数
+./manage sync       # 在各信源允许的时间内主动刷新
+./manage backup     # 创建当天的一致性快照
+./manage logs       # 查看采集与服务日志
+./manage stop       # 停止服务，保留数据
+./manage start      # 构建并启动，更新代码后也用这个命令
+```
+
+服务只发布到 `127.0.0.1`。它面向个人使用，共享主机上的其他本机进程也有可能访问这个端口。请勿直接映射到公网。远程阅读可用 [SSH 转发](docs/operations.md#远程阅读)。
+
+## 开发与验证
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/ruff check radar scripts tests
+.venv/bin/python -m playwright install chromium
+.venv/bin/python -m tests.browser
+```
+
+测试使用临时数据库和示例资料。应用没有前端构建步骤，浏览器直接加载 `radar/static/` 中的本地资源。更多内容见 [运维说明](docs/operations.md)。

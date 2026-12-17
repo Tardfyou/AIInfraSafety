@@ -1,0 +1,203 @@
+"""Local Flask API served by Waitress. No general-purpose URL fetching or remote assets."""
+
+from __future__ import annotations
+
+import time
+from urllib.parse import urlsplit
+
+from flask import Flask, Response, abort, jsonify, request
+
+from . import db, exports, library, translate
+from .config import SOURCES, VERSION, localday
+from .sync import Sync
+
+
+def status(conn, sync, translator, full=False):
+    states = {
+        r["id"]: dict(r) for r in conn.execute("SELECT * FROM sync") if r["id"] in SOURCES
+    }
+    available = sum(bool(v["success"]) and not v["failures"] for v in states.values())
+    failed = sum(bool(v["failures"]) for v in states.values())
+    latest = max((v["success"] for v in states.values()), default=0)
+    latest_run = conn.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+    result = {
+        "version": VERSION,
+        "day": localday(),
+        "sources": len(SOURCES),
+        "healthy": available,
+        "errors": failed,
+        "last": latest,
+        "last_run": dict(latest_run) if latest_run else {},
+        "running": sync.running or sync.manual,
+        "problem": sync.problem,
+        "completed": sync.completed,
+        "total": sync.total,
+        "translation": {
+            "enabled": translate.ENABLED,
+            "active": translator.active,
+            "problem": translator.problem,
+            "count": conn.execute(
+                "SELECT count(*) FROM translations WHERE zh_title!=''"
+            ).fetchone()[0],
+        },
+    }
+    if full:
+        result["channels"] = []
+        numbers = dict(
+            conn.execute("""SELECT source_id,count(*) FROM channels c JOIN items i ON c.item_id=i.id
+                                  WHERE i.hidden_at=0 GROUP BY source_id""").fetchall()
+        )
+        for k, s in SOURCES.items():
+            website = s.url
+            if s.type == "hot":
+                website = "https://aisafetyhot.com/zh"
+            elif s.type == "advisory":
+                website = f"https://github.com/{s.name}/security/advisories"
+            record = {
+                x: v
+                for x, v in states.get(k, {}).items()
+                if x not in ("id", "etag", "modified")
+            }
+            result["channels"].append(
+                dict(
+                    id=k,
+                    name=s.name,
+                    type=s.type,
+                    track=s.track,
+                    minutes=s.minutes,
+                    count=numbers.get(k, 0),
+                    url=website,
+                    **record,
+                )
+            )
+        result["runs"] = [
+            dict(r) for r in conn.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 8")
+        ]
+    return result
+
+
+def create_app(sync=None, translator=None):
+    app = Flask(__name__, static_url_path="/assets", static_folder="static")
+    app.config.update(
+        MAX_CONTENT_LENGTH=32000, TRUSTED_HOSTS=["localhost", "127.0.0.1", "[::1]"]
+    )
+    app.json.ensure_ascii = False
+    sync = sync or Sync()
+    translator = translator or translate.Translator()
+
+    @app.before_request
+    def local():
+        if request.content_length and request.content_length > 32000:
+            abort(413)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            origin = request.headers.get("Origin")
+            if (origin and urlsplit(origin).netloc != request.host) or request.headers.get(
+                "Sec-Fetch-Site", "same-origin"
+            ) != "same-origin":
+                abort(403)
+            if not request.is_json or request.headers.get("X-Reader") != "local":
+                abort(403)
+
+    @app.after_request
+    def protections(response):
+        response.headers.update(
+            {
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "X-Frame-Options": "DENY",
+                "Cross-Origin-Resource-Policy": "same-origin",
+                "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+                "Cache-Control": "no-cache"
+                if request.path.startswith("/assets/")
+                else "no-store",
+            }
+        )
+        return response
+
+    @app.errorhandler(ValueError)
+    @app.errorhandler(OverflowError)
+    def invalid_input(_):
+        return jsonify(error="参数格式不正确"), 400
+
+    @app.get("/")
+    @app.get("/zh")
+    def index():
+        return app.send_static_file("index.html")
+
+    @app.get("/healthz")
+    def health():
+        with db.session() as conn:
+            conn.execute("SELECT 1 FROM items LIMIT 1").fetchone()
+        if sync.thread and (not sync.thread.is_alive() or time.time() - sync.heartbeat > 900):
+            return jsonify(ok=False, reason="同步线程异常"), 503
+        return jsonify(ok=True)
+
+    @app.get("/api/status")
+    def sync_status():
+        with db.session() as conn:
+            return jsonify(status(conn, sync, translator, request.args.get("full") == "1"))
+
+    @app.post("/api/sync")
+    def refresh():
+        state = sync.request()
+        return jsonify(state=state), 202 if state == "queued" else 200
+
+    @app.get("/api/overview")
+    def overview():
+        with db.session() as conn:
+            return jsonify(
+                library.overview(conn),
+            )
+
+    @app.get("/api/hot")
+    def hot():
+        with db.session() as conn:
+            groups = library.hotspots(conn, request.args)
+            return jsonify(items=groups, total=len(groups))
+
+    @app.get("/api/items")
+    def items():
+        with db.session() as conn:
+            return jsonify(library.listing(conn, request.args))
+
+    @app.route("/api/items/<item_id>", methods=["GET", "PATCH"])
+    def single(item_id):
+        with db.session() as conn:
+            item = (
+                library.change(conn, item_id, request.get_json())
+                if request.method == "PATCH"
+                else library.detail(conn, item_id)
+            )
+            if not item:
+                return jsonify(error="找不到此条目"), 404
+            return jsonify(item)
+
+    @app.get("/api/daily")
+    def daily():
+        with db.session() as conn:
+            items = library.digest(
+                conn, request.args.get("day", localday()), request.args.get("track", "")
+            )
+            return jsonify({**items, "days": library.days(conn)})
+
+    @app.get("/daily/<when>.md")
+    def daily_file(when):
+        with db.session() as conn:
+            body = exports.markdown(conn, when, request.args.get("track", ""))
+        return Response(
+            body,
+            mimetype="text/markdown",
+            headers={
+                "Content-Disposition": f'attachment; filename="AIInfraSafety-{when}.md"'
+            },
+        )
+
+    @app.get("/feed.xml")
+    def feed():
+        with db.session() as conn:
+            return Response(
+                exports.rss(conn, request.args, request.host_url),
+                mimetype="application/rss+xml",
+            )
+
+    return app

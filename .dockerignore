@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!radar/
+!radar/**
+!sources.toml
+!Dockerfile
+radar/**/__pycache__
