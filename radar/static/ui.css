@@ -3632,3 +3632,57 @@ details p {
     margin-bottom: 4px;
   }
 }
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 8px 4px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 620;
+}
+.profile:hover {
+  color: var(--orange);
+}
+.profile b {
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--on-ink);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+.profile span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile small,
+.device small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.devices {
+  margin-top: 22px;
+}
+.device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  border-top: 1px solid var(--line);
+  padding: 17px 0;
+}
+.device b {
+  font-size: 12px;
+  color: var(--blue);
+  white-space: nowrap;
+}
+.device small {
+  margin-top: 7px;
+}

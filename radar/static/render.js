@@ -75,7 +75,10 @@ export function navigation(view, params, o, status) {
     <div class="navset secondary">${navItem('sources', status.errors || undefined)}${navItem('hidden')}
       <button data-do="rss">${icon('rss', 17)}RSS 订阅</button>${navItem('about')}</div>`;
   const scheme = localStorage.getItem('infra-theme') || 'system';
-  const bottom = `<div class="sync-stamp"><button id="updated" data-do="sources">${dot('agent')}信源状态</button>
+  const account = status.account
+    ? `<button data-do="devices" class="profile"><b>${h(status.account.login[0])}</b><span>${h(status.account.login)}<small>站点所有者</small></span>${icon('right', 15)}</button>`
+    : '';
+  const bottom = `${account}<div class="sync-stamp"><button id="updated" data-do="sources">${dot('agent')}信源状态</button>
     <a href="#sources" class="sync-grid" title="${status.healthy} 个信源可用，${status.errors} 个等待重试">${Array.from({ length: status.sources }, (_, i) => `<i class="${i < status.healthy ? 'ready' : i < status.healthy + status.errors ? 'pending' : ''}"></i>`).join('')}</a></div>
     <div class="theme-picker" role="group" aria-label="外观">${[
       ['light', 'sun', '浅色'],
@@ -504,4 +507,19 @@ export function subscriptions(p) {
   return `${drawerHeader('订阅')}<div class="drawer-body"><h2 id="drawer-title">本机 RSS 订阅</h2><p class="fine">复制链接到能访问本机的 RSS 阅读器。每个订阅最多包含近期 50 条，收藏状态与笔记仅保留在站内。</p>
     ${links.map(([k, v]) => `<div class="feed-url"><strong>${k}</strong><div><a href="${h(feed + v)}" target="_blank" rel="noopener">${h(feed + v)}</a>${button('copy', '复制 RSS 地址', `data-copy="${h(feed + v)}"`)}</div></div>`).join('')}
   </div>`;
+}
+export function devices(data, account) {
+  return `${drawerHeader('登录与设备')}<div class="drawer-body">
+    <h2 id="drawer-title">${h(account.login)} · 站点所有者</h2>
+    <p class="fine">GitHub 已验证 · 此设备使用独立会话，活跃时自动续期，连续 ${data.days} 天未使用后需要重新登录。</p>
+    <section class="devices">${data.devices
+      .map(
+        (
+          d,
+        ) => `<div class="device"><div><strong>${h(d.label)}</strong><small>上次使用　${time(d.last_seen, true)}　·　首次登录　${time(d.created, true)}</small></div>
+    ${d.id === data.current ? '<b>当前设备</b>' : `<button class="border-btn" data-revoke="${d.id}">移除</button>`}</div>`,
+      )
+      .join('')}</section>
+    <div class="item-actions"><button data-do="logout" class="primary">退出本机登录</button>
+    ${data.devices.length > 1 ? '<button data-revoke="others" class="border-btn">退出所有其他设备</button>' : ''}</div></div>`;
 }

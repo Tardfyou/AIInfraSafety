@@ -5,6 +5,10 @@ services:
     build: .
     restart: unless-stopped
     user: "${RADAR_UID:-1000}:${RADAR_GID:-1000}"
+    environment:
+      RADAR_GITHUB_ORIGIN: "${RADAR_GITHUB_ORIGIN:-}"
+      RADAR_GITHUB_OWNER_ID: "${RADAR_GITHUB_OWNER_ID:-}"
+      RADAR_DEVICE_DAYS: "${RADAR_DEVICE_DAYS:-365}"
     ports:
       - "127.0.0.1:${RADAR_PORT:-8765}:8080"
     volumes:

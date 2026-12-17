@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>GitHub 登录 · AIInfraSafety</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/ui.css">
+  <link rel="stylesheet" href="/assets/login.css">
+  <script src="/assets/theme.js"></script>
+</head>
+<body class="auth-view">
+<main class="identity-page">
+  <div class="brand"><img src="/assets/mark.svg" alt="">AIInfraSafety</div>
+  <div class="auth-art" aria-hidden="true">
+    <svg viewBox="0 0 480 144" fill="none">
+    {% for i in range(25) %}
+      <path class="{{'agent' if i < 12 else 'infra'}}" d="M 2 {{20+i*4.25}} C 134 {{i*9-36}} 142 72 226 72 S 354 {{178-i*9}} 478 {{123-i*4.25}}"/>
+      <circle cx="2" cy="{{20+i*4.25}}" r="1.3"/><circle cx="478" cy="{{123-i*4.25}}" r="1.3"/>
+    {% endfor %}
+      <circle cx="240" cy="72" r="44"/><circle cx="240" cy="72" r="36" stroke-dasharray="2 4"/><circle cx="240" cy="72" r="14"/><circle class="center" cx="240" cy="72" r="4"/>
+    </svg>
+  </div>
+  {% if mode == "setup" %}
+    <h1>绑定你的 GitHub 账号</h1>
+    <p>在 GitHub 确认创建私有登录应用，再授权识别你的账号。无需选择仓库、安装到仓库或复制密钥。</p>
+    <form method="post" action="https://github.com/settings/apps/new?state={{state}}">
+      <input type="hidden" name="manifest" value="{{manifest}}">
+      <button class="primary" type="submit">前往 GitHub 创建应用 <span>↗</span></button>
+    </form>
+    <small>仅首次部署需要创建，之后每台设备登录一次即可。</small>
+  {% else %}
+    <h1>{{ "登录阅读站" if mode=="login" else "首次绑定" }}</h1>
+    <p>{{ "用站点所有者的 GitHub 账号，继续阅读、收藏和整理笔记。" if mode=="login" else "登录应用尚未绑定，只有站点指定的 GitHub 账号能够完成绑定。" }}</p>
+    {% if message %}<div role="alert">{{message}}</div>{% endif %}
+    <a href="{{ '/auth/github' if mode=='login' else '/auth/github/setup' }}" class="primary">{{"使用 GitHub 登录" if mode=="login" else "开始绑定 GitHub"}} <span>↗</span></a>
+    <small>此浏览器可记住登录 {{ days }} 天，活跃使用时自动续期。<br>请在个人设备上登录。</small>
+  {% endif %}
+</main>
+</body>
+</html>

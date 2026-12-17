@@ -5,9 +5,9 @@ from __future__ import annotations
 import time
 from urllib.parse import urlsplit
 
-from flask import Flask, Response, abort, jsonify, request
+from flask import Flask, Response, abort, g, jsonify, request
 
-from . import db, exports, library, translate
+from . import db, exports, library, login, translate
 from .config import SOURCES, VERSION, localday
 from .sync import Sync
 
@@ -76,7 +76,7 @@ def status(conn, sync, translator, full=False):
     return result
 
 
-def create_app(sync=None, translator=None):
+def create_app(sync=None, translator=None, *, auth_settings=None, provider=None):
     app = Flask(__name__, static_url_path="/assets", static_folder="static")
     app.config.update(
         MAX_CONTENT_LENGTH=32000, TRUSTED_HOSTS=["localhost", "127.0.0.1", "[::1]"]
@@ -84,6 +84,7 @@ def create_app(sync=None, translator=None):
     app.json.ensure_ascii = False
     sync = sync or Sync()
     translator = translator or translate.Translator()
+    login.configure(app, auth_settings, provider)
 
     @app.before_request
     def local():
@@ -100,13 +101,15 @@ def create_app(sync=None, translator=None):
 
     @app.after_request
     def protections(response):
+        form_action = "https://github.com" if request.endpoint == "auth.setup" else "'self'"
         response.headers.update(
             {
                 "X-Content-Type-Options": "nosniff",
                 "Referrer-Policy": "no-referrer",
                 "X-Frame-Options": "DENY",
                 "Cross-Origin-Resource-Policy": "same-origin",
-                "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+                "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action "
+                + form_action,
                 "Cache-Control": "no-cache"
                 if request.path.startswith("/assets/")
                 else "no-store",
@@ -135,7 +138,10 @@ def create_app(sync=None, translator=None):
     @app.get("/api/status")
     def sync_status():
         with db.session() as conn:
-            return jsonify(status(conn, sync, translator, request.args.get("full") == "1"))
+            result = status(conn, sync, translator, request.args.get("full") == "1")
+            if g.get("device"):
+                result["account"] = {"login": g.device["login"], "role": "owner"}
+            return jsonify(result)
 
     @app.post("/api/sync")
     def refresh():

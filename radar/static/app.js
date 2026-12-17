@@ -51,6 +51,10 @@ async function request(path, method = 'GET', data) {
     opts.body = JSON.stringify(data);
   }
   const res = await fetch(path, opts);
+  if (res.status === 401) {
+    location.replace('/auth/login');
+    throw new Error('请使用 GitHub 登录');
+  }
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || '读取失败，请稍后重试');
   return res.json();
 }
@@ -413,6 +417,13 @@ async function click(e) {
   }
   const d = el.dataset;
   if (el.closest('#nav,#bottom')) menu(false);
+  if (d.revoke) {
+    if (!confirm(d.revoke === 'others' ? '让其他所有设备退出登录？' : '让这台设备退出登录？')) return;
+    await request('/api/account/revoke', 'POST', { id: d.revoke });
+    openModal(R.devices(await request('/api/account/devices'), status.account));
+    toast('设备已退出登录');
+    return;
+  }
   if (el.matches('a.out')) {
     const id = el.closest('[data-row]')?.dataset.row;
     if (id && !allRows.get(id)?.read_at) await editItem(id, { read: true });
@@ -463,6 +474,14 @@ async function click(e) {
     return;
   }
   switch (d.do) {
+    case 'devices':
+      focusTarget = el;
+      openModal(R.devices(await request('/api/account/devices'), status.account));
+      break;
+    case 'logout':
+      await request('/api/account/logout', 'POST', {});
+      location.replace('/auth/login');
+      break;
     case 'skip':
       $('#main').focus();
       break;
