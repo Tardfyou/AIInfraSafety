@@ -2,7 +2,9 @@
 
 [AIInfraSafety](https://github.com/Tardfyou/AIInfraSafety) 的产品设计和信息组织参考了 [wuyoscar](https://github.com/wuyoscar) 创作的 [AI Safety HOT](https://aisafetyhot.com/zh) 和 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护中文简报、论文题录、公开接口与归档。
 
-参考项目公开仓库主要提供归档、Agent 技能和接口文档。本项目按个人阅读需求独立实现采集、存储、筛选、排序、可视化、阅读界面和部署工具，仅追踪 Agent 安全与 AI 基础设施安全。两者独立维护，原作者未参与或背书本项目。仓库没有复制原站的应用源码、标志、截图或数据库。
+[AI Safety HOT 致谢页](https://aisafetyhot.com/zh/about) 标明其基于数字生命卡兹克的 [KKKKhazix/AIHOT](https://github.com/KKKKhazix/AIHOT) 开源框架。感谢该项目分享以事件组织多篇报道、以独立来源衡量关注度以及在时间轴中阅读资讯的思路。AIHOT 的代码采用 [MIT 许可](https://github.com/KKKKhazix/AIHOT/blob/main/LICENSE)。本项目借鉴了界面和信息组织方式，未引入其源码、商标或界面素材。
+
+AI Safety HOT 的公开仓库主要提供归档、Agent 技能和接口文档。本项目按个人阅读需求独立实现采集、存储、筛选、排序、可视化、阅读界面和部署工具，仅追踪 Agent 安全与 AI 基础设施安全。项目独立维护，与参考项目无隶属关系。仓库未复制原站的应用源码、标志、截图或数据库。
 
 ## 内容来源与许可
 

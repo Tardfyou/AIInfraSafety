@@ -72,6 +72,9 @@ def where(args, private=True):
         filters.append("day>=?")
         values.append((date.fromisoformat(localday()) - timedelta(days=n - 1)).isoformat())
     if private:
+        if cutoff := args.get("since"):
+            filters.append("seen>?")
+            values.append(max(0, min(10**11, int(cutoff))))
         if args.get("saved") == "1":
             filters.append("saved_at>0")
         if args.get("unread") == "1":
@@ -195,15 +198,25 @@ def hotspots(conn, args, private=True):
         entry["reports"] = len(group)
         entry["publishers"] = len({r["source"] for r in group})
         ranked.append(entry)
-    return ranked
+    # A project can publish dozens of bulletins together. Diversify the top five only.
+    lead, delayed, publishers = [], [], set()
+    for entry in ranked:
+        if len(lead) < 5 and entry["source"] not in publishers:
+            lead.append(entry)
+            publishers.add(entry["source"])
+        else:
+            delayed.append(entry)
+    return lead + delayed
 
 
-def overview(conn):
+def overview(conn, since=0):
     end = date.fromisoformat(localday())
     dates = [(end - timedelta(days=n)).isoformat() for n in range(6, -1, -1)]
     counts = conn.execute(
         """SELECT count(*) AS total,
         count(*) FILTER (WHERE day=?) AS today,
+        coalesce(max(seen),0) AS last_seen,
+        count(*) FILTER (WHERE seen>? AND ?>0) AS arrivals,
         count(*) FILTER (WHERE saved_at>0) AS saved,
         count(*) FILTER (WHERE read_at=0) AS unread,
         count(*) FILTER (WHERE track!='infra') AS agent,
@@ -212,18 +225,34 @@ def overview(conn):
         count(*) FILTER (WHERE kind='paper') AS paper,
         count(*) FILTER (WHERE kind='advisory') AS advisory,
         count(DISTINCT source) AS publishers FROM items WHERE hidden_at=0""",
-        (dates[-1],),
+        (dates[-1], since, since),
     ).fetchone()
     weekly = {d: {"day": d, "agent": 0, "infra": 0, "total": 0} for d in dates}
     topics = Counter()
     tracks = {k: Counter() for k in TRACKS}
+    nodes = []
     for r in conn.execute(
-        "SELECT day,track,tags FROM items WHERE hidden_at=0 AND day BETWEEN ? AND ?",
+        f"""SELECT i.id,i.title,t.zh_title,day,track,tags,kind,published,precision,source,priority
+            FROM {VIEW} WHERE hidden_at=0 AND day BETWEEN ? AND ?
+            ORDER BY published DESC,priority DESC,i.id""",
         (dates[0], dates[-1]),
     ):
         bucket = weekly[r["day"]]
         bucket["total"] += 1
         tags = json.loads(r["tags"])
+        nodes.append(
+            {
+                "id": r["id"],
+                "title": r["zh_title"] or r["title"],
+                "track": r["track"],
+                "kind": r["kind"],
+                "tags": tags,
+                "day": r["day"],
+                "published": r["published"],
+                "source": r["source"],
+                "precision": r["precision"],
+            }
+        )
         topics.update(tags)
         for k in tracks:
             if r["track"] in (k, "both"):
@@ -235,6 +264,18 @@ def overview(conn):
               GROUP BY source ORDER BY n DESC,source""").fetchall()
     return {
         "day": dates[-1],
+        "nodes": nodes,
+        "paper_week": [
+            dict(r)
+            for r in conn.execute(
+                """
+            SELECT day,count(*) AS n, count(*) FILTER(WHERE track!='infra') AS agent,
+              count(*) FILTER(WHERE track!='agent') AS infra
+            FROM items WHERE kind='paper' AND hidden_at=0 AND day>=?
+            GROUP BY day ORDER BY day""",
+                ((end - timedelta(days=13)).isoformat(),),
+            )
+        ],
         "counts": dict(counts),
         "week": list(weekly.values()),
         "topics": [

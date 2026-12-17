@@ -2,13 +2,15 @@
 
 一个可自行部署的中文安全阅读站，只追踪 **Agent 安全**和 **AI Infra 安全**。在本机阅读技术动态、论文与维护者公告，按天回顾，长期保留自己的收藏和笔记。
 
-> **来源与致谢**　这款聚焦两个方向的本地版本参考自 [wuyoscar 的 AI Safety HOT](https://aisafetyhot.com/zh) 与 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护公开资料和接口。上游公开仓库以归档和 Agent 工具为主，本项目独立编写采集服务、数据存储、界面与部署工具。本站由社区独立维护，与原站没有隶属关系。
+> **来源与致谢**　这款聚焦两个方向的本地版本参考自 [wuyoscar 的 AI Safety HOT](https://aisafetyhot.com/zh) 与 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护公开资料和接口。上游公开仓库以归档和 Agent 工具为主，本项目独立编写采集服务、数据存储、界面与部署工具。本项目独立维护，与原站没有隶属关系。
+>
+> 同时致谢[原站注明的开源框架](https://aisafetyhot.com/zh/about) [KKKKhazix/AIHOT](https://github.com/KKKKhazix/AIHOT)，本项目借鉴了它的事件聚合和时间轴阅读设计。
 >
 > 自写代码使用 [MIT](LICENSE)。**AI Safety HOT（https://aisafetyhot.com）** 的仓库文字保留 [原许可 CC BY-NC 4.0](https://github.com/wuyoscar/AISafetyHot/blob/main/LICENSE)。详见 [来源、改动与第三方权利说明](NOTICE.md)。
 
 ![AIInfraSafety 桌面版，用示例数据展示热点、主题星图和阅读列表](docs/overview.png)
 
-截图使用测试数据演示界面。[查看手机布局](docs/mobile.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
+截图使用测试数据演示界面。[手机布局](docs/mobile.png) · [深色模式](docs/dark.png) · [日报版面](docs/daily.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
 
 ## 快速开始
 
@@ -41,7 +43,8 @@ cd AIInfraSafety
 
 ## 阅读方式
 
-- **总览和热点**显示 72 小时内的事件，按独立来源数、时效和主题相关性排名。原站给出相同事件编号的报道会合并。点击星图节点或趋势图可查看近一周的相关文章。
+- **总览和热点**显示 72 小时内的事件，按独立来源数、时效和主题相关性排名。原站给出相同事件编号的报道会合并，前五名优先展示不同来源。悬停焦点标题可以在星图定位，拖动星图改变角度，点击节点打开条目。微型曲线显示对应主题的七日条数。
+- **新收录**按本机首次看到的时间标记上次访问后新增的资料。查看时点保存在当前浏览器，旧文补录也会出现。
 - **动态、论文与修复公告**支持按方向、话题、来源、时间和未读状态筛选。按 `/` 搜索标题、摘要、作者、链接、标签与本机笔记。首页按日期交错展示不同类型，各分类页可改为最近收录排序。
 - **安全日报**按北京时间汇总，能切换历史日期、下载 Markdown。原发日期缺失时明确标注 arXiv 公告日或上游日报收录日。
 - **收藏和笔记**保存到本机 SQLite。页面会自动保存笔记，写下笔记会同时收藏。隐藏不会删除记录。

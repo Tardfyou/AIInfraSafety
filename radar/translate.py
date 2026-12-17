@@ -23,7 +23,7 @@ brief 是根据摘要前段写出的一至两句中文导读，不超过 90 个�
 CHINESE = re.compile("[\u3400-\u9fff]")
 
 
-def translate(title, summary):
+def translate(title, summary, *, strict=False):
     schema = {
         "type": "object",
         "properties": {"title": {"type": "string"}, "brief": {"type": "string"}},
@@ -31,12 +31,20 @@ def translate(title, summary):
     }
     has_summary = summary and not CHINESE.search(summary)
     prompt = json.dumps(
-        {"title": title, "abstract": summary[:820] if has_summary else ""},
+        {
+            "title": title.replace("\x60", ""),
+            "abstract": summary[:820] if has_summary else "",
+        },
         ensure_ascii=False,
     )
     body = {
         "model": MODEL,
-        "system": INSTRUCTION,
+        "system": INSTRUCTION
+        + (
+            "\n标题必须是准确自然的简体中文，绝对不要添加网址、尖括号、代码符号或英文解释。简要概括核心问题。"
+            if strict
+            else ""
+        ),
         "prompt": prompt,
         "format": schema,
         "stream": False,
@@ -56,11 +64,10 @@ def translate(title, summary):
     )
     with build_opener(ProxyHandler({})).open(request, timeout=180) as res:
         parsed = json.loads(json.loads(res.read(65536))["response"])
-    translated = clean(parsed.get("title"), 180)
-    brief = clean(parsed.get("brief"), 200) if has_summary else ""
-    if not CHINESE.search(translated) or re.search(
-        r"https?://|[\x60<>]|<\|", translated + brief
-    ):
+    # Backticks around product names are frequent in release notes, not part of the name.
+    translated = clean(parsed.get("title"), 180).replace("\x60", "")
+    brief = clean(parsed.get("brief"), 200).replace("\x60", "") if has_summary else ""
+    if not CHINESE.search(translated) or re.search(r"https?://|[<>]", translated + brief):
         raise ValueError("译文格式异常")
     return translated, brief
 
@@ -111,6 +118,7 @@ class Translator:
 
     def loop(self):
         while True:
+            row = None
             try:
                 row = next_item()
                 if not row:
@@ -118,7 +126,10 @@ class Translator:
                     time.sleep(30)
                     continue
                 self.active = True
-                title, brief = translate(row["title"], row["summary"])
+                try:
+                    title, brief = translate(row["title"], row["summary"])
+                except (ValueError, KeyError, TypeError):
+                    title, brief = translate(row["title"], "", strict=True)
                 record(row, title, brief)
                 self.problem = ""
             except (KeyError, ValueError, TypeError) as exc:

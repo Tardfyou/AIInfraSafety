@@ -100,12 +100,24 @@ def run(url, screens, channel):
         desktop.goto(url, wait_until="networkidle")
         expect(desktop.locator("#list article")).to_have_count(20)
         expect(desktop.locator(".topic-node")).to_have_count(6)
+        expect(desktop.locator(".day-cell")).to_have_count(21)
+        headline = desktop.locator(".hot-link").nth(2)
+        headline.hover()
+        expect(desktop.locator("#scan-title")).to_have_attribute(
+            "data-open", headline.get_attribute("data-open")
+        )
+        desktop.mouse.move(1, 1)
         if screens:
             desktop.screenshot(path=screens / "overview.png")
         desktop.locator('[data-do="pause"]').click()
         expect(desktop.locator('[data-do="pause"]')).to_have_attribute(
             "aria-label", "播放星图动效"
         )
+        current = desktop.locator("#scan-title").get_attribute("data-open")
+        desktop.locator('[data-scan="1"]').click()
+        assert desktop.locator("#scan-title").get_attribute("data-open") != current
+        desktop.locator('[data-scan="-1"]').click()
+        expect(desktop.locator("#scan-title")).to_have_attribute("data-open", current)
         desktop.locator('[data-do="more"]').click()
         expect(desktop.locator("#list article")).to_have_count(40)
         desktop.locator(".topic-node").first.click()
@@ -139,13 +151,25 @@ def run(url, screens, channel):
         expect(desktop.locator("#list article")).to_have_count(0)
         desktop.locator('#nav [href="#papers"]').click()
         expect(desktop.locator("#list .type").first).to_have_text("论文")
+        expect(desktop.locator(".paper-bars a")).to_have_count(14)
         desktop.locator("[data-choose=track][data-value=infra]").click()
         expect(desktop.locator("#list .track").first).to_contain_text("Infra")
         desktop.locator(".filter-trigger").click()
         desktop.locator("select[name=days]").select_option("7")
         expect(desktop.locator(".query-tags .chip")).to_have_count(2)
         desktop.locator('#nav [href="#daily"]').click()
-        expect(desktop.locator(".report-head")).to_be_visible()
+        expect(
+            desktop.get_by_role("heading", name="安全日报", level=2, exact=True)
+        ).to_be_visible()
+        if screens:
+            desktop.mouse.move(0, 0)
+            expect(desktop.locator("#toast")).not_to_be_visible()
+            desktop.screenshot(path=screens / "daily.png")
+        selected = desktop.locator(".date-steps select").input_value()
+        desktop.locator('button[aria-label="上一期"]').click()
+        expect(desktop.locator(".date-steps select")).not_to_have_value(selected)
+        desktop.locator('button[aria-label="下一期"]').click()
+        expect(desktop.locator(".date-steps select")).to_have_value(selected)
         with desktop.expect_download() as d:
             desktop.locator("[download]").click()
         assert d.value.suggested_filename.endswith(".md")
@@ -153,10 +177,17 @@ def run(url, screens, channel):
         desktop.locator('[data-do="rss"]').click()
         expect(desktop.locator(".feed-url")).to_have_count(5)
         desktop.locator("#drawer [data-do=close]").click()
-        desktop.locator('#bottom [href="#sources"]').click()
+        desktop.locator('#nav [href="#sources"]').click()
         expect(desktop.locator(".source-table tbody tr")).to_have_count(len(SOURCES))
         desktop.locator('[data-mode="dark"]').click()
         expect(desktop.locator("html")).to_have_attribute("data-theme", "dark")
+        desktop.locator('#nav [href="#about"]').click()
+        expect(desktop.locator(".thanks h4")).to_have_count(3)
+        desktop.locator('#nav [href="#home"]').click()
+        expect(desktop.locator(".hot-link")).to_have_count(5)
+        if screens:
+            desktop.mouse.move(0, 0)
+            desktop.screenshot(path=screens / "dark.png")
         for w in [320, 390, 820, 1024, 1366]:
             page = browser.new_page(
                 viewport={"width": w, "height": 900}, is_mobile=w < 760, has_touch=w < 760
@@ -167,8 +198,17 @@ def run(url, screens, channel):
             if w < 760:
                 if screens and w == 390:
                     page.screenshot(path=screens / "mobile.png")
-                page.locator("[data-do=menu]").click()
-                page.locator('#nav [href="#advisories"]').click()
+                page.locator('[data-do="search-open"]').tap()
+                page.locator("#query").fill("MCP")
+                page.locator("#submit").tap()
+                expect(page.locator("#list h3").first).to_contain_text("MCP")
+                page.locator("[data-do=menu]").tap()
+                page.locator('#nav [href="#sources"]').tap()
+                expect(page.locator(".source-table tbody tr")).to_have_count(len(SOURCES))
+                assert page.locator(".table-wrap").evaluate(
+                    "el=>el.scrollWidth<=el.clientWidth"
+                )
+                page.locator('#dock [href="#advisories"]').tap()
                 expect(page.locator("#list .type").first).to_have_text("公告")
                 page.locator("#list h3 button").first.click()
                 expect(page.locator("#drawer")).to_be_visible()

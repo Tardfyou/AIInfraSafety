@@ -107,6 +107,34 @@ class Database(unittest.TestCase):
             self.other.id,
         )
 
+    def test_new_arrivals_are_distinct_from_publication_time(self):
+        with db.session() as conn:
+            conn.execute("UPDATE items SET seen=? WHERE id=?", (NOW + 1, self.paper.id))
+        counts = self.client.get(f"/api/overview?since={NOW}").json["counts"]
+        self.assertEqual(counts["arrivals"], 1)
+        self.assertEqual(counts["last_seen"], NOW + 1)
+        result = self.client.get(f"/api/items?since={NOW}").json
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["items"][0]["id"], self.paper.id)
+        self.assertEqual(self.client.get("/api/overview").json["counts"]["arrivals"], 0)
+
+    def test_publishers_and_topic_data(self):
+        self.add("AI agent sandbox safety", "p1", "arXiv · cs.AI", kind="paper")
+        self.add("AI agent identity security", "p2", "arXiv 2610.12345", kind="paper")
+        overview = self.client.get("/api/overview").json
+        self.assertEqual(overview["counts"]["publishers"], 4)
+        self.assertEqual(len(overview["nodes"]), 5)
+        self.assertEqual(sum(d["total"] for d in overview["week"]), 5)
+        self.assertEqual(sum(d["n"] for d in overview["paper_week"]), 3)
+        self.assertTrue(all("note" not in n for n in overview["nodes"]))
+
+    def test_hot_diversity_retains_all_items(self):
+        for i in range(6):
+            self.add(f"智能体授权示例 {i}", f"item{i}", "同一个作者")
+        groups = self.client.get("/api/hot").json["items"]
+        self.assertEqual(len(groups), 8)
+        self.assertEqual(len({g["source"] for g in groups[:3]}), 3)
+
     def test_machine_translation_provenance(self):
         with db.session() as conn:
             conn.execute(

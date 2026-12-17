@@ -9,7 +9,8 @@ import threading
 import time
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
-from urllib.error import HTTPError
+from http.client import IncompleteRead, RemoteDisconnected
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -58,11 +59,27 @@ class Http:
         self.pause_until = {}
 
     def fetch(self, url, *, payload=None, state=None):
+        # One short retry for interrupted reads, never for explicit HTTP refusals.
+        for attempt in range(2):
+            try:
+                return self._once(url, payload, state)
+            except (
+                URLError,
+                TimeoutError,
+                IncompleteRead,
+                RemoteDisconnected,
+                ConnectionError,
+            ) as exc:
+                if attempt or payload:
+                    raise RemoteError("网络中断或超时") from exc
+                time.sleep(1.5)
+
+    def _once(self, url, payload, state):
         parts = urlsplit(url)
         if parts.scheme != "https" or not parts.hostname or parts.username:
             raise ValueError("仅支持 HTTPS 信源")
         host = parts.hostname
-        # Serialize GitHub API requests and respect arXiv's interval, even at startup.
+        # Space out requests to each provider, even at startup.
         gap = {
             "rss.arxiv.org": 3.2,
             "api.github.com": 1.1,

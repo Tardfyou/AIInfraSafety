@@ -156,6 +156,8 @@ class Item:
         self.original = clean(self.original, 320)
         self.authors = clean(self.authors, 420)
         self.source = clean(self.source, 95) or urlsplit(self.url).hostname
+        if self.kind == "paper" and self.source.lower().startswith("arxiv"):
+            self.source = "arXiv"
         self.story = clean(self.story, 100)
         if self.original == self.title:
             self.original = ""

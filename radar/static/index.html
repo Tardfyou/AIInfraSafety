@@ -1,55 +1,117 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
-  <meta name="description" content="本机阅读 Agent 安全与 AI 基础设施安全动态、研究论文和修复公告。">
-  <title>AIInfraSafety · 安全总览</title>
-  <link rel="icon" href="/assets/mark.svg">
-  <link rel="alternate" type="application/rss+xml" title="AIInfraSafety" href="/feed.xml">
-  <link rel="stylesheet" href="/assets/ui.css">
-  <script src="/assets/theme.js"></script>
-  <script src="/assets/app.js" type="module"></script>
-</head>
-<body>
-<a href="#main" class="skip">跳到内容</a>
-<div class="shell">
-  <aside id="side" aria-label="侧边栏">
-    <div class="brandline">
-      <a href="#home" class="brand"><img src="/assets/mark.svg" width="34" height="34" alt="">AIInfraSafety</a>
-      <button data-do="close-menu" class="plain mobile" aria-label="关闭导航" data-icon="x"></button>
-    </div>
-    <nav id="nav" aria-label="主要导航"></nav>
-    <div id="bottom"></div>
-  </aside>
-  <button id="shade" data-do="close-menu" aria-label="收起导航" hidden></button>
-  <div id="stage">
-    <header id="topbar">
-      <button class="plain mobile" data-do="menu" aria-label="打开导航" aria-expanded="false" data-icon="menu"></button>
-      <form role="search" id="search">
-        <span data-icon="search"></span>
-        <input id="query" type="search" placeholder="搜索动态、论文、公告…" aria-label="搜索标题、摘要、作者、标签与笔记" maxlength="160" autocomplete="off">
-        <button type="submit" title="搜索" aria-label="搜索" class="plain" id="submit"><kbd>/</kbd></button>
-      </form>
-      <div class="toptools">
-        <button id="updated" data-do="sources"></button>
-        <button class="border-btn" id="refresh" data-do="sync" title="检查可更新的信源" aria-label="同步信源"><span data-icon="refresh"></span><span class="widelabel">同步</span></button>
-        <button class="plain mobile" data-do="theme-next" aria-label="切换主题" id="theme-mobile"></button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="本机阅读 Agent 安全与 AI 基础设施安全动态、研究论文和修复公告。" />
+    <title>AIInfraSafety · 安全总览</title>
+    <link rel="icon" href="/assets/mark.svg" />
+    <link rel="alternate" type="application/rss+xml" title="AIInfraSafety" href="/feed.xml" />
+    <link rel="stylesheet" href="/assets/ui.css" />
+    <script src="/assets/theme.js"></script>
+    <script src="/assets/app.js" type="module"></script>
+  </head>
+  <body>
+    <button data-do="skip" class="skip">跳到内容</button>
+    <div class="shell">
+      <aside id="side" aria-label="侧边栏">
+        <div class="brandline">
+          <a href="#home" class="brand"
+            ><img src="/assets/mark.svg" width="30" height="30" alt="" />AIInfraSafety</a
+          >
+          <button data-do="close-menu" class="plain mobile" aria-label="关闭导航" data-icon="x"></button>
+        </div>
+        <nav id="nav" aria-label="主要导航"></nav>
+        <div id="bottom"></div>
+      </aside>
+      <button id="shade" data-do="close-menu" aria-label="收起导航" hidden></button>
+      <div id="stage">
+        <header id="topbar">
+          <button
+            class="plain mobile"
+            data-do="menu"
+            aria-label="打开导航"
+            aria-expanded="false"
+            data-icon="menu"
+          ></button>
+          <a href="#home" class="brand mobile"
+            ><img src="/assets/mark.svg" width="28" height="28" alt="" />AIInfraSafety</a
+          >
+          <div id="heading"></div>
+          <form role="search" id="search">
+            <label for="query">
+              <span data-icon="search"></span>
+              <input
+                id="query"
+                type="search"
+                placeholder="搜索动态、论文、公告"
+                aria-label="搜索标题、摘要、作者、标签与笔记"
+                maxlength="160"
+                autocomplete="off"
+              /><kbd>/</kbd>
+            </label>
+            <button type="submit" class="primary" id="submit">搜索</button>
+            <button
+              type="button"
+              data-do="search-close"
+              data-icon="x"
+              class="plain mobile"
+              aria-label="关闭搜索"
+            ></button>
+          </form>
+          <div class="toptools">
+            <button
+              class="mobile plain"
+              data-do="search-open"
+              aria-label="打开搜索"
+              data-icon="search"
+            ></button>
+            <button
+              class="border-btn"
+              id="refresh"
+              data-do="sync"
+              title="检查可更新的信源"
+              aria-label="同步信源"
+            >
+              <span data-icon="refresh"></span><span class="widelabel">同步</span>
+            </button>
+            <button
+              class="plain mobile"
+              data-do="theme-next"
+              aria-label="切换主题"
+              id="theme-mobile"
+            ></button>
+          </div>
+        </header>
+        <main id="main" tabindex="-1">
+          <div id="mobile-heading"></div>
+          <div id="arrivals"></div>
+          <section id="content" aria-label="内容"><div class="loading">正在读取本地资料…</div></section>
+          <noscript>请启用 JavaScript，或通过 <a href="/feed.xml">RSS</a> 阅读。</noscript>
+          <footer>
+            <span
+              >参考并致谢
+              <a target="_blank" rel="noopener noreferrer" href="https://aisafetyhot.com/zh">AI Safety HOT</a>
+              与
+              <a target="_blank" rel="noopener noreferrer" href="https://github.com/KKKKhazix/AIHOT">AIHOT</a>
+              · 归档文字
+              <a
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://creativecommons.org/licenses/by-nc/4.0/"
+                >CC BY-NC 4.0</a
+              ></span
+            >
+            <a target="_blank" rel="noopener noreferrer" href="https://github.com/Tardfyou/AIInfraSafety"
+              >AIInfraSafety <span data-icon="external"></span
+            ></a>
+          </footer>
+        </main>
       </div>
-    </header>
-    <main id="main" tabindex="-1">
-      <div id="heading"></div>
-      <section id="content" aria-label="内容"><div class="loading">正在读取本地资料…</div></section>
-      <noscript>请启用 JavaScript，或通过 <a href="/feed.xml">RSS</a> 阅读。</noscript>
-      <footer>
-        <span>参考并致谢 <a target="_blank" rel="noopener noreferrer" href="https://aisafetyhot.com/zh">AI Safety HOT</a> · 归档文字 <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></span>
-        <a target="_blank" rel="noopener noreferrer" href="https://github.com/Tardfyou/AIInfraSafety">AIInfraSafety <span data-icon="external"></span></a>
-      </footer>
-    </main>
-  </div>
-</div>
-<dialog id="drawer" aria-labelledby="drawer-title"></dialog>
-<div id="toast" role="status" aria-live="polite" hidden></div>
-</body>
+    </div>
+    <nav class="mobile" id="dock" aria-label="快捷导航"></nav>
+    <dialog id="drawer" aria-labelledby="drawer-title"></dialog>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+  </body>
 </html>

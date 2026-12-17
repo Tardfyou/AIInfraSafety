@@ -146,7 +146,7 @@ def create_app(sync=None, translator=None):
     def overview():
         with db.session() as conn:
             return jsonify(
-                library.overview(conn),
+                library.overview(conn, since=int(request.args.get("since", 0))),
             )
 
     @app.get("/api/hot")

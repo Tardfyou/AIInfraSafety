@@ -68,6 +68,11 @@ def init():
     with session() as db:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA)
+        if not get(db, "canonical_publishers"):
+            db.execute(
+                "UPDATE items SET source='arXiv' WHERE kind='paper' AND source LIKE 'arXiv %'"
+            )
+            put(db, "canonical_publishers", "1")
 
 
 def get(db, key, default=""):
@@ -151,7 +156,7 @@ def merge(new, old):
         new["kind"] == "advisory"
         and old["credit"]
         and old["kind"] == "advisory"
-        and not new["original"]
+        and not any("\u4e00" <= c <= "\u9fff" for c in new["title"])
     ):
         if any("\u4e00" <= c <= "\u9fff" for c in old["title"]):
             new["original"], new["title"] = new["title"], old["title"]
