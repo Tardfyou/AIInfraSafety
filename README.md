@@ -93,6 +93,7 @@ python3 -m venv .venv
 .venv/bin/python -m playwright install chromium
 .venv/bin/python -m tests.browser
 .venv/bin/python -m tests.browser_library
+.venv/bin/python -m tests.browser_login
 ```
 
-测试使用临时数据库和示例资料。应用没有前端构建步骤，浏览器直接加载 `radar/static/` 中的本地资源。更多内容见 [运维说明](docs/operations.md)。
+测试使用临时数据库。登录测试需要 `openssl`，使用两套独立的临时浏览器配置和本地模拟身份服务，验证关闭浏览器后仍能登录、跨设备书架同步和单设备撤销，无需真实 GitHub 凭据。应用没有前端构建步骤，浏览器直接加载 `radar/static/` 中的本地资源。更多内容见 [运维说明](docs/operations.md)。

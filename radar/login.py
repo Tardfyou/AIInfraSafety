@@ -18,6 +18,7 @@ from flask import (
 
 from .identity import COOKIE, DAY, FLOW_COOKIE, Accounts, AuthError, GitHub, Settings, pkce
 
+AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 ERRORS = {
     "denied": "这个 GitHub 账号没有访问权限。请切换到站点所有者的账号。",
     "wrong_owner": "请使用部署时指定的 GitHub 账号创建应用。当前账号没有绑定权限。",
@@ -145,15 +146,19 @@ def configure(app, settings=None, provider=None):
         if not client:
             return redirect("/auth/github/setup", 303)
         state, bind, verifier, ttl = vault.begin("oauth")
-        url = "https://github.com/login/oauth/authorize?" + urlencode(
-            {
-                "client_id": client[0],
-                "redirect_uri": settings.callback,
-                "state": state,
-                "code_challenge": pkce(verifier),
-                "code_challenge_method": "S256",
-                "allow_signup": "false",
-            }
+        url = (
+            AUTHORIZE_URL
+            + "?"
+            + urlencode(
+                {
+                    "client_id": client[0],
+                    "redirect_uri": settings.callback,
+                    "state": state,
+                    "code_challenge": pkce(verifier),
+                    "code_challenge_method": "S256",
+                    "allow_signup": "false",
+                }
+            )
         )
         response = redirect(url, 303)
         set_cookie(response, FLOW_COOKIE, bind, ttl)

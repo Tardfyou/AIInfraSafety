@@ -47,6 +47,8 @@ ls -lh data/backups/
 
 ## 信源与频率
 
+精选论文独立于实时抓取。题录分为 `radar/reading/infra.json` 和 `radar/reading/agent.json`，按路线组织。更新时保留原有论文主链接以保留条目标识。编辑后执行 `python3 scripts/reading_index.py` 重新生成阅读地图与整库 BibTeX，再运行 `python3 scripts/reading_index.py --check` 校验编号、题名、来源链接、相邻方向和导出一致性。执行 `./manage start` 后新数据会在同一事务中更新，原有笔记不随目录更新清除。近期相关论文的匹配规则位于 `radar/subjects.py`。
+
 修改 `sources.toml`，然后运行 `./manage restart`。新增标准 RSS 或 Atom 订阅时，在 `[advisories]` 前添加条目，确保 `id` 唯一，URL 为可信 HTTPS 地址。
 
 ```toml

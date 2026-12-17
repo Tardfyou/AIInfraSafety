@@ -1,0 +1,149 @@
+"""Verify persistent HTTPS browser profiles with a fake identity provider and temporary DB."""
+
+import logging
+import subprocess
+import tempfile
+from pathlib import Path
+from threading import Thread
+from unittest.mock import patch
+from urllib.parse import urlencode
+
+from flask import Flask, redirect, request
+from playwright.sync_api import expect, sync_playwright
+from werkzeug.serving import make_server
+
+from radar import db, identity, login
+from radar.web import create_app
+
+
+class TestProvider:
+    requests = 0
+
+    def identity(self, client, callback, code, verifier):
+        assert client[0] == "test-client"
+        assert code == "test-authorization" and identity.pkce(verifier) == self.challenge
+        self.requests += 1
+        return {"login": "reader-test", "id": 1001}
+
+    def authorize(self):
+        assert request.args["redirect_uri"] == self.callback
+        self.challenge = request.args["code_challenge"]
+        return redirect(
+            self.callback
+            + "?"
+            + urlencode({"code": "test-authorization", "state": request.args["state"]})
+        )
+
+
+def start(root):
+    cert, key = root / "certificate.pem", root / "key.pem"
+    subprocess.run(
+        [
+            "openssl",
+            "req",
+            "-x509",
+            "-newkey",
+            "ec",
+            "-pkeyopt",
+            "ec_paramgen_curve:P-256",
+            "-nodes",
+            "-days",
+            "1",
+            "-subj",
+            "/CN=127.0.0.1",
+            "-addext",
+            "subjectAltName=IP:127.0.0.1",
+            "-out",
+            str(cert),
+            "-keyout",
+            str(key),
+        ],
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+    provider = TestProvider()
+    server = make_server(
+        "127.0.0.1", 0, create_app(), ssl_context=(str(cert), str(key)), threaded=True
+    )
+    url = f"https://127.0.0.1:{server.server_port}"
+    settings = identity.Settings(url, 1001)
+    provider.callback = settings.callback
+    mock = Flask("identity_fixture")
+    mock.add_url_rule("/authorize", view_func=provider.authorize)
+    github = make_server(
+        "127.0.0.1", 0, mock, ssl_context=(str(cert), str(key)), threaded=True
+    )
+    Thread(target=github.serve_forever, daemon=True).start()
+    server.app = create_app(auth_settings=settings, provider=provider)
+    vault = server.app.extensions["accounts"]
+    vault.register(
+        {"owner": {"id": 1001}, "client_id": "test-client", "client_secret": "fixture-only"}
+    )
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with (
+            patch.object(
+                login, "AUTHORIZE_URL", f"https://localhost:{github.server_port}/authorize"
+            ),
+            sync_playwright() as p,
+        ):
+
+            def page(profile):
+                ctx = p.chromium.launch_persistent_context(
+                    root / profile, headless=True, ignore_https_errors=True
+                )
+                ctx.set_default_timeout(8000)
+                return ctx, ctx.pages[0]
+
+            first, tab = page("profile1")
+            tab.goto(url)
+            expect(tab.locator("h1")).to_have_text("登录阅读站")
+            tab.locator("a.primary").click()
+            expect(tab.locator(".profile")).to_contain_text("reader-test")
+            tab.goto(url + "/#library?topic=serving")
+            tab.locator(".pick h3 button").first.click()
+            tab.locator("#note").fill("阅读进度跨设备验证")
+            tab.locator("#notes button").click()
+            expect(tab.locator("#note-status")).to_have_text("已保存至本机")
+            tab.locator("#drawer [data-state=archived]").click()
+            expect(tab.locator("#drawer [data-state=archived]")).to_have_text("取消归档")
+            first.close()
+            # Recreate the Flask app and launch the same browser profile from disk.
+            server.app = create_app(auth_settings=settings, provider=provider)
+            first, tab = page("profile1")
+            tab.goto(url)
+            expect(tab.locator(".profile")).to_contain_text("reader-test")
+            assert provider.requests == 1
+            second, other = page("profile2")
+            other.goto(url)
+            expect(other.locator("h1")).to_have_text("登录阅读站")
+            other.locator("a.primary").click()
+            expect(other.locator(".profile")).to_contain_text("reader-test")
+            other.goto(url + "/#saved?shelf=archive")
+            expect(other.locator(".my-excerpt")).to_have_text("阅读进度跨设备验证")
+            assert provider.requests == 2
+            tab.locator(".profile").click()
+            expect(tab.locator(".device")).to_have_count(2)
+            tab.once("dialog", lambda dialog: dialog.accept())
+            tab.locator("[data-revoke=others]").click()
+            expect(tab.locator(".device")).to_have_count(1)
+            other.reload()
+            expect(other.locator("h1")).to_have_text("登录阅读站")
+            tab.reload()
+            expect(tab.locator(".profile")).to_contain_text("reader-test")
+            first.close()
+            second.close()
+    finally:
+        github.shutdown()
+        github.server_close()
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
+    with tempfile.TemporaryDirectory() as d, patch.object(db, "DATA", Path(d) / "data"):
+        db.init(include_guides=True)
+        start(Path(d))
+    print("Persistent browser login, shared library and per-device revocation passed")
