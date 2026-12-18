@@ -58,6 +58,10 @@
     sessionStorage.removeItem(key);
     if (!location.hash && Date.now() - Number(saved) < 600000 && /^#[a-z]+(?:\?|$)/.test(hash))
       history.replaceState(null, '', hash);
+  }
+  // The registration form has its own one-time state. Never reload that flow.
+  const signin = location.pathname === '/auth/login';
+  if (signin || location.pathname === '/' || location.pathname === '/zh') {
     // A broken module dependency can prevent the main script from running at all.
     let interrupted = false;
     window.addEventListener(
@@ -67,19 +71,19 @@
         interrupted = true;
         setTimeout(() => {
           const status = document.querySelector('#content .loading span');
-          if (!status) return;
+          if (!status && !signin) return;
           const now = Date.now(),
-            key = 'infra-boot-retry';
+            key = signin ? 'infra-login-retry' : 'infra-boot-retry';
           const retry = () => {
             if (now - Number(sessionStorage.getItem(key)) > 30000) {
-              status.textContent = '连接中断，正在重试…';
+              if (status) status.textContent = '连接中断，正在重试…';
               sessionStorage.setItem(key, String(Date.now()));
               location.reload();
-            } else status.textContent = '部分页面文件加载失败。请检查网络后重试。';
+            } else if (status) status.textContent = '部分页面文件加载失败。请检查网络后重试。';
           };
           if (navigator.onLine) retry();
           else {
-            status.textContent = '网络已中断，恢复后会重试。';
+            if (status) status.textContent = '网络已中断，恢复后会重试。';
             window.addEventListener('online', retry, { once: true });
           }
         }, 350);

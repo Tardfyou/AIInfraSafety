@@ -109,8 +109,12 @@ def start(root):
             return ctx, ctx.pages[0]
 
         first, tab = page("profile1")
+        tab.route("**/assets/login.js", lambda route: route.abort("connectionreset"), times=1)
         tab.goto(url)
         expect(tab.locator("h1")).to_have_text("登录阅读站")
+        tab.locator("[data-illustration=agent]").click()
+        expect(tab.locator(".specimen canvas")).to_have_attribute("data-model", "agent")
+        assert provider.requests == 0
         tab.locator("a.primary").click()
         expect(tab.locator(".profile")).to_contain_text("reader-test")
         for width, height in [(981, 630), (1440, 960), (1366, 768), (1280, 720)]:

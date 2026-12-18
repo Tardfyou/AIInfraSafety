@@ -14,7 +14,7 @@ TRACKS = {"agent": "Agent 安全", "infra": "AI Infra 安全"}
 KINDS = {"news": "动态", "paper": "论文", "advisory": "公告"}
 CREDIT = "AI Safety HOT（https://aisafetyhot.com）"
 LICENSE = "https://creativecommons.org/licenses/by-nc/4.0/"
-VERSION = "1.6.1"
+VERSION = "1.6.2"
 
 
 def localday(ts=None):

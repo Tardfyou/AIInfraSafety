@@ -8,6 +8,8 @@ const canvas = $('.specimen canvas');
 const motion = $('.auth-motion');
 const theme = $('.auth-theme');
 const art = $('.auth-art');
+sessionStorage.removeItem('infra-login-retry');
+const graphics = !!canvas.getContext('2d');
 function update() {
   const dark = document.documentElement.dataset.theme === 'dark';
   theme.innerHTML = icon(dark ? 'sun' : 'moon', 19);
@@ -16,7 +18,7 @@ function update() {
   motion.innerHTML = icon(reduced() ? 'play' : 'pause', 16);
   motion.title = reduced() ? '开启动效' : '暂停动效';
   motion.setAttribute('aria-label', motion.title);
-  motion.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  motion.hidden = !graphics || matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 theme.onclick = () => {
   window.setAppearance(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -28,9 +30,11 @@ motion.onclick = () => {
 };
 update();
 window.addEventListener('reader-motion', update);
-if (canvas.getContext('2d')) {
+if (graphics) {
   instrument(canvas);
   art.classList.add('rendered');
+  $('.art-choices').hidden = false;
+  $('#art-hint').textContent = '模型训练、推理服务与供应链';
   const choices = document.querySelectorAll('[data-illustration]');
   for (const option of choices) {
     option.onclick = () => {
