@@ -3,6 +3,9 @@ import * as library from './reading.js';
 import { icon } from './icons.js';
 import { orbit } from './orbit.js';
 import { river, paperTrend } from './charts.js';
+import * as W from './workviews.js';
+import { workspace } from './workspace.js';
+import { setupSearch } from './search.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -51,9 +54,35 @@ const hashParams = new Set([
   'venue',
   'core',
   'active',
+  'label',
+  'finished',
+  'follow',
+  'offset',
+  'new',
+  'mode',
 ]);
 let checkpoint = Number(localStorage.getItem('infra-checkpoint')) || 0;
 const loadOverview = () => request('/api/overview?since=' + checkpoint);
+const state = () => ({ active, params, view, overview, book });
+const work = workspace({
+  state,
+  request,
+  toast,
+  close,
+  copy,
+  markChanged: () => {
+    nextReload = true;
+  },
+  refresh: updateOverview,
+  edit: editItem,
+  persist: persistNote,
+  fail: failed,
+  reload: () => displayPage({ reset: false, keepLimit: true }),
+  open(html) {
+    focusTarget = document.activeElement;
+    openModal(html);
+  },
+});
 
 async function request(path, method = 'GET', data) {
   const opts = { method, cache: 'no-store' };
@@ -63,10 +92,15 @@ async function request(path, method = 'GET', data) {
   }
   const res = await fetch(path, opts);
   if (res.status === 401) {
-    location.replace('/auth/login');
+    location.replace('/auth/login' + location.hash);
     throw new Error('请使用 GitHub 登录');
   }
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || '读取失败，请稍后重试');
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const error = new Error(body.error || '读取失败，请稍后重试');
+    error.code = body.code;
+    throw error;
+  }
   return res.json();
 }
 function toast(text, undo = '') {
@@ -84,11 +118,15 @@ function toast(text, undo = '') {
   );
 }
 function failed(error) {
-  console.error(error);
+  if (error.code !== 'note_conflict' && error.code !== 'card_conflict') console.error(error);
   toast(error.message || '连接失败，请检查本地服务');
 }
 function locationState() {
-  const [name = '', query = ''] = location.hash.slice(1).split('?');
+  const [name = '', query = ''] = (
+    location.hash.slice(1) ||
+    localStorage.getItem('infra-landing') ||
+    'home'
+  ).split('?');
   const v = Object.hasOwn(R.views, name) ? name : 'home';
   const args = Object.fromEntries(
     [...new URLSearchParams(query)].filter(([k, v]) => hashParams.has(k) && v.length && v.length <= 160),
@@ -102,9 +140,25 @@ function locationState() {
   if (args.days && !/^\d{1,3}$/.test(args.days)) delete args.days;
   if (args.topic && !/^[a-z0-9-]{1,42}$/.test(args.topic)) delete args.topic;
   if (args.folder && !/^[a-f0-9]{20}$/.test(args.folder)) delete args.folder;
+  if (args.follow && !/^[a-f0-9]{20}$/.test(args.follow)) delete args.follow;
+  if (args.offset && !/^\d{1,7}$/.test(args.offset)) delete args.offset;
+  if (args.finished && !/^\d{4}-\d{2}-\d{2}$/.test(args.finished)) delete args.finished;
+  if (args.mode && !['all', 'paused', 'due'].includes(args.mode)) delete args.mode;
   if (
     args.shelf &&
-    !['recent', 'saved', 'queued', 'reading', 'done', 'archive', 'notes', 'unread'].includes(args.shelf)
+    ![
+      'recent',
+      'saved',
+      'queued',
+      'reading',
+      'done',
+      'archive',
+      'notes',
+      'unread',
+      'pinned',
+      'imported',
+      'finished',
+    ].includes(args.shelf)
   )
     delete args.shelf;
   return { v, args, id, key: link(v, args) };
@@ -114,19 +168,26 @@ function query() {
   if (view === 'home' && !filter.kind && !filter.sort) filter.sort = 'mixed';
   if (R.fixedKinds[view]) filter.kind = R.fixedKinds[view];
   if (view === 'saved') {
-    if (!filter.folder && !filter.shelf) filter.shelf = 'saved';
+    if (!filter.folder && !filter.shelf && !filter.label) filter.shelf = 'saved';
     filter.sort =
       filter.sort ||
       (filter.folder || filter.shelf === 'saved'
         ? 'saved'
-        : filter.shelf === 'archive'
-          ? 'archived'
-          : 'changed');
+        : filter.shelf === 'queued'
+          ? 'queue'
+          : filter.shelf === 'recent'
+            ? 'opened'
+            : filter.shelf === 'done'
+              ? 'finished'
+              : filter.shelf === 'archive'
+                ? 'archived'
+                : 'changed');
   } else if (view === 'library') {
     filter.catalog = 'curated';
     if (filter.topic) filter.sort = 'path';
   } else if (view === 'papers') {
     filter.active = '1';
+    filter.catalog = 'live';
   } else if (view === 'hidden') {
     filter.hidden = '1';
     filter.sort = 'hidden';
@@ -156,6 +217,7 @@ function drawNav() {
       ? `<div class="arrival">${icon('inbox', 17)}<a href="${h(link('feed', { since: checkpoint, sort: 'seen' }))}">上次访问后新收录 ${num(arrivals)} 条 ${icon('next', 14)}</a>${R.button('x', '关闭提示', 'data-do="ack"')}</div>`
       : '';
   syncIndicator();
+  work.paint();
 }
 function syncIndicator() {
   if (!status || !$('#updated')) return;
@@ -172,6 +234,7 @@ function syncIndicator() {
 }
 async function apiList(offset = 0) {
   const q = new URLSearchParams({ ...query(), limit: '20', offset: String(offset) });
+  if (view === 'following') return request('/api/following?' + q);
   return request((view === 'hot' ? '/api/hot?' : '/api/items?') + q);
 }
 function libraryBody(result, append = false) {
@@ -182,7 +245,9 @@ function libraryBody(result, append = false) {
     .map((row, i) =>
       view === 'library'
         ? library.pick(row, !!params.topic)
-        : R.itemRow(row, { view, rank: view === 'hot' ? i + 1 : 0, hidden: view === 'hidden' }),
+        : view === 'following'
+          ? W.watched(row, work.watches())
+          : R.itemRow(row, { view, rank: view === 'hot' ? i + 1 : 0, hidden: view === 'hidden' }),
     )
     .join('');
   const container = $('#list');
@@ -190,7 +255,13 @@ function libraryBody(result, append = false) {
   container.insertAdjacentHTML('beforeend', html);
   $('#hits').textContent = `${num(received)} / ${num(total)} 条`;
   if (!total) {
-    if (view === 'saved' && Object.keys(params).length)
+    if (view === 'following')
+      container.innerHTML = R.empty(
+        params.new ? '暂时没有新收录' : '暂无匹配的内容',
+        '尝试修改关注条件，或稍后查看更新。',
+        false,
+      );
+    else if (view === 'saved' && Object.keys(params).length)
       container.innerHTML = R.empty('这里还没有记录', '调整筛选条件，或在详情中整理资料。', false);
     else if (view === 'saved' && !Object.keys(params).length)
       container.innerHTML = R.empty('还没有收藏', '点击条目旁的书签，即可在这里继续阅读。');
@@ -217,7 +288,9 @@ function mountList(result) {
     const g = book.paths.find((t) => t.slug === params.topic);
     $('#content').innerHTML =
       library.tabs(view) +
-      (g ? library.guideTop(g, params) : library.finder(params, result)) +
+      (g
+        ? library.guideTop(g, params, W.followButton({ topic: g.slug }, overview.workspace.follows))
+        : library.finder(params, result, book.venues)) +
       '<div id="list" class="pick-list"></div>' +
       library.pager +
       (g ? library.recent(g) + library.adjacent(g, book.paths) : '');
@@ -225,7 +298,8 @@ function mountList(result) {
     return;
   }
   if (view === 'saved') {
-    $('#content').innerHTML = library.tabs(view) + library.shelfPanel(params, book.shelf, result);
+    $('#content').innerHTML =
+      W.tabs(view, overview.workspace) + library.tabs(view) + library.shelfPanel(params, book.shelf, result);
     libraryBody(result);
     return;
   }
@@ -239,7 +313,7 @@ function mountList(result) {
   const timeline = !['hot', 'saved', 'hidden'].includes(view);
   $('#content').innerHTML =
     `${highlights}<div class="${hasSidebar ? 'feed-frame' : 'full-frame'}"><section class="panel feed-panel">
-    ${R.filters(view, params, overview, openFilter)}<div id="list" class="${timeline ? 'timeline' : ''}"></div>
+    ${R.filters(view, params, overview, openFilter)}${['feed', 'news', 'papers', 'advisories'].includes(view) && (params.q || params.tag || params.source || params.track) ? W.followSearch(query(), overview.workspace) : ''}<div id="list" class="${timeline ? 'timeline' : ''}"></div>
     <div class="paging"><span id="hits"></span><div id="pager"></div></div>
     </section>${hasSidebar ? R.week(overview, view) : ''}</div>`;
   libraryBody(result);
@@ -250,15 +324,27 @@ async function displayPage({ reset = true, keepLimit = false } = {}) {
   const seq = ++rendering;
   const page = atDirectory()
     ? null
-    : view === 'daily'
-      ? request('/api/daily?' + new URLSearchParams(params))
-      : ['sources', 'about'].includes(view)
-        ? request('/api/status?full=1')
-        : keepLimit && received > 20 && view !== 'hot'
-          ? request(
-              '/api/items?' + new URLSearchParams({ ...query(), limit: String(Math.min(received, 80)) }),
-            )
-          : apiList();
+    : W.pages.includes(view)
+      ? request(
+          '/api/' +
+            W.endpoints[view] +
+            '?' +
+            new URLSearchParams({
+              ...params,
+              ...(view === 'following'
+                ? { limit: String(keepLimit ? Math.min(80, Math.max(20, received)) : 20) }
+                : {}),
+            }),
+        )
+      : view === 'daily'
+        ? request('/api/daily?' + new URLSearchParams(params))
+        : ['sources', 'about'].includes(view)
+          ? request('/api/status?full=1')
+          : keepLimit && received > 20 && view !== 'hot'
+            ? request(
+                '/api/items?' + new URLSearchParams({ ...query(), limit: String(Math.min(received, 80)) }),
+              )
+            : apiList();
   const response = await Promise.all([
     loadOverview(),
     request('/api/status'),
@@ -279,7 +365,10 @@ async function displayPage({ reset = true, keepLimit = false } = {}) {
   drawNav();
   document.title = R.views[view][1] + ' · AIInfraSafety';
   if (document.activeElement !== $('#query')) $('#query').value = params.q || '';
-  if (view === 'daily') {
+  if (W.pages.includes(view)) {
+    work.mount(result);
+    if (view === 'following' && result.follows.length) libraryBody(result);
+  } else if (view === 'daily') {
     result.items.forEach((r) => allRows.set(r.id, r));
     $('#content').innerHTML = R.report(result, params);
   } else if (view === 'about') {
@@ -287,6 +376,7 @@ async function displayPage({ reset = true, keepLimit = false } = {}) {
   } else if (view === 'sources') {
     $('#content').innerHTML = R.sources(result);
   } else mountList(result);
+  work.paint();
   if (reset) window.scrollTo({ top: 0, behavior: 'instant' });
   lastTranslation = status.translation.count;
   nextReload = false;
@@ -338,6 +428,7 @@ async function editItem(id, payload) {
   updateRow(item);
   if (
     'hidden' in payload ||
+    W.pages.includes(view) ||
     view === 'saved' ||
     view === 'library' ||
     params.unread ||
@@ -360,22 +451,33 @@ function persistNote(msg = false) {
   form.dataset.dirty = '0';
   const el = $('#note-status');
   el.textContent = '正在保存…';
+  if (form.dataset.conflict) {
+    form.dataset.dirty = '1';
+    el.textContent = '保存暂停 · 请先处理版本冲突';
+    $('#note-conflict').scrollIntoView({ block: 'center' });
+    return Promise.reject(Object.assign(new Error('请先处理笔记冲突'), { code: 'note_conflict' }));
+  }
   const payload = note ? { note, saved: true } : { note };
   saving = saving
-    .catch(() => {})
-    .then(() => editItem(id, payload))
-    .then(() => {
-      el.textContent = '已保存至本机';
+    .catch((err) => {
+      if (err.code === 'note_conflict' && form.dataset.conflict) throw err;
+    })
+    .then(() => editItem(id, { ...payload, revision: Number(form.dataset.revision) }))
+    .then((row) => {
+      form.dataset.revision = String(row.revision);
+      if (form.dataset.dirty !== '1') el.textContent = '已保存至本机';
       if (msg) toast('笔记已保存');
     })
-    .catch((err) => {
+    .catch(async (err) => {
       form.dataset.dirty = '1';
       el.textContent = '保存失败，请重试';
+      if (err.code === 'note_conflict') work.announceConflict(await request('/api/items/' + id));
       throw err;
     });
   return saving;
 }
 function openModal(html) {
+  dialog.classList.remove('focus-reading');
   if (dialog.contains($('#toast'))) document.body.append($('#toast'));
   dialog.innerHTML = html;
   if (!dialog.open) dialog.showModal();
@@ -385,30 +487,43 @@ function openModal(html) {
 async function showItem(id) {
   const seq = ++itemSeq;
   if (active?.id) await persistNote();
+  if (work.unsavedCard() && !confirm('放弃还没有保存的复习卡？')) {
+    if (active) history.replaceState(null, '', link(view, { ...params, item: active.id }));
+    return;
+  }
   if (!dialog.open) focusTarget = document.activeElement;
   const [row, libraryState] = await Promise.all([request('/api/items/' + id), request('/api/shelf')]);
   if (seq !== itemSeq) return;
   active = row;
   book.shelf = libraryState;
-  openModal(R.detail(row, library.folderSelect(row, book.shelf.folders) + library.pathDetail(row)));
+  openModal(
+    R.detail(
+      row,
+      W.detailTools(row, book.shelf.labels) +
+        library.folderSelect(row, book.shelf.folders) +
+        library.pathDetail(row),
+    ),
+  );
+  work.afterDetail(row);
   await editItem(id, row.kind === 'paper' || row.read_at ? { opened: true } : { opened: true, read: true });
 }
 async function dismiss() {
   ++itemSeq;
   if (!dialog.open) return;
   await persistNote();
+  if (work.unsavedCard() && !confirm('放弃还没有保存的复习卡？')) throw new Error('已保留当前卡片，请先保存');
   if (dialog.contains($('#toast'))) document.body.append($('#toast'));
   active = null;
   dialog.close();
+  dialog.replaceChildren();
   document.body.classList.remove('has-dialog');
   if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true });
   focusTarget = null;
 }
 async function close() {
-  if (active) {
-    history.replaceState(null, '', link(view, params));
-  }
+  const wasActive = !!active;
   await dismiss();
+  if (wasActive) history.replaceState(null, '', link(view, params));
   if (nextReload) await displayPage({ reset: false, keepLimit: true });
 }
 function menu(open) {
@@ -428,6 +543,10 @@ async function route() {
     params.topic !== args.topic ||
     params.catalog !== args.catalog ||
     params.track !== args.track ||
+    params.label !== args.label ||
+    params.mode !== args.mode ||
+    params.follow !== args.follow ||
+    params.offset !== args.offset ||
     params.folder !== args.folder ||
     params.shelf !== args.shelf;
   if (view !== v) openFilter = false;
@@ -439,10 +558,10 @@ async function route() {
   }
   if (id && locationState().id === id) await showItem(id);
 }
-async function copy(text) {
+async function copy(text, success = '链接已复制') {
   try {
     await navigator.clipboard.writeText(text);
-    toast('链接已复制');
+    toast(success);
   } catch {
     const input = document.createElement('textarea');
     (dialog.open ? dialog : document.body).append(input);
@@ -450,7 +569,7 @@ async function copy(text) {
     input.select();
     const ok = document.execCommand('copy');
     input.remove();
-    toast(ok ? '链接已复制' : '请选中链接手动复制');
+    toast(ok ? success : '请选中内容手动复制');
   }
 }
 function applyTheme(pref) {
@@ -464,15 +583,20 @@ async function checkStatus(force = false) {
       const prev = status;
       status = await request('/api/status');
       syncIndicator();
+      const dueAt = overview?.workspace?.next;
       const changed =
         prev &&
-        (status.day !== prev.day ||
+        ((dueAt && Date.now() >= dueAt * 1000) ||
+          status.day !== prev.day ||
           status.last_run.id !== prev.last_run.id ||
           (prev.running && !status.running));
       const translated = status.translation.count !== lastTranslation;
       if (
         !dialog.open &&
-        document.activeElement !== $('#query') &&
+        !document.activeElement?.matches('input,textarea,select') &&
+        !$('#list.select-mode') &&
+        !$('#review-one .answer-face:not([hidden])') &&
+        !$('#path-filter')?.value &&
         !loadingMore &&
         !openFilter &&
         (changed || (translated && scrollY < 500) || nextReload)
@@ -500,6 +624,11 @@ async function click(e) {
     return;
   }
   const d = el.dataset;
+  if (work.takes(el)) {
+    e.preventDefault();
+    if (el.closest('#nav')) menu(false);
+    return work.click(el);
+  }
   if (d.section) {
     document.getElementById(d.section)?.scrollIntoView({ block: 'start' });
     return;
@@ -629,7 +758,12 @@ async function click(e) {
       }
       const [action, folder] = $('#bulk-action').value.split(':');
       if (action === 'archived' && !confirm(`把选中的 ${ids.length} 条标为已读并归档？`)) break;
-      await request('/api/bulk', 'POST', { ids, action, folder });
+      const label = $('#bulk-label').value.trim();
+      if (action === 'label' && !label) {
+        toast('请先输入标签');
+        break;
+      }
+      await request('/api/bulk', 'POST', { ids, action, folder, label });
       await displayPage({ reset: false, keepLimit: true });
       toast('已整理 ' + ids.length + ' 条资料');
       break;
@@ -765,6 +899,10 @@ async function saveFolder(form) {
 }
 document.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (e.target.matches(work.formSelector)) {
+    work.submit(e.target).catch(failed);
+    return;
+  }
   if (e.target.id === 'library-query') {
     const q = e.target.elements.q.value.trim();
     if (view === 'library')
@@ -785,6 +923,7 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'note') {
+    if ($('#notes').dataset.conflict) return;
     $('#note-status').textContent = '编辑中…';
     $('#notes').dataset.dirty = '1';
     clearTimeout(noteTimer);
@@ -802,7 +941,8 @@ document.addEventListener('change', (e) => {
     $('#choose-all').checked = n === $$('.batch-box').length;
     $('#choose-all').indeterminate = n > 0 && !$('#choose-all').checked;
   }
-  if (e.target.matches('select[name]')) setFilter(e.target.name, e.target.value);
+  if (e.target.matches('select[name]') && !e.target.closest('.work-form'))
+    setFilter(e.target.name, e.target.value);
 });
 document.addEventListener('keydown', (e) => {
   if (dialog.open || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -821,16 +961,27 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkStatus(true);
 });
 window.addEventListener('hashchange', () => route().catch(routeFailure));
+window.addEventListener('beforeunload', (e) => {
+  if (work.unsavedCard() || $('#notes')?.dataset.conflict || $('#notes')?.dataset.dirty === '1') {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
 window.addEventListener('pagehide', () => {
-  if ($('#notes')?.dataset.dirty === '1') {
+  if ($('#notes')?.dataset.dirty === '1' && !$('#notes').dataset.conflict) {
     const note = $('#note').value.trim();
     fetch('/api/items/' + $('#notes').dataset.id, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', 'X-Reader': 'local' },
-      body: JSON.stringify(note ? { note, saved: true } : { note }),
+      body: JSON.stringify({
+        note,
+        ...(note ? { saved: true } : {}),
+        revision: Number($('#notes').dataset.revision),
+      }),
       keepalive: true,
     }).catch(() => {});
   }
 });
+setupSearch({ state, request, fail: failed, open: openModal, save: () => persistNote(true) });
 await route().catch(routeFailure);
 timer = setTimeout(checkStatus, status?.running ? 2500 : 30000);

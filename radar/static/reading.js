@@ -1,5 +1,19 @@
 import { icon } from './icons.js';
-import { h, link, ext, dot, tracks, num, itemRow, select, title, drawerHeader, button } from './render.js';
+import {
+  h,
+  link,
+  ext,
+  dot,
+  tracks,
+  num,
+  select,
+  title,
+  alternate,
+  drawerHeader,
+  button,
+  compareButton,
+  personalTags,
+} from './render.js';
 
 const total = (rows, key) => rows.reduce((n, r) => n + (r[key] || 0), 0);
 const idx = (n) => String(n).padStart(2, '0');
@@ -12,6 +26,8 @@ const slots = {
   archive: '已归档',
   notes: '我的笔记',
   recent: '最近打开',
+  pinned: '已置顶',
+  imported: '个人导入',
 };
 export const href = (view, p) => h(link(view, p));
 const queryString = (p) => h(new URLSearchParams(Object.entries(p).filter(([, v]) => v)).toString());
@@ -75,13 +91,17 @@ export function overview(book, p) {
         <div class="progress-card"><small>${tracks[track]} · 阅读进度</small><b>${seen} <em>/ ${readings}</em></b><progress value="${seen}" max="${readings}" aria-label="方向阅读进度"></progress></div>
       </section>
       <div class="path-toc">${groups.map((group, i) => `<button data-section="study-${i}">${idx(i + 1)}　${h(group)}</button>`).join('')}<span class="push"></span><a href="#library?catalog=curated&amp;track=${track}">按论文浏览 ${icon('next', 15)}</a></div>
+      <div class="directory-tools"><label>${icon('search', 15)}<input id="path-filter" type="search" placeholder="快速定位路线、方法或代表作" aria-label="快速定位路线" autocomplete="off"></label><span id="path-matches">${paths.length} 条路线</span>
+        <button class="link-btn" data-work="import">${icon('import', 15)}导入文献</button></div>
       ${groups
         .map(
           (group, i) =>
             `<section class="path-group" id="study-${i}"><h2><b>${idx(i + 1)}</b>${h(group)}</h2><div class="path-grid">${paths
               .filter((a) => a.cluster === group)
               .map(
-                (a) => `<a class="path-card panel ${track}" href="#library?topic=${a.slug}">
+                (
+                  a,
+                ) => `<a class="path-card panel ${track}" data-path="${a.slug}" href="#library?topic=${a.slug}">
         <div class="study-kicker">${a.first_year}–${a.last_year} <i></i> ${a.n} 篇 ${icon('external', 17)}</div>
         <h3>${h(a.title)}</h3><p>${h(a.question)}</p>
         <div class="anchors">${glyph(paths.indexOf(a))}<span>${a.anchors.map(h).join('　·　')}</span></div>
@@ -95,9 +115,9 @@ export function overview(book, p) {
     }`;
 }
 
-export function guideTop(g, p) {
+export function guideTop(g, p, follow = '') {
   const filter = { topic: g.slug, stage: p.stage || '', shelf: p.shelf || '', q: p.q || '' };
-  return `<div class="route-line"><a href="#library?track=${g.track}">${icon('left', 15)}${tracks[g.track]}</a> / ${h(g.cluster)}<span class="push"></span>${bib(filter, '本路线引用')}</div>
+  return `<div class="route-line"><a href="#library?track=${g.track}">${icon('left', 15)}${tracks[g.track]}</a> / ${h(g.cluster)}<span class="push"></span>${follow}${bib(filter, '本路线引用')}</div>
     <section class="panel path-intro ${g.track}">
       <div class="intro-head"><div><span class="study-kicker">${g.first_year}–${g.last_year}　/　${g.n} 篇精选</span>
       <h2>${h(g.title)}</h2></div>
@@ -120,7 +140,7 @@ export function adjacent(g, paths) {
   const options = (g.next_topics || []).map((s) => paths.find((t) => t.slug === s)).filter(Boolean);
   return `<section class="path-group"><h2>接下来读什么</h2><div class="adjacent">${options.map((t) => `<a class="panel path-card ${t.track}" href="#library?topic=${t.slug}"><div class="study-kicker">${dot(t.track)}${tracks[t.track]} / ${h(t.cluster)} ${icon('external', 16)}</div><h3>${h(t.title)}</h3><p>${h(t.question)}</p>${progress(t.done, t.n)}</a>`).join('')}</div></section>`;
 }
-export function finder(p, result) {
+export function finder(p, result, venues = []) {
   return `<div class="route-line"><a href="${href('library', { track: p.track })}">${icon('left', 15)}方向目录</a><span>${num(result.total)} 篇精选</span><span class="push"></span>
     ${result.total ? bib(p, '导出筛选结果') : ''}</div><div class="finder panel">${linkedSearch(p, '搜索全部精选')}
       ${select('track', '所有方向', Object.entries(tracks).slice(0, 2), p)}
@@ -136,16 +156,14 @@ export function finder(p, result) {
         [
           ['reviewed', '已核对出版信息'],
           ['arXiv', 'arXiv 题录'],
+          ...venues.map((v) => [v.venue, v.venue + ' · ' + v.n]),
         ],
         p,
       )}
       ${select(
         'sort',
-        '最近发表',
-        [
-          ['old', '从早到晚'],
-          ['path', '按阅读顺序'],
-        ],
+        p.q ? '按相关性' : '最近发表',
+        [...(p.q ? [['new', '最近发表']] : []), ['old', '从早到晚'], ['path', '按阅读顺序']],
         p,
       )}
       <a class="link-btn" href="#library?catalog=curated">重置</a>
@@ -168,13 +186,14 @@ export function pick(r, route = false) {
       <span class="push"></span><span class="paper-venue">${h(r.venue)} · ${r.year}</span>
       ${button('save', r.saved_at ? '取消收藏' : '收藏', `data-save="${r.id}" aria-pressed="${!!r.saved_at}"`, 'plain bookmark')}
     </div><h3><button data-open="${r.id}">${title(r)}</button></h3>
-    <p class="paper-original">${h(r.original || r.title)}</p>
+    <p class="paper-original">${alternate(r)}</p>
     <p class="paper-authors">${h(r.authors)}</p>
     <p class="reason">${h(r.guide)}</p>
     <p class="reader-question"><b>带着问题读</b>${h(r.question)}</p>
+    ${r.pinned_at || r.labels?.length ? `<div class="chip-row">${personalTags(r)}</div>` : ''}
     <div class="pick-tools">
       <button class="link-btn" data-read="${r.id}" data-value="${r.read_at ? '0' : '1'}" aria-pressed="${!!r.read_at}">${icon('check', 14)}${r.read_at ? '已读' : '标为已读'}</button>${actions(r)}
-      <span class="push"></span><button data-open="${r.id}" class="link-btn">${r.note ? '查看笔记' : '详情与笔记'}</button>
+      <span class="push"></span>${compareButton(r)}<button data-annotate="${r.id}" class="link-btn">${r.note ? '查看笔记' : '写笔记'}</button>
       ${ext(r.url, '原文', 'out')}</div>
     </article>`;
 }
@@ -207,9 +226,12 @@ export function folderForm(folder) {
 }
 export function shelfPanel(p, data, result) {
   const folder = data.folders.find((f) => f.id === p.folder);
-  const selected = folder ? null : p.shelf || 'saved';
-  const sectionName = folder?.name || slots[selected] || '全部收藏';
-  const pageFilter = folder ? { folder: folder.id } : { shelf: selected };
+  const selected = folder || p.label || p.finished ? null : p.shelf || 'saved';
+  const sectionName =
+    folder?.name ||
+    (p.label ? '标签 · ' + p.label : p.finished ? p.finished + ' 读完' : slots[selected]) ||
+    '全部收藏';
+  const pageFilter = folder ? { folder: folder.id } : selected ? { shelf: selected } : {};
   const menu = `<aside class="panel library-side"><h3>阅读状态</h3>
     ${Object.entries(slots)
       .map(
@@ -220,12 +242,15 @@ export function shelfPanel(p, data, result) {
     <h3>收藏夹 <button data-do="new-folder" title="新建收藏夹" aria-label="新建收藏夹">＋</button></h3>
     ${data.folders.map((f) => `<a href="#saved?folder=${f.id}" ${folder?.id === f.id ? 'aria-current="page"' : ''}>${icon('save', 14)}<span>${h(f.name)}</span><b>${f.n}</b></a>`).join('')}
     ${data.folders.length ? '' : '<button class="link-btn create-first" data-do="new-folder">＋ 新建第一个收藏夹</button>'}
+    ${data.labels.length ? `<h3>我的标签</h3>${data.labels.map((t) => `<a href="${href('saved', { label: t.name })}" ${p.label === t.name ? 'aria-current="page"' : ''}><span># ${h(t.name)}</span><b>${t.n}</b></a>`).join('')}` : ''}
+    <button class="link-btn create-first" data-work="import">${icon('import', 15)}导入文献</button>
     <a class="personal-export" href="/api/reading.json" download>${icon('download', 15)}导出个人数据</a>
   </aside>`;
   return `<div class="shelf-frame">${menu}<div class="shelf-main panel">
     <div class="shelf-heading"><h2>${h(sectionName)} <span>${result.total} 条</span></h2>
     ${folder ? '<button data-do="rename-folder" class="link-btn">改名</button><button data-do="delete-folder" class="link-btn">删除收藏夹</button>' : ''}
-    <span class="push"></span>${result.items.some((r) => r.topic) ? bib({ ...pageFilter, ...p }, '引用') : ''}
+    <span class="push"></span>${result.items.some((r) => r.kind === 'paper') ? bib({ ...pageFilter, ...p, scope: 'papers' }, '引用') : ''}
+    ${result.total ? `<a class="border-btn" href="/api/notebook.md?${queryString({ ...pageFilter, ...p })}" download>${icon('download', 14)}手记</a>` : ''}
     ${result.total ? '<button data-do="select" class="border-btn">批量整理</button>' : ''}</div>
     <div class="finder">${linkedSearch(p, '在当前书架中查找')}
     ${select(
@@ -238,14 +263,30 @@ export function shelfPanel(p, data, result) {
       ],
       p,
     )}
-    ${select('track', '所有方向', Object.entries(tracks).slice(0, 2), p)}</div>
+    ${select('track', '所有方向', Object.entries(tracks).slice(0, 2), p)}
+    ${select(
+      'sort',
+      '默认顺序',
+      [
+        ['new', '最新发表'],
+        ['old', '从早到晚'],
+        ['opened', '最近打开'],
+        ['changed', '最近编辑'],
+        ['finished', '最近读完'],
+      ],
+      p,
+    )}</div>
     <div class="bulk-tools" hidden><label><input type="checkbox" id="choose-all"> 全选已加载</label>
     <span id="selection-size">0 项</span>
     <select aria-label="整理方式" id="bulk-action">
        <option value="read">标为已读</option><option value="saved">加入收藏</option>
        <option value="queued">稍后读</option><option value="archived">读完并归档</option><option value="restore">取消归档</option>
        ${data.folders.map((f) => `<option value="folder:${f.id}">加入 · ${h(f.name)}</option>`).join('')}
+       ${folder ? `<option value="remove-folder:${folder.id}">移出当前收藏夹</option>` : ''}
+       <option value="label">添加标签</option><option value="pinned">置顶</option>
+       <option value="unread">标为未读</option><option value="unqueue">移出稍后读</option>
     </select>
+    <input type="text" id="bulk-label" aria-label="要添加的标签" maxlength="28" placeholder="输入标签" hidden>
     <button class="primary" data-do="apply-bulk">应用</button></div>
     <div id="list"></div>${pager}</div></div>`;
 }

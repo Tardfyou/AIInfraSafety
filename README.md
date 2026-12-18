@@ -14,6 +14,14 @@
 
 截图使用测试数据演示界面。[手机布局](docs/mobile.png) · [深色模式](docs/dark.png) · [日报版面](docs/daily.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
 
+## 个人研究台
+
+打开「研究台」即可接着上次的进度阅读，查看本周论文目标、阅读日历、新收录和待复习卡片。可以关注路线、作者、来源或组合关键词，跨路线并排比较 2–4 篇论文。从书架导入自己的 BibTeX / RIS 文献，按收藏夹与标签整理，导出 Markdown 手记、周报或引用。
+
+![研究台演示](docs/desk.png)
+
+[研究台使用指南与搜索示例](docs/workspace.md) · [论文对比](docs/comparison.png) · [复习卡](docs/review.png) · [手机研究台](docs/desk-mobile.png)
+
 ## 从哪篇开始读
 
 精选目录随代码发布，离线也能阅读中文导读。**28 条 AI Infra 路线共 224 篇，22 条 Agent 路线共 176 篇**。每条路线先给一个研究问题和方法演进，再按两篇入门、四篇核心方法、两篇进阶对照编排。每篇包含原始题录、方法、阅读理由和一个验证问题。近期相关论文由本机标题匹配，单独列出。
@@ -93,6 +101,7 @@ python3 -m venv .venv
 .venv/bin/python -m playwright install chromium
 .venv/bin/python -m tests.browser
 .venv/bin/python -m tests.browser_library
+.venv/bin/python -m tests.browser_study
 .venv/bin/python -m tests.browser_login
 ```
 

@@ -10,8 +10,10 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 
 from .config import DATA, SETTINGS, localday
+from .search import match
 
 SCHEMA = """
+BEGIN IMMEDIATE;
 CREATE TABLE IF NOT EXISTS items (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, original TEXT NOT NULL,
     summary TEXT NOT NULL, authors TEXT NOT NULL, url TEXT NOT NULL, credit TEXT NOT NULL,
@@ -80,26 +82,74 @@ CREATE TABLE IF NOT EXISTS picks (
     publication TEXT NOT NULL, citation TEXT NOT NULL, author_list TEXT NOT NULL,
     UNIQUE(topic,position)
 );
-CREATE VIEW IF NOT EXISTS personal AS
+CREATE TABLE IF NOT EXISTS annotations (
+    account TEXT NOT NULL, item_id TEXT NOT NULL, labels TEXT NOT NULL DEFAULT '[]',
+    pinned_at INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (account,item_id) REFERENCES reading(account,item_id) ON DELETE CASCADE,
+    PRIMARY KEY(account,item_id)
+);
+CREATE TABLE IF NOT EXISTS revisions (
+    account TEXT NOT NULL, item_id TEXT NOT NULL, revision INTEGER NOT NULL,
+    note TEXT NOT NULL, replaced INTEGER NOT NULL,
+    FOREIGN KEY (account,item_id) REFERENCES reading(account,item_id) ON DELETE CASCADE,
+    PRIMARY KEY(account,item_id,revision)
+);
+CREATE TABLE IF NOT EXISTS preferences (
+    account TEXT PRIMARY KEY, goal INTEGER NOT NULL DEFAULT 3
+);
+CREATE TABLE IF NOT EXISTS follows (
+    id TEXT PRIMARY KEY, account TEXT NOT NULL, filters TEXT NOT NULL,
+    label TEXT NOT NULL, created INTEGER NOT NULL, cutoff INTEGER NOT NULL,
+    UNIQUE (account,filters)
+);
+CREATE TABLE IF NOT EXISTS comparison (
+    account TEXT NOT NULL, item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    added INTEGER NOT NULL, PRIMARY KEY(account,item_id)
+);
+CREATE TABLE IF NOT EXISTS cards (
+    id TEXT PRIMARY KEY, account TEXT NOT NULL, item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    front TEXT NOT NULL, back TEXT NOT NULL, created INTEGER NOT NULL,
+    due INTEGER NOT NULL, days INTEGER NOT NULL DEFAULT 0, paused INTEGER NOT NULL DEFAULT 0,
+    version INTEGER NOT NULL DEFAULT 1, UNIQUE(account,id)
+);
+CREATE INDEX IF NOT EXISTS due_cards ON cards(account,paused,due);
+CREATE INDEX IF NOT EXISTS paper_cards ON cards(account,item_id);
+CREATE TABLE IF NOT EXISTS reviews (
+    account TEXT NOT NULL, card_id TEXT NOT NULL, moment INTEGER NOT NULL,
+    rating TEXT NOT NULL, prior_due INTEGER NOT NULL, prior_days INTEGER NOT NULL,
+    version INTEGER NOT NULL, PRIMARY KEY(account,card_id,version),
+    FOREIGN KEY (account,card_id) REFERENCES cards(account,id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS imported (
+    account TEXT NOT NULL, item_id TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+    canonical TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(account,canonical)
+);
+DROP VIEW IF EXISTS personal;
+CREATE VIEW personal AS
     SELECT i.id,i.title,i.original,i.summary,i.authors,i.url,i.credit,i.source,i.track,i.kind,
            i.published,i.precision,i.day,i.story,i.severity,i.priority,i.tags,i.quality,i.seen,i.updated,
            coalesce(r.saved_at,0) saved_at,coalesce(r.read_at,0) read_at,
            coalesce(r.hidden_at,0) hidden_at,coalesce(r.note,'') note,coalesce(r.opened_at,0) opened_at,
            coalesce(r.queued_at,0) queued_at,coalesce(r.archived_at,0) archived_at,
-           coalesce(r.changed_at,0) changed_at,
+           coalesce(r.changed_at,0) changed_at, coalesce(a.labels,'[]') labels,
+           coalesce(a.pinned_at,0) pinned_at, coalesce(a.revision,0) revision,
+           EXISTS(SELECT 1 FROM comparison WHERE item_id=i.id AND account=reader_id()) comparing,
            coalesce((SELECT json_group_array(folder) FROM membership WHERE account=reader_id()
                     AND item_id=i.id),'[]') AS folders,
            p.topic,p.stage,p.position,p.method,p.name,p.guide,p.question,p.venue,p.year,
            p.publication,g.title AS route_title,g.cluster
        FROM items i LEFT JOIN reading r ON r.item_id=i.id AND r.account=reader_id()
-       LEFT JOIN picks p ON p.item_id=i.id LEFT JOIN guides g ON g.slug=p.topic;
-PRAGMA user_version=2;
+       LEFT JOIN annotations a ON a.account=r.account AND a.item_id=r.item_id
+       LEFT JOIN picks p ON p.item_id=i.id LEFT JOIN guides g ON g.slug=p.topic
+       WHERE i.seen>=0 OR EXISTS(SELECT 1 FROM imported WHERE item_id=i.id AND account=reader_id());
+PRAGMA user_version=3;
 """
 
 
 def bind_reader(conn, account=None):
     name = str(account or os.environ.get("RADAR_GITHUB_OWNER_ID") or "local")
     conn.create_function("reader_id", 0, lambda: name, deterministic=True)
+    conn.create_function("reader_match", -1, match, deterministic=True)
     return name
 
 
@@ -120,10 +170,9 @@ def init(*, include_guides=False):
     DATA.mkdir(parents=True, exist_ok=True, mode=0o700)
     with session() as db:
         db.execute("PRAGMA journal_mode=WAL")
-        if db.execute("PRAGMA user_version").fetchone()[0] > 2:
+        if db.execute("PRAGMA user_version").fetchone()[0] > 3:
             raise RuntimeError("资料库版本较新，请更新程序。")
         db.executescript(SCHEMA)
-        db.execute("BEGIN IMMEDIATE")
         owner = bind_reader(db)
         if not get(db, "activity_migrated"):
             db.execute("""INSERT OR IGNORE INTO reading(account,item_id,read_at,saved_at,hidden_at,note)
@@ -134,7 +183,19 @@ def init(*, include_guides=False):
             put(db, "activity_migrated", "1")
         if owner != "local" and not get(db, "bound_account"):
             db.execute("PRAGMA defer_foreign_keys=ON")
-            for table in ("reading", "folders", "membership"):
+            for table in (
+                "reading",
+                "folders",
+                "membership",
+                "annotations",
+                "revisions",
+                "preferences",
+                "follows",
+                "comparison",
+                "cards",
+                "reviews",
+                "imported",
+            ):
                 db.execute(f"UPDATE {table} SET account=? WHERE account='local'", (owner,))
             put(db, "bound_account", owner)
         if not get(db, "canonical_publishers"):

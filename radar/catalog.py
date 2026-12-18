@@ -101,7 +101,9 @@ def install(conn):
                     ),
                 )
     conn.execute("""DELETE FROM items WHERE seen=0 AND id NOT IN (SELECT item_id FROM picks)
-               AND id NOT IN (SELECT item_id FROM reading)""")
+               AND id NOT IN (SELECT item_id FROM reading)
+               AND id NOT IN (SELECT item_id FROM cards)
+               AND id NOT IN (SELECT item_id FROM comparison)""")
     if any(t == slug or t not in edges for slug, targets in edges.items() for t in targets):
         raise ValueError("相邻路线不存在或指向了自身")
     db.put(conn, "reading_edges", json.dumps(edges))
@@ -118,12 +120,13 @@ def index(conn):
     edges = json.loads(db.get(conn, "reading_edges", "{}"))
     pills = {}
     for r in conn.execute(
-        "SELECT topic,id,name,position,read_at FROM personal WHERE topic IS NOT NULL AND hidden_at=0 ORDER BY position"
+        "SELECT topic,id,name,method,position,read_at FROM personal WHERE topic IS NOT NULL AND hidden_at=0 ORDER BY position"
     ):
         pills.setdefault(r["topic"], []).append(dict(r))
     for g in guides:
         choices = pills[g["slug"]]
         g["anchors"] = [x["name"] for x in choices[:3]]
+        g["keywords"] = [x["name"]+" "+x["method"] for x in choices]
         g["next_topics"] = edges.get(g["slug"], [])
         g["next"] = next((x for x in choices if not x["read_at"]), None)
     return guides

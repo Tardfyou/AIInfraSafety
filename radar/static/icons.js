@@ -1,5 +1,15 @@
 // Original 24 px line symbols. No webfont or third-party assets.
 const paths = {
+  desk: 'M3 4h18v14H3z M3 9h18 M10 9v9 M8 21h8',
+  bell: 'M18 10a6 6 0 1 0-12 0c0 6-2.5 6-2.5 7h17c0-1-2.5-1-2.5-7 M10 20a2.5 2.5 0 0 0 4 0 M12 2v2',
+  compare: 'M3 4h7v16H3z M14 4h7v16h-7z M5.5 8h2M5.5 12h2M16.5 8h2M16.5 12h2',
+  cards: 'M7 8h14v12H7z M4 16l-2-11 14-2 .5 2M11 12h6 M11 16h3',
+  plus: 'M12 5v14 M5 12h14',
+  pin: 'M9 3h6 M9 3v7l-4 5h14l-4-5V3 M12 15v6',
+  book: 'M12 6Q8 3 2.5 4.5V19Q8 17 12 20Q16 17 21.5 19V4.5Q16 3 12 6V20',
+  import: 'M4 16v4h16v-4 M12 15V3 M7 8l5-5 5 5',
+  up: 'M5 15l7-7 7 7',
+  keys: 'M2 5h20v14H2z M6 9h.2M10 9h.2M14 9h.2M18 9h.2 M6 12h.2M10 12h.2M14 12h.2M18 12h.2 M8 15h8',
   grid: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
   hot: 'M12 22a8 8 0 0 1-7-12c.5 2 1.7 3 3 3.5C7 7.5 13 7 11 2c5.5 2.5 8 7.3 9 11 1.1 5-2.9 9-8 9Z M10 21c-2-2 1-4 2-6 2 1.5 3 3.5 2 6',
   bolt: 'M14 2 4 14h7l-1 8 10-12h-7l1-8Z',

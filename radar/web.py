@@ -7,7 +7,20 @@ from urllib.parse import urlsplit
 
 from flask import Flask, Response, abort, g, jsonify, request
 
-from . import catalog, db, exports, library, login, shelf, subjects, translate
+from . import (
+    catalog,
+    db,
+    exports,
+    library,
+    login,
+    references,
+    review,
+    shelf,
+    study,
+    subjects,
+    translate,
+    workspace,
+)
 from .config import SOURCES, VERSION, localday
 from .sync import Sync
 
@@ -85,6 +98,7 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     sync = sync or Sync()
     translator = translator or translate.Translator()
     login.configure(app, auth_settings, provider)
+    app.register_blueprint(workspace.api)
 
     @app.before_request
     def local():
@@ -122,6 +136,16 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     def invalid_input(_):
         return jsonify(error="参数格式不正确"), 400
 
+    @app.errorhandler(shelf.NoteConflict)
+    def note_changed(_):
+        return jsonify(
+            error="另一台设备已更新笔记，请对照两个版本后再保存", code="note_conflict"
+        ), 409
+
+    @app.errorhandler(review.CardConflict)
+    def card_changed(_):
+        return jsonify(error="卡片已更新，请刷新复习列表", code="card_conflict"), 409
+
     @app.get("/")
     @app.get("/zh")
     def index():
@@ -152,7 +176,8 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     def overview():
         with db.session() as conn:
             return jsonify(
-                library.overview(conn, since=int(request.args.get("since", 0))),
+                **library.overview(conn, since=int(request.args.get("since", 0))),
+                workspace=study.badges(conn),
             )
 
     @app.get("/api/hot")
@@ -174,7 +199,13 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
             for guide in paths:
                 if guide["slug"] == requested:
                     guide["recent"] = subjects.recent(conn, requested, guide["track"])
-            return jsonify(paths=paths, shelf=shelf.info(conn))
+            venues = [
+                dict(row)
+                for row in conn.execute("""SELECT venue,count(*) n FROM personal
+                 WHERE hidden_at=0 AND topic IS NOT NULL AND venue!='arXiv'
+                 GROUP BY venue ORDER BY n DESC,venue""")
+            ]
+            return jsonify(paths=paths, shelf=shelf.info(conn), venues=venues)
 
     @app.get("/api/shelf")
     def bookshelf():
@@ -195,19 +226,9 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     @app.get("/api/citations.bib")
     def citations():
         with db.session() as conn:
-            sql, values = library.where({**request.args, "catalog": "curated"})
-            if key := request.args.get("id"):
-                sql += " AND i.id=?"
-                values.append(key)
-            rows = conn.execute(
-                f"""SELECT p.*,o.url FROM picks p JOIN items o ON o.id=p.item_id
-               WHERE p.item_id IN (SELECT i.id FROM {library.VIEW} WHERE {sql})
-               ORDER BY p.topic,p.position""",
-                values,
-            )
-            content = "\n".join(catalog.cite(row) for row in rows)
+            content = references.citations(conn, request.args)
             if not content:
-                return jsonify(error="没有匹配的精选文献"), 404
+                return jsonify(error="没有匹配的文献"), 404
             return Response(
                 content,
                 content_type="application/x-bibtex; charset=utf-8",
@@ -221,10 +242,16 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
                 library.export(r)
                 for r in conn.execute(f"""SELECT {library.FIELDS}
                 FROM {library.VIEW} WHERE i.id IN
-                 (SELECT item_id FROM reading WHERE account=reader_id()) ORDER BY changed_at DESC""")
+                 (SELECT item_id FROM reading WHERE account=reader_id()
+                  UNION SELECT item_id FROM cards WHERE account=reader_id()
+                  UNION SELECT item_id FROM comparison WHERE account=reader_id())
+                 ORDER BY changed_at DESC""")
             ]
             out = jsonify(
-                date=localday(), folders=shelf.info(conn)["folders"], records=records
+                date=localday(),
+                folders=shelf.info(conn)["folders"],
+                records=records,
+                **study.portable(conn),
             )
             out.headers["Content-Disposition"] = (
                 'attachment; filename="my-reading-library.json"'

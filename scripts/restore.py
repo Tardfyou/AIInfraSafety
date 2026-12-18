@@ -18,7 +18,7 @@ def verify(source):
         conn.execute("PRAGMA trusted_schema=OFF")
         if conn.execute("PRAGMA quick_check").fetchone()[0] != "ok":
             raise ValueError("备份损坏")
-        if conn.execute("PRAGMA user_version").fetchone()[0] not in (1, 2):
+        if conn.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3):
             raise ValueError("备份版本不兼容")
         conn.execute("SELECT title,seen,saved_at,read_at,note FROM items LIMIT 1").fetchone()
         if conn.execute("PRAGMA foreign_key_check").fetchone():

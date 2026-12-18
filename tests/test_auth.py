@@ -86,6 +86,13 @@ class LoginTests(unittest.TestCase):
             "/api/hot",
             "/api/overview",
             "/api/account/devices",
+            "/api/desk",
+            "/api/history/none",
+            "/api/review",
+            "/api/following",
+            "/api/comparison",
+            "/api/notebook.md",
+            "/api/reading.json",
         ]:
             self.assertEqual(self.get(route).status_code, 401)
         self.assertEqual(self.get("/feed.xml").location, "/auth/login")

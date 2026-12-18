@@ -116,11 +116,10 @@ def start(root):
             expect(tab.locator(".profile")).to_contain_text("reader-test")
             assert provider.requests == 1
             second, other = page("profile2")
-            other.goto(url)
+            other.goto(url + "/#saved?shelf=archive")
             expect(other.locator("h1")).to_have_text("登录阅读站")
             other.locator("a.primary").click()
             expect(other.locator(".profile")).to_contain_text("reader-test")
-            other.goto(url + "/#saved?shelf=archive")
             expect(other.locator(".my-excerpt")).to_have_text("阅读进度跨设备验证")
             assert provider.requests == 2
             tab.locator(".profile").click()

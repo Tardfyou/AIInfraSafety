@@ -8,7 +8,7 @@ import time
 from collections import Counter
 from datetime import date, timedelta
 
-from . import shelf
+from . import search, shelf
 from .config import KINDS, TRACKS, localday
 
 VIEW = """personal i LEFT JOIN translations t ON t.item_id=i.id AND t.source_title=i.title"""
@@ -27,6 +27,8 @@ SORTS = {
     "seen": "seen DESC,published DESC,priority DESC,id",
     "saved": "saved_at DESC,id",
     "hidden": "hidden_at DESC,id",
+    "finished": "read_at DESC,id",
+    "queue": "pinned_at DESC,queued_at,position,id",
 }
 
 
@@ -42,6 +44,7 @@ def export(row, private=True):
     r["tags"] = json.loads(r["tags"])
     if private:
         r["folders"] = json.loads(r.get("folders", "[]"))
+        r["labels"] = json.loads(r.get("labels", "[]"))
     if not private:
         for key in PRIVATE:
             r.pop(key, None)
@@ -50,13 +53,20 @@ def export(row, private=True):
 
 def where(args, private=True):
     filters = ["hidden_at>0" if private and args.get("hidden") == "1" else "hidden_at=0"]
+    if not private:
+        filters.append("i.seen>=0")
     values = []
     mode = args.get("catalog")
     if mode == "curated":
         filters.append("topic IS NOT NULL")
+    elif mode == "live":
+        filters.append("seen>0")
     elif mode != "all" and not (
         private
-        and any(args.get(x) for x in ("shelf", "folder", "saved", "hidden", "q", "topic"))
+        and any(
+            args.get(x)
+            for x in ("shelf", "folder", "saved", "hidden", "q", "topic", "label", "finished")
+        )
     ):
         filters.append("seen>0")
     if private:
@@ -71,6 +81,16 @@ def where(args, private=True):
             values.append(folder)
         if args.get("active") == "1":
             filters.append("archived_at=0")
+        if label := args.get("label"):
+            filters.append(
+                "EXISTS(SELECT 1 FROM json_each(i.labels) WHERE value=? COLLATE NOCASE)"
+            )
+            values.append(label)
+        if finished := args.get("finished"):
+            filters.append("read_at>0 AND date(read_at,'unixepoch','+8 hours')=?")
+            values.append(day(finished))
+        if args.get("compare") == "1":
+            filters.append("comparing=1")
     if topic := args.get("topic"):
         filters.append("topic=?")
         values.append(topic)
@@ -124,30 +144,8 @@ def where(args, private=True):
         if args.get("noted") == "1":
             filters.append("note<>''")
     if q := args.get("q", "").strip():
-        columns = [
-            "i.title",
-            "i.original",
-            "i.summary",
-            "i.authors",
-            "i.source",
-            "i.tags",
-            "i.name",
-            "i.method",
-            "i.guide",
-            "i.question",
-            "i.route_title",
-            "i.venue",
-            "i.cluster",
-            "i.year",
-            "i.url",
-            "t.zh_title",
-            "t.zh_summary",
-        ]
-        if private:
-            columns.append("i.note")
-        for word in q[:160].split()[:8]:
-            filters.append("(" + " OR ".join(f"instr(lower({c}),?)>0" for c in columns) + ")")
-            values.extend([word.lower()] * len(columns))
+        filters.append(search.expression(private) + ">0")
+        values.append(q[:160])
     return " AND ".join(filters), values
 
 
@@ -157,6 +155,15 @@ def listing(conn, args, private=True, cap=80):
     limit = max(1, min(cap, int(args.get("limit", "25"))))
     offset = min(10**8, max(0, int(args.get("offset", "0"))))
     count = conn.execute(f"SELECT count(*) FROM {VIEW} WHERE {sql}", params).fetchone()[0]
+    if private and args.get("q", "").strip() and args.get("sort", "relevance") == "relevance":
+        order = search.expression(private) + " DESC," + order
+        params.append(args["q"].strip()[:160])
+    elif (
+        private
+        and (args.get("folder") or args.get("shelf"))
+        and args.get("sort") in (None, "saved", "changed")
+    ):
+        order = "pinned_at DESC," + order
     rows = conn.execute(
         f"SELECT {FIELDS} FROM {VIEW} WHERE {sql} ORDER BY {order} LIMIT ? OFFSET ?",
         [*params, limit, offset],
@@ -169,6 +176,16 @@ def detail(conn, item_id):
     if not row:
         return None
     data = export(row)
+    data["history_size"] = conn.execute(
+        "SELECT count(*) FROM revisions WHERE account=reader_id() AND item_id=?", (item_id,)
+    ).fetchone()[0]
+    data["cards"] = [
+        dict(card)
+        for card in conn.execute(
+            "SELECT id,front,back,version,due,paused FROM cards WHERE account=reader_id() AND item_id=? ORDER BY created,id",
+            (item_id,),
+        )
+    ]
     if row["topic"]:
         data["path"] = [
             dict(r)

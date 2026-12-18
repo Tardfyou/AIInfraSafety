@@ -22,9 +22,16 @@ export const views = {
   hidden: ['hide', '已隐藏'],
   sources: ['data', '信源管理'],
   feed: ['inbox', '全部内容'],
+  desk: ['desk', '研究台'],
+  following: ['bell', '我的关注'],
+  review: ['cards', '复习卡'],
+  compare: ['compare', '论文对比'],
 };
 export const fixedKinds = { news: 'news', papers: 'paper', advisories: 'advisory' };
-export const title = (r) => h(r.zh_title || r.title);
+const sourceFirst = () => document.documentElement.dataset.language === 'source';
+export const title = (r) => h(sourceFirst() ? r.original || r.title : r.zh_title || r.title);
+export const alternate = (r) =>
+  h(sourceFirst() ? r.zh_title || (r.original ? r.title : '') : r.zh_title ? r.title : r.original);
 export const brief = (r) => h(r.zh_summary || r.summary);
 export const dayText = (d) => (d ? d.slice(5).replace('-', ' / ') : '—');
 export const today = () => new Date(Date.now() + 28800000).toISOString().slice(0, 10);
@@ -41,6 +48,7 @@ export function prettyDay(d) {
 }
 export function dateText(r, full = false) {
   if (r.precision === 'year') return r.day + ' 年';
+  if (r.precision === 'added') return r.day + ' 导入';
   const prefix = { announcement: '公告', digest: '收录', day: '发布', time: '发布' }[r.precision] || '收录';
   if (full) return r.day + (r.precision === 'time' ? ' ' + time(r.published).slice(-5) : '') + ' ' + prefix;
   if (r.precision === 'time' && r.day === today()) return '今天 ' + time(r.published);
@@ -71,11 +79,14 @@ export function empty(titleText, detail = '', reset = true) {
 export function navigation(view, params, o, status) {
   const c = o.counts;
   const navItem = (v, count) =>
-    `<a href="#${v}" ${view === v ? 'aria-current="page"' : ''}>${icon(views[v][0], 18)}<span>${views[v][1]}</span>${count !== undefined ? '<b>' + num(count) + '</b>' : ''}</a>`;
-  const nav = `<div class="navset"><p>主要内容</p>${['home', 'hot', 'news', 'library', 'papers', 'advisories', 'daily'].map((v) => navItem(v)).join('')}${navItem('saved', c.saved || undefined)}</div>
-    <div class="navset"><p>关注方向</p>${['agent', 'infra'].map((k) => `<a class="track-nav" href="#feed?track=${k}" ${view === 'feed' && params.track === k ? 'aria-current="page"' : ''}>${dot(k)}<span>${tracks[k]}</span><b>${num(c[k])}</b></a>`).join('')}</div>
+    `<a href="#${v}" ${view === v ? 'aria-current="page"' : ''}>${icon(views[v][0], 18)}<span>${v === 'about' ? '致谢' : views[v][1]}</span>${count !== undefined ? '<b>' + num(count) + '</b>' : ''}</a>`;
+  const w = o.workspace;
+  const nav = `<div class="navset"><p>探索</p>${['home', 'hot', 'news', 'library', 'papers', 'advisories', 'daily'].map((v) => navItem(v)).join('')}</div>
+    <div class="navset research"><p>我的研究</p>${navItem('desk')}${navItem('following', w.new || undefined)}${navItem('saved', c.saved || undefined)}
+      ${navItem('review', w.due || undefined)}${navItem('compare', w.compared.length || undefined)}</div>
     <div class="navset secondary">${navItem('sources', status.errors || undefined)}${navItem('hidden')}
-      <button data-do="rss">${icon('rss', 17)}RSS 订阅</button>${navItem('about')}</div>`;
+      <button data-do="rss">${icon('rss', 17)}RSS 订阅</button>${navItem('about')}
+      <button data-work="settings">${icon('filter', 17)}阅读偏好与快捷键</button></div>`;
   const scheme = localStorage.getItem('infra-theme') || 'system';
   const account = status.account
     ? `<button data-do="devices" class="profile"><b>${h(status.account.login[0])}</b><span>${h(status.account.login)}<small>站点所有者</small></span>${icon('right', 15)}</button>`
@@ -93,10 +104,10 @@ export function navigation(view, params, o, status) {
       .join('')}</div>`;
   const mobile = [
     ['home', '总览'],
-    ['news', '动态'],
+    ['desk', '研究台'],
     ['library', '论文'],
     ['advisories', '公告'],
-    ['daily', '日报'],
+    ['saved', '书架'],
   ]
     .map(
       ([key, label]) =>
@@ -122,9 +133,16 @@ export function heading(view, params, o) {
     sources: '本机采集记录 · 北京时间',
     feed: `已收录 <b>${num(c[params.track] || c.total)}</b> 条资料`,
     about: '独立维护的本机阅读站',
+    desk: prettyDay(o.day),
+    following: '跟进路线、关键词和作者的新动态',
+    review: '先回忆，再对照自己的答案',
+    compare: '并排查看方法、导读与笔记',
   };
   if (view === 'feed' && params.track) caption = tracks[params.track];
-  if (view === 'feed' && params.q) caption = '搜索结果';
+  if (view === 'feed' && params.q) {
+    caption = '搜索结果';
+    subtitles.feed = '全文检索 · 标题、方法、摘要与笔记';
+  }
   if (view === 'feed' && params.since) caption = '新收录';
   return `<div><h1>${caption}</h1><p>${subtitles[view]}</p></div>`;
 }
@@ -206,13 +224,13 @@ export function itemRow(r, { rank, hidden = false, compact = false, view = '' } 
   return `<article class="item ${r.read_at ? 'read' : ''} ${compact ? 'compact' : ''}" data-row="${r.id}">
     ${view === 'saved' ? `<input type="checkbox" aria-label="选择论文" class="batch-box" value="${r.id}">` : ''}
     ${rank ? `<b class="rank">${String(rank).padStart(2, '0')}</b>` : ''}
-    <div class="time-rail"><strong>${r.day === today() ? '今天' : r.day.slice(5).replace('-', ' / ')}</strong><span>${r.precision === 'time' ? time(r.published).slice(-5) : r.precision === 'announcement' ? '公告' : r.precision === 'digest' ? '收录' : '发布'}</span>${dot(r.track)}</div>
+    <div class="time-rail"><strong>${r.day === today() ? '今天' : r.precision === 'year' ? r.day : r.day.slice(5).replace('-', ' / ')}</strong><span>${r.precision === 'time' ? time(r.published).slice(-5) : r.precision === 'announcement' ? '公告' : r.precision === 'digest' ? '收录' : r.precision === 'added' ? '导入' : '发布'}</span>${dot(r.track)}</div>
     <div class="item-body">
       <div class="meta">${type}${label}<i></i><span class="origin">${secondary}</span><i></i><time title="${dateText(r, true)}">${dateText(r)}</time>${r.zh_title ? '<small class="mt">机译</small>' : ''}</div>
       <h3><button data-open="${r.id}">${title(r)}</button></h3>
       ${r.topic ? `<a class="route-badge" href="#library?topic=${r.topic}">精选 · ${h(r.route_title)} ↗</a>` : ''}
       ${view === 'saved' && r.note ? `<div class="my-excerpt">${h(r.note)}</div>` : ''}
-      ${view === 'papers' && (r.original || r.zh_title) ? '<p class="paper-original">' + h(r.zh_title ? r.title : r.original) + '</p>' : ''}
+      ${view === 'papers' && (r.original || r.zh_title) ? '<p class="paper-original">' + alternate(r) + '</p>' : ''}
       ${view === 'papers' && r.authors ? '<p class="paper-authors">' + h(r.authors) + '</p>' : ''}
       ${info ? `<p class="synopsis">${info}</p>` : ''}
       <div class="tail">${severity ? `<span class="severity ${r.severity}">评级 · ${severity}</span>` : ''}
@@ -221,10 +239,24 @@ export function itemRow(r, { rank, hidden = false, compact = false, view = '' } 
         .slice(0, 3)
         .map((t) => tagLink(t))
         .join('')}${r.note ? '<span class="has-note">' + icon('note', 14) + ' 笔记</span>' : ''}
-      <span class="push"></span>${ext(r.url, '原文', 'out')}</div>
+      ${personalTags(r)}
+      <span class="push"></span>${!hidden && r.kind === 'paper' ? compareButton(r) : ''}
+      ${view === 'saved' && r.note ? `<button class="link-btn" data-annotate="${r.id}">编辑</button>` : ''}${ext(r.url, '原文', 'out')}</div>
     </div>
     <div class="row-action">${hidden ? button('refresh', '恢复', `data-restore="${r.id}"`, 'soft-btn', '恢复') : save}</div>
     </article>`;
+}
+export function personalTags(r) {
+  return (
+    (r.pinned_at ? `<span class="personal-tag">${icon('pin', 13)}置顶</span>` : '') +
+    (r.labels || [])
+      .slice(0, 3)
+      .map((v) => `<a class="personal-tag" href="${h(link('saved', { label: v }))}">${h(v)}</a>`)
+      .join('')
+  );
+}
+export function compareButton(r) {
+  return `<button class="link-btn compare-button" aria-pressed="${!!r.comparing}" data-compare="${r.id}">${icon('compare', 15)}<span>${r.comparing ? '已选对比' : '对比'}</span></button>`;
 }
 export function week(o, view) {
   const pool = o.nodes.filter((r) => !fixedKinds[view] || fixedKinds[view] === r.kind);
@@ -326,7 +358,7 @@ export function filters(view, p, o, open) {
       !['hot', 'hidden'].includes(view)
         ? select(
             'sort',
-            view === 'saved' ? '最近收藏' : isHome ? '当日混排' : '最新发布',
+            view === 'saved' ? '最近收藏' : isHome ? '当日混排' : p.q ? '按相关性' : '最新发布',
             view === 'saved'
               ? [['new', '最新发布']]
               : isHome
@@ -334,7 +366,15 @@ export function filters(view, p, o, open) {
                     ['new', '最新发布'],
                     ['seen', '最近收录'],
                   ]
-                : [['seen', '最近收录']],
+                : [
+                    ['seen', '最近收录'],
+                    ...(p.q
+                      ? [
+                          ['new', '最新发布'],
+                          ['old', '从早到晚'],
+                        ]
+                      : []),
+                  ],
             p,
           )
         : ''
@@ -394,7 +434,7 @@ export function report(data, p) {
        <div class="masthead"><div><h2>安全日报</h2><small>AI INFRA SAFETY &nbsp; / &nbsp; DAILY</small></div><div class="dateline">${dd}</div></div>
        <div class="edition-index"><a href="#daily?day=${date}"><b>${data.items.length}</b> 条资料</a><span><b>${sources}</b> 个来源</span>
          <span class="push"></span>${sections.map(([k, label]) => `<button data-jump="${k}" class="${k}">${label} ${data.counts[k]} ${icon('down', 13)}</button>`).join('')}</div>
-       <div class="report-tags">${data.topics.map(([k, n]) => tagLink(k, { day: date })).join('')}</div>
+       <div class="report-tags">${data.topics.map(([k]) => tagLink(k, { day: date })).join('')}</div>
        ${
          data.items.length
            ? sections
@@ -467,7 +507,7 @@ export function drawerHeader(what, id = '') {
     ${button('x', '关闭', 'data-do="close"')}</div>`;
 }
 export function detail(r, readingTools = '') {
-  const original = r.zh_title ? r.title : r.original;
+  const original = alternate(r);
   const save = r.saved_at ? '已收藏' : '收藏';
   const isStory = (a) => a.story && a.story === r.story;
   const grouped = r.related.filter(isStory);
@@ -480,10 +520,10 @@ export function detail(r, readingTools = '') {
   <div class="drawer-body">
     <div class="meta"><span class="track ${r.track}">${dot(r.track)}${tracks[r.track]}</span><i></i>${dateText(r, true)}</div>
     <h2 id="drawer-title">${title(r)}</h2>
-    ${original ? `<p class="original" lang="en">${h(original)}</p>` : ''}
+    ${original ? `<p class="original">${original}</p>` : ''}
     <div class="byline">${h(r.source)}${r.authors ? ' · ' + h(r.authors) : ''}</div>
     <div class="tail">${r.tags.map((t) => tagLink(t)).join('')}</div>
-    ${brief(r) ? `<div class="abstract"><h3>${r.kind === 'advisory' ? '公告摘要' : r.zh_summary ? '本机导读' : r.kind === 'paper' ? '研究摘要' : '内容摘要'}</h3><p>${brief(r)}</p></div>` : ''}
+    ${brief(r) ? `<div class="abstract"><h3>${r.kind === 'advisory' ? '公告摘要' : r.zh_summary ? '本机导读' : r.topic ? '精选导读' : r.kind === 'paper' ? '研究摘要' : '内容摘要'}</h3><p>${brief(r)}</p></div>` : ''}
     ${r.zh_title ? `<p class="fine">标题${r.zh_summary ? '及导读' : ''}由本机模型翻译整理，关键结论请核对原文。</p>` : ''}
     ${r.zh_summary && r.summary ? `<details><summary>查看英文摘要</summary><p lang="en">${h(r.summary)}</p></details>` : ''}
     ${r.credit ? `<p class="credit">题录或摘要来自 ${ext(r.credit, 'AI Safety HOT')} · ${ext('https://creativecommons.org/licenses/by-nc/4.0/', 'CC BY-NC 4.0')}</p>` : ''}
@@ -493,11 +533,13 @@ export function detail(r, readingTools = '') {
       <button class="link-btn" ${r.hidden_at ? 'data-restore' : 'data-hide'}="${r.id}">${r.hidden_at ? '恢复' : '隐藏'}</button>
     </div>
     ${readingTools}
-    <form id="notes" data-id="${r.id}"><label for="note">我的笔记</label><textarea id="note" rows="3" maxlength="6000" placeholder="记下思考或后续要读的内容…">${h(r.note)}</textarea>
+    <form id="notes" data-id="${r.id}" data-revision="${r.revision}"><label for="note">我的笔记</label><textarea id="note" rows="5" maxlength="6000" placeholder="记下思考或后续要读的内容…">${h(r.note)}</textarea>
       <div><small id="note-status">保存在本机 · 记笔记时自动收藏</small><button type="submit" class="border-btn">保存笔记</button></div>
     </form>
+    <section id="note-history" hidden></section>
     ${relatedList('同一事件的其他报道', grouped)}${relatedList('相关内容', related)}
-    <p class="fine">${r.seen ? '本机首次收录于 ' + new Date((r.seen + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ') + '（北京时间）' : '本地精选题录 · 请以原论文为准'}</p>
+    <p class="fine">${r.seen < 0 ? '个人导入 · 仅本人可见' : r.seen ? '本机首次收录于 ' + new Date((r.seen + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ') + '（北京时间）' : '本地精选题录 · 请以原论文为准'}</p>
+    ${r.seen < 0 ? '<button class="link-btn danger" data-work="remove-import">删除这条个人文献</button>' : ''}
   </div>`;
 }
 export function subscriptions(p) {
