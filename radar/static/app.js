@@ -60,6 +60,9 @@ const hashParams = new Set([
   'offset',
   'new',
   'mode',
+  'plan',
+  'program',
+  'depth',
 ]);
 let checkpoint = Number(localStorage.getItem('infra-checkpoint')) || 0;
 const loadOverview = () => request('/api/overview?since=' + checkpoint);
@@ -90,7 +93,14 @@ async function request(path, method = 'GET', data) {
     opts.headers = { 'Content-Type': 'application/json', 'X-Reader': 'local' };
     opts.body = JSON.stringify(data);
   }
-  const res = await fetch(path, opts);
+  let res;
+  try {
+    res = await fetch(path, opts);
+  } catch (err) {
+    if (method !== 'GET' || !navigator.onLine) throw err;
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    res = await fetch(path, opts);
+  }
   if (res.status === 401) {
     location.replace('/auth/login' + location.hash);
     throw new Error('请使用 GitHub 登录');
@@ -144,6 +154,9 @@ function locationState() {
   if (args.offset && !/^\d{1,7}$/.test(args.offset)) delete args.offset;
   if (args.finished && !/^\d{4}-\d{2}-\d{2}$/.test(args.finished)) delete args.finished;
   if (args.mode && !['all', 'paused', 'due'].includes(args.mode)) delete args.mode;
+  if (args.plan && !/^[a-f0-9]{20}$/.test(args.plan)) delete args.plan;
+  if (args.program && !/^[a-z-]{1,42}$/.test(args.program)) delete args.program;
+  if (args.depth && !['2', '6', '8'].includes(args.depth)) delete args.depth;
   if (
     args.shelf &&
     ![
@@ -313,7 +326,7 @@ function mountList(result) {
   const timeline = !['hot', 'saved', 'hidden'].includes(view);
   $('#content').innerHTML =
     `${highlights}<div class="${hasSidebar ? 'feed-frame' : 'full-frame'}"><section class="panel feed-panel">
-    ${R.filters(view, params, overview, openFilter)}${['feed', 'news', 'papers', 'advisories'].includes(view) && (params.q || params.tag || params.source || params.track) ? W.followSearch(query(), overview.workspace) : ''}<div id="list" class="${timeline ? 'timeline' : ''}"></div>
+    ${R.filters(view, params, overview, openFilter)}${['feed', 'news', 'papers', 'advisories'].includes(view) && (params.q || params.tag || params.source || params.track || params.channel) ? W.followSearch(query(), overview.workspace) : ''}<div id="list" class="${timeline ? 'timeline' : ''}"></div>
     <div class="paging"><span id="hits"></span><div id="pager"></div></div>
     </section>${hasSidebar ? R.week(overview, view) : ''}</div>`;
   libraryBody(result);
@@ -374,7 +387,14 @@ async function displayPage({ reset = true, keepLimit = false } = {}) {
   } else if (view === 'about') {
     $('#content').innerHTML = R.about(result, overview);
   } else if (view === 'sources') {
-    $('#content').innerHTML = R.sources(result);
+    const selected = $('#source-kind')?.value || '';
+    const term = $('#filter-sources')?.value || '';
+    $('#content').innerHTML = R.sources(result, (id) =>
+      W.followButton({ channel: id }, overview.workspace.follows, '关注'),
+    );
+    $('#source-kind').value = selected;
+    $('#filter-sources').value = term;
+    filterSources();
   } else mountList(result);
   work.paint();
   if (reset) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -545,6 +565,8 @@ async function route() {
     params.track !== args.track ||
     params.label !== args.label ||
     params.mode !== args.mode ||
+    params.plan !== args.plan ||
+    params.program !== args.program ||
     params.follow !== args.follow ||
     params.offset !== args.offset ||
     params.folder !== args.folder ||
@@ -869,8 +891,27 @@ async function click(e) {
 function routeFailure(err) {
   failed(err);
   if (!overview)
-    $('#content').innerHTML = R.empty('暂时无法读取本地资料', '请检查服务状态后刷新页面。', false);
+    $('#content').innerHTML = `<div class="blank-state panel"><h2>暂时无法读取本机资料</h2>
+        <p>请确认阅读站和网络连接正常，然后重试。</p><a class="primary" href="/" data-retry>重新加载</a></div>`;
   if (locationState().id) history.replaceState(null, '', link(view, params));
+}
+function filterSources() {
+  const term = $('#filter-sources').value.trim().toLowerCase(),
+    type = $('#source-kind').value;
+  let visible = 0;
+  for (const row of $$('.source-table tbody tr')) {
+    const anchor = row.querySelector('a');
+    const match =
+      !type ||
+      (type === 'watched'
+        ? !!row.querySelector('[data-unfollow]')
+        : type === 'error'
+          ? row.dataset.failed === 'true'
+          : row.dataset.category === type);
+    row.hidden = !match || !(anchor.textContent + ' ' + anchor.href).toLowerCase().includes(term);
+    if (!row.hidden) visible++;
+  }
+  $('#source-tally').textContent = visible + ' 个信源';
 }
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 document.addEventListener('click', (e) => click(e).catch(failed));
@@ -922,6 +963,7 @@ document.addEventListener('submit', (e) => {
   } else if (e.target.id === 'notes') persistNote(true).catch(failed);
 });
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'filter-sources') filterSources();
   if (e.target.id === 'note') {
     if ($('#notes').dataset.conflict) return;
     $('#note-status').textContent = '编辑中…';
@@ -931,6 +973,7 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'source-kind') filterSources();
   if (e.target.id === 'choose-all')
     $$('.batch-box').forEach((c) => {
       c.checked = e.target.checked;

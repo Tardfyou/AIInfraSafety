@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import Blueprint, Response, jsonify, request
 
-from . import db, following, references, review, study
+from . import db, following, plans, references, review, study
 
 api = Blueprint("workspace", __name__, url_prefix="/api")
 
@@ -20,6 +20,26 @@ def payload():
 def desk():
     with db.session() as conn:
         return jsonify(study.desk(conn))
+
+
+@api.get("/plans")
+def plans_index():
+    with db.session() as conn:
+        return jsonify(**plans.page(conn, request.args), goal=study.goal(conn))
+
+
+@api.post("/plans")
+@api.route("/plans/<key>", methods=["PATCH", "DELETE"])
+def update_plan(key=None):
+    with db.session() as conn:
+        return jsonify(plans.save(conn, request.method, key, payload()))
+
+
+@api.errorhandler(plans.PlanConflict)
+def stale_plan(_):
+    return jsonify(
+        code="plan_conflict", error="另一台设备更新过这个计划，请重新打开后再修改"
+    ), 409
 
 
 @api.post("/imports")

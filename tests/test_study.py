@@ -178,6 +178,23 @@ class Workspace(unittest.TestCase):
         self.submit(path, {"version": 6}, method="DELETE")
         self.assertEqual(self.client.get("/api/review?mode=all").json["total"], 0)
 
+    def test_channel_specific_follow(self):
+        now = int(time.time()) - 50
+        key = self.add(1, now)
+        self.submit("following", {"channel": "not-a-source"}, 400)
+        fid = self.submit("following", {"channel": "arxiv-se"})["id"]
+        path = "/api/following?follow=" + fid
+        self.assertEqual(self.client.get(path).json["total"], 0)
+        with db.session() as c:
+            c.execute("INSERT INTO channels VALUES(?,?)", (key, "arxiv-se"))
+            c.execute("INSERT INTO channels VALUES(?,?)", (key, "arxiv-cl"))
+        self.submit("following", {"channel": "arxiv-cl"})
+        self.assertEqual(self.client.get(path).json["total"], 1)
+        data = self.client.get("/api/following").json
+        self.assertEqual(data["total"], 1)
+        self.assertEqual(len(data["items"][0]["matches"]), 2)
+        self.assertEqual(data["new"], 0)
+
     def test_compare_and_exports(self):
         for i, item in enumerate(self.papers[:5]):
             self.submit(

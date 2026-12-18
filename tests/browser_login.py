@@ -115,6 +115,15 @@ def start(root):
             tab.goto(url)
             expect(tab.locator(".profile")).to_contain_text("reader-test")
             assert provider.requests == 1
+            # Losing one static module should not require another login or lose the reading destination.
+            tab.route(
+                "**/assets/workviews.js",
+                lambda route: route.abort("internetdisconnected"),
+                times=1,
+            )
+            tab.goto(url + "/#plans?program=serving")
+            expect(tab.locator(".chapter-item")).to_have_count(8)
+            assert provider.requests == 1
             second, other = page("profile2")
             other.goto(url + "/#saved?shelf=archive")
             expect(other.locator("h1")).to_have_text("登录阅读站")

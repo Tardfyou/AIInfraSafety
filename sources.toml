@@ -48,6 +48,80 @@ type = "arxiv"
 url = "https://rss.arxiv.org/rss/cs.LG"
 minutes = 240
 
+# 补充语言、软件、多智能体、人机交互及系统方向。跨类投稿按编号合并，保留各信源归属。
+[[source]]
+id = "arxiv-cl"
+name = "arXiv · cs.CL"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.CL"
+minutes = 240
+
+[[source]]
+id = "arxiv-se"
+name = "arXiv · cs.SE"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.SE"
+minutes = 240
+
+[[source]]
+id = "arxiv-ma"
+name = "arXiv · cs.MA"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.MA"
+minutes = 240
+
+[[source]]
+id = "arxiv-hc"
+name = "arXiv · cs.HC"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.HC"
+minutes = 360
+
+[[source]]
+id = "arxiv-os"
+name = "arXiv · cs.OS"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.OS"
+minutes = 360
+
+[[source]]
+id = "arxiv-ar"
+name = "arXiv · cs.AR"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.AR"
+minutes = 360
+
+[[source]]
+id = "arxiv-db"
+name = "arXiv · cs.DB"
+type = "arxiv"
+url = "https://rss.arxiv.org/rss/cs.DB"
+minutes = 360
+
+[[source]]
+id = "google-research"
+name = "Google Research"
+url = "https://research.google/blog/rss/"
+minutes = 240
+
+[[source]]
+id = "deepmind"
+name = "Google DeepMind"
+url = "https://deepmind.google/blog/rss.xml"
+minutes = 240
+
+[[source]]
+id = "nvidia-dev"
+name = "NVIDIA Developer"
+url = "https://developer.nvidia.com/blog/feed/"
+minutes = 180
+
+[[source]]
+id = "aws-ml"
+name = "AWS Machine Learning"
+url = "https://aws.amazon.com/blogs/machine-learning/feed/"
+minutes = 180
+
 [[source]]
 id = "mcp"
 name = "MCP 官方博客"

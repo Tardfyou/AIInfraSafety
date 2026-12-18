@@ -23,6 +23,7 @@ export const views = {
   sources: ['data', '信源管理'],
   feed: ['inbox', '全部内容'],
   desk: ['desk', '研究台'],
+  plans: ['route', '学习计划'],
   following: ['bell', '我的关注'],
   review: ['cards', '复习卡'],
   compare: ['compare', '论文对比'],
@@ -82,7 +83,7 @@ export function navigation(view, params, o, status) {
     `<a href="#${v}" ${view === v ? 'aria-current="page"' : ''}>${icon(views[v][0], 18)}<span>${v === 'about' ? '致谢' : views[v][1]}</span>${count !== undefined ? '<b>' + num(count) + '</b>' : ''}</a>`;
   const w = o.workspace;
   const nav = `<div class="navset"><p>探索</p>${['home', 'hot', 'news', 'library', 'papers', 'advisories', 'daily'].map((v) => navItem(v)).join('')}</div>
-    <div class="navset research"><p>我的研究</p>${navItem('desk')}${navItem('following', w.new || undefined)}${navItem('saved', c.saved || undefined)}
+    <div class="navset research"><p>我的研究</p>${navItem('desk')}${navItem('plans')}${navItem('following', w.new || undefined)}${navItem('saved', c.saved || undefined)}
       ${navItem('review', w.due || undefined)}${navItem('compare', w.compared.length || undefined)}</div>
     <div class="navset secondary">${navItem('sources', status.errors || undefined)}${navItem('hidden')}
       <button data-do="rss">${icon('rss', 17)}RSS 订阅</button>${navItem('about')}
@@ -134,6 +135,7 @@ export function heading(view, params, o) {
     feed: `已收录 <b>${num(c[params.track] || c.total)}</b> 条资料`,
     about: '独立维护的本机阅读站',
     desk: prettyDay(o.day),
+    plans: '按研究目标组合精选路线',
     following: '跟进路线、关键词和作者的新动态',
     review: '先回忆，再对照自己的答案',
     compare: '并排查看方法、导读与笔记',
@@ -476,19 +478,23 @@ export function about(s, o) {
   </article>`;
 }
 
-export function sources(s) {
+export function sources(s, watch) {
   const tr = s.translation;
   return `<div class="source-overview panel"><div><small>可用信源</small><b>${s.healthy} / ${s.sources}</b></div><div><small>本轮新增</small><b>${num(s.last_run.added)}</b></div>
     <div><small>上次检查</small><b>${time(s.last_run.finished, true)}</b></div><div><small>本机翻译</small><b>${tr.enabled ? (tr.active ? '处理中 · ' : '已完成 ') + num(tr.count) + ' 条' : '关闭'}</b></div></div>
     ${s.problem || tr.problem ? `<p class="warning">${h(s.problem || tr.problem)}</p>` : ''}
     <div class="panel source-table">
       <div class="panel-head"><h2>各信源状态</h2><span>同一条内容可来自多个信源</span></div>
+      <div class="source-picker"><label>${icon('search', 15)}<input type="search" id="filter-sources" aria-label="搜索信源" placeholder="搜索名称或域名"></label>
+       <select id="source-kind" aria-label="选择信源类型"><option value="">全部信源</option><option value="watched">已关注</option>
+        <option value="arxiv">arXiv 分类</option><option value="feed">机构博客</option><option value="advisory">修复公告</option><option value="error">待重试</option></select>
+       <span id="source-tally">${s.channels.length} 个信源</span></div>
       <div class="table-wrap"><table><thead><tr><th>信源</th><th>同步状态</th><th>已收录</th><th>间隔</th><th>最近成功</th><th>下次检查</th></tr></thead>
       <tbody>${s.channels
         .map(
           (
             v,
-          ) => `<tr><td>${ext(v.url, h(v.name))}</td><td>${v.error ? `<span class="warn">待重试 · ${h(v.error)}</span>` : v.success ? '<span class="ok">正常</span>' : '等待首次同步'}</td>
+          ) => `<tr data-category="${h(v.type)}" data-failed="${!!v.error}"><td><div class="source-channel">${ext(v.url, h(v.name))}${watch(v.id)}</div></td><td>${v.error ? `<span class="warn">待重试 · ${h(v.error)}</span>` : v.success ? '<span class="ok">正常</span>' : '等待首次同步'}</td>
         <td>${v.count ? `<a class="data-link" href="${h(link('feed', { channel: v.id }))}">${v.count} 条</a>` : '0 条'}</td>
         <td>${v.minutes % 60 ? v.minutes + ' 分钟' : v.minutes / 60 + ' 小时'}</td><td>${time(v.success, true)}</td><td>${v.next_at ? time(v.next_at, true) : '—'}</td></tr>`,
         )

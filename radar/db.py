@@ -97,6 +97,13 @@ CREATE TABLE IF NOT EXISTS revisions (
 CREATE TABLE IF NOT EXISTS preferences (
     account TEXT PRIMARY KEY, goal INTEGER NOT NULL DEFAULT 3
 );
+CREATE TABLE IF NOT EXISTS plans (
+    id TEXT PRIMARY KEY, account TEXT NOT NULL, title TEXT NOT NULL, topics TEXT NOT NULL,
+    depth INTEGER NOT NULL, active INTEGER NOT NULL, updated INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1, template TEXT NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS active_plan ON plans(account) WHERE active=1;
+CREATE INDEX IF NOT EXISTS reader_plans ON plans(account,updated);
 CREATE TABLE IF NOT EXISTS follows (
     id TEXT PRIMARY KEY, account TEXT NOT NULL, filters TEXT NOT NULL,
     label TEXT NOT NULL, created INTEGER NOT NULL, cutoff INTEGER NOT NULL,
@@ -190,6 +197,7 @@ def init(*, include_guides=False):
                 "annotations",
                 "revisions",
                 "preferences",
+                "plans",
                 "follows",
                 "comparison",
                 "cards",

@@ -19,7 +19,13 @@ import {
 } from './render.js';
 import { href, bib, pager } from './reading.js';
 
-export const endpoints = { desk: 'desk', following: 'following', compare: 'comparison', review: 'review' };
+export const endpoints = {
+  desk: 'desk',
+  following: 'following',
+  compare: 'comparison',
+  review: 'review',
+  plans: 'plans',
+};
 export const pages = Object.keys(endpoints);
 const sub = (name, desc = '', url = '', action = '') =>
   `<div class="work-head"><h2>${name}</h2>${desc ? `<span>${desc}</span>` : ''}<span class="push"></span>${url ? `<a class="more" href="${url}">${action} ${icon('next', 15)}</a>` : action}</div>`;
@@ -29,7 +35,7 @@ const silent = (msg) => `<p class="muted">${msg}</p>`;
 export const download = (params, text = '导出手记') =>
   `<a class="border-btn export-notes" href="/api/notebook.md?${h(new URLSearchParams(params))}" download>${icon('download', 15)}${text}</a>`;
 export function tabs(view, w) {
-  return `<nav class="work-tabs" aria-label="研究工具">${[...pages.slice(0, 2), 'saved', 'review', 'compare'].map((k) => `<a href="#${k}" ${view === k ? 'aria-current="page"' : ''}>${{ following: '关注', compare: '对比', saved: '书架', review: '复习' }[k] || views[k][1]}${(k === 'following' && w.new) || (k === 'review' && w.due) ? '<i></i>' : ''}</a>`).join('')}</nav>`;
+  return `<nav class="work-tabs" aria-label="研究工具">${[...pages.slice(0, 2), 'plans', 'saved', 'review', 'compare'].map((k) => `<a href="#${k}" ${view === k ? 'aria-current="page"' : ''}>${{ following: '关注', plans: '计划', compare: '对比', saved: '书架', review: '复习' }[k] || views[k][1]}${(k === 'following' && w.new) || (k === 'review' && w.due) ? '<i></i>' : ''}</a>`).join('')}</nav>`;
 }
 function folio() {
   const leaves = Array.from({ length: 19 }, (_, i) => {
@@ -46,6 +52,16 @@ function folio() {
 function lead(data) {
   const path = data.paths[0] || data.suggestions[0];
   const top = data.queue[0];
+  const plan = data.active_plan;
+  if (plan?.next && !top?.pinned_at) {
+    const next = plan.next;
+    const track = next.track || 'infra';
+    return `<section class="work-lead plan-lead panel ${track}">${folio()}
+    <div class="lead-inner"><div class="study-kicker">${icon('route', 15)} 当前计划　/　已读 ${plan.done} / ${plan.n} 篇</div>
+    <h2><a href="#plans?plan=${plan.id}">${h(plan.title)}</a></h2><p>下一篇　${h(next.name)} · ${h(next.method)}</p>
+    <div><button data-open="${next.id}" class="primary">${icon('book', 17)}${plan.done ? '继续阅读' : '开始阅读'}</button>
+    <a href="#plans?plan=${plan.id}" class="link-btn">查看计划 ${icon('next', 15)}</a></div></div></section>`;
+  }
   const useItem = top && (top.pinned_at || top.opened_at || !path || !data.paths.length);
   const track = useItem ? top.track : path?.track || 'infra';
   const key = useItem ? top.id : path?.next?.id;
@@ -117,7 +133,7 @@ function matching(row, follows) {
 }
 
 export function desk(data) {
-  const { queue, inbox, paths, notes, review, progress: s } = data;
+  const { queue, inbox, paths, notes, review, progress: s, active_plan: plan } = data;
   const suggested = !paths.length;
   return `<div class="desk-grid">
   ${lead(data)}${activity(data)}
@@ -144,6 +160,9 @@ export function desk(data) {
   <div class="work-stack">
     <a href="#review" class="panel deck-call"><span>${icon('cards', 20)}</span><div><strong>${review.due ? '今天待复习 ' + review.due + ' 张' : '复习卡'}</strong>
       <p>${review.due ? '已复习 ' + review.today + ' 次' : review.next ? '下次复习 · ' + dueDate(review.next) : review.total ? '管理已暂停的卡片' : '在论文详情里创建第一张卡片'}</p></div>${icon('next', 17)}</a>
+    <a class="panel desk-plan" href="${plan ? '#plans?plan=' + plan.id : '#plans'}">${icon('route', 20)}
+      <div><strong>${plan ? h(plan.title) : '按研究目标选读'}</strong>
+       <p>${plan ? `${plan.done === plan.n && plan.n ? '计划已完成' : '当前计划'} · ${plan.done} / ${plan.n} 篇已读` : '预览专题或组合自己的学习计划'}</p></div>${icon('next', 16)}</a>
     <section class="panel work-box routes">${sub(suggested ? '推荐起点' : '阅读路线', data.completed ? `已完成 ${data.completed} 条` : '', '#library', '目录')}
       ${(suggested ? data.suggestions : paths).slice(0, 4).map(recommend).join('')}
       ${paths.length > 4 ? `<details><summary>还有 ${paths.length - 4} 条</summary>${paths.slice(4).map(recommend).join('')}</details>` : ''}</section>
@@ -162,10 +181,10 @@ export function followButton(filters, follows, label = '关注此路线') {
 }
 export function followSearch(params, w) {
   const filters = {};
-  for (const k of ['kind', 'tag', 'q', 'track', 'source']) if (params[k]) filters[k] = params[k];
+  for (const k of ['kind', 'tag', 'q', 'track', 'source', 'channel']) if (params[k]) filters[k] = params[k];
   if (!Object.keys(filters).length || /笔记[:：]|note:/i.test(params.q || '')) return '';
   return `<div class="follow-search">${followButton(filters, w.follows, '关注新收录')}
- <span>按${[filters.q && '关键词', filters.track && '方向', filters.kind && '类型', filters.tag && '主题', filters.source && '来源'].filter(Boolean).join('、')}跟进后续更新</span></div>`;
+ <span>按${[filters.q && '关键词', filters.track && '方向', filters.kind && '类型', filters.tag && '主题', filters.source && '来源', filters.channel && '信源'].filter(Boolean).join('、')}跟进后续更新</span></div>`;
 }
 export function followForm() {
   return `${drawerHeader('关注新收录')}<div class="drawer-body">

@@ -37,6 +37,7 @@ export function bib(p, label = '导出 BibTeX') {
 export function tabs(view) {
   return `<nav class="reading-tabs" aria-label="阅读方式">${[
     ['library', '精选路线'],
+    ['plans', '学习计划'],
     ['papers', '实时论文'],
     ['saved', '我的书架'],
   ]
@@ -92,6 +93,7 @@ export function overview(book, p) {
       </section>
       <div class="path-toc">${groups.map((group, i) => `<button data-section="study-${i}">${idx(i + 1)}　${h(group)}</button>`).join('')}<span class="push"></span><a href="#library?catalog=curated&amp;track=${track}">按论文浏览 ${icon('next', 15)}</a></div>
       <div class="directory-tools"><label>${icon('search', 15)}<input id="path-filter" type="search" placeholder="快速定位路线、方法或代表作" aria-label="快速定位路线" autocomplete="off"></label><span id="path-matches">${paths.length} 条路线</span>
+        <a href="${book.plan ? '#plans?plan=' + book.plan.id : '#plans'}" class="link-btn directory-plan">${icon('route', 15)}${book.plan ? '当前计划 · ' + book.plan.done + '/' + book.plan.n : book.examples + ' 个选读专题'}</a>
         <button class="link-btn" data-work="import">${icon('import', 15)}导入文献</button></div>
       ${groups
         .map(
@@ -132,7 +134,7 @@ export function guideTop(g, p, follow = '') {
       stages.map((txt, i) => [i ? String(i) : '', txt]),
       'stage',
     )}
-    <span class="push"></span><a class="link-btn" href="${href('library', { ...filter, shelf: p.shelf ? '' : 'unread' })}">${p.shelf ? '显示全部' : '只看未读'}</a>
+    <span class="push"></span><a class="link-btn" href="#plans?topic=${g.slug}">${icon('route', 15)}相关计划</a><a class="link-btn" href="${href('library', { ...filter, shelf: p.shelf ? '' : 'unread' })}">${p.shelf ? '显示全部' : '只看未读'}</a>
     <button class="border-btn" data-do="queue-route">未读加入稍后读</button></div>`;
 }
 

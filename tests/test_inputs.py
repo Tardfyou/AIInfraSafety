@@ -113,6 +113,8 @@ class Classify(unittest.TestCase):
                 "SGLang 推理服务授权边界",
                 "修复 Ollama 认证绕过漏洞",
                 "Open WebUI security bulletin",
+                "Silent data corruption in distributed training",
+                "GPU 集群训练故障恢复",
             ],
             "both": [
                 "MCP 工具调用与 AI 网关授权",
@@ -133,6 +135,7 @@ class Classify(unittest.TestCase):
             "A faster GPU kernel for Qwen inference",
             "New vLLM release improves throughput",
             "AI agent scheduling with fewer tokens",
+            "How a team builds autonomous cyber defense agents",
             "MCP protocol celebrates two years",
             "MCP客户端发布新版本",
             "全国人工智能产业发展大会",

@@ -13,6 +13,7 @@ from . import (
     exports,
     library,
     login,
+    plans,
     references,
     review,
     shelf,
@@ -205,7 +206,13 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
                  WHERE hidden_at=0 AND topic IS NOT NULL AND venue!='arXiv'
                  GROUP BY venue ORDER BY n DESC,venue""")
             ]
-            return jsonify(paths=paths, shelf=shelf.info(conn), venues=venues)
+            return jsonify(
+                paths=paths,
+                shelf=shelf.info(conn),
+                venues=venues,
+                plan=plans.active(conn),
+                examples=len(plans.EXAMPLES),
+            )
 
     @app.get("/api/shelf")
     def bookshelf():

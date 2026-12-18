@@ -16,6 +16,7 @@ from radar.catalog import ROOT as DATA  # noqa: E402
 from radar.catalog import cite  # noqa: E402
 from radar.config import TRACKS, localday  # noqa: E402
 from radar.items import identity, valid_url  # noqa: E402
+from radar.plans import EXAMPLES  # noqa: E402
 
 OUT = ROOT / "docs"
 ORDER = ("infra", "agent")
@@ -100,6 +101,34 @@ def render(paths):
         "- 检查工具调用是否满足用户意图，可以从[主动澄清](#clarification)读到[结构化输出](#structured)、[手机操作](#mobile)和[长任务](#horizon)。",
         "",
     ]
+    covered = set()
+    templates = set()
+    lines += [
+        "## 按目标选读",
+        "",
+        "每个专题都能在站内保存为个人计划，也可调整顺序和阅读深度。先读每条路线的前 2 篇，核心版读前 6 篇，完整版读 8 篇。已读进度跨计划共享。",
+        "",
+        "| 专题 | 阅读次序 | 完成后试一试 |",
+        "|---|---|---|",
+    ]
+    for sample in EXAMPLES:
+        slugs = sample["topics"]
+        if (
+            sample["slug"] in templates
+            or len(slugs) != len(set(slugs))
+            or not set(slugs).issubset(paths)
+            or not slugs
+        ):
+            raise ValueError(f"计划中的路线错误 {sample['slug']}")
+        templates.add(sample["slug"])
+        covered.update(slugs)
+        sequence = " → ".join(f"[{label(paths[t]['title'])}](#{t})" for t in slugs)
+        lines.append(
+            f"| {label(sample['title'])} | {sequence} | {label(sample['outcome'])} |"
+        )
+    if set(paths) != covered:
+        raise ValueError("还有路线未纳入选读专题")
+    lines.append("")
     for key in ORDER:
         lines.extend(["## " + TRACKS[key], "", "| 主题 | 路线 | 前两篇 |", "|---|---|---|"])
         for slug, g in paths.items():

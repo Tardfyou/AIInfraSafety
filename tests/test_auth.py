@@ -87,6 +87,7 @@ class LoginTests(unittest.TestCase):
             "/api/overview",
             "/api/account/devices",
             "/api/desk",
+            "/api/plans",
             "/api/history/none",
             "/api/review",
             "/api/following",

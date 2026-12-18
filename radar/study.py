@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from datetime import date, timedelta
 
-from . import catalog, following, library, review
+from . import catalog, following, library, plans, review
 from .config import localday
 from .exports import md, title
 
@@ -154,6 +154,7 @@ def desk(conn):
         "notes": recent,
         "review": ready,
         "suggestions": recommended,
+        "active_plan": plans.active(conn),
         "completed": sum(g["done"] == g["n"] for g in guides),
         "path_total": len(guides),
     }
@@ -217,6 +218,14 @@ def document(items, heading, *, intro=""):
 
 
 def export_view(conn, args):
+    if plan_id := args.get("plan"):
+        plan, rows = plans.plan_items(conn, plan_id)
+        outline = [f"已读 {sum(bool(r['read_at']) for r in rows)} / {len(rows)} 篇", ""]
+        for r in rows:
+            outline.append(
+                f"- [{'x' if r['read_at'] else ' '}] {md(r['route_title'])} · {md(r['name'])}"
+            )
+        return document(rows, plan["title"], intro="\n".join(outline))
     if args.get("compare") == "1":
         return document(comparison(conn), "论文对比")
     if week := args.get("week"):
@@ -263,6 +272,7 @@ def portable(conn):
         "format": "AIInfraSafety-2",
         "goal": goal(conn),
         "follows": following.rules(conn),
+        "plans": plans.listing(conn),
         "cards": [
             dict(r)
             for r in conn.execute("""SELECT id,item_id,front,back,created,due,days,paused,version

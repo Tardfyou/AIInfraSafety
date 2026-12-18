@@ -2,6 +2,7 @@ import * as W from './workviews.js';
 import { icon } from './icons.js';
 import { link } from './render.js';
 import * as imports from './imports.js';
+import * as plans from './plans.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -32,18 +33,21 @@ export function workspace({
     history = [],
     otherDraft;
   const importer = imports.importer({ request, toast, close, reload });
+  const planner = plans.controller({ getData: () => current, request, toast, close, reload, open, state });
   function mount(result) {
     current = result;
     const { view, params, overview } = state();
     const w = overview.workspace;
     const html =
-      view === 'desk'
-        ? W.desk(result)
-        : view === 'review'
-          ? W.review(result, params, undo)
-          : view === 'compare'
-            ? W.comparison(result)
-            : W.following(result, params);
+      view === 'plans'
+        ? plans.plans(result, params)
+        : view === 'desk'
+          ? W.desk(result)
+          : view === 'review'
+            ? W.review(result, params, undo)
+            : view === 'compare'
+              ? W.comparison(result)
+              : W.following(result, params);
     $('#content').innerHTML = W.tabs(view, w) + html;
   }
   function paint() {
@@ -246,6 +250,7 @@ export function workspace({
   async function handle(el) {
     const d = el.dataset;
     const { active, overview, view, params } = state();
+    if (d.plan || d.order || d.pickPath) return planner.act(d);
     if (d.follow) return follow(JSON.parse(d.follow));
     if (d.unfollow) return unfollow(d.unfollow);
     if (d.compare) return toggleCompare(el);
@@ -430,6 +435,9 @@ export function workspace({
     }
   }
   const bindActions = [
+    'plan',
+    'order',
+    'pickPath',
     'work',
     'follow',
     'unfollow',
@@ -480,6 +488,7 @@ export function workspace({
       } else if (form.id === 'deck-search')
         location.hash = link('review', { ...state().params, q: data.q.trim(), offset: '' });
       else if (form.id === 'import-form') await importer.preview(form);
+      else if (form.id === 'plan-form') await planner.submit(form);
       else if (form.matches('.card-form')) await saveCard(form);
     } finally {
       if (button) button.disabled = false;
@@ -533,6 +542,6 @@ export function workspace({
     announceConflict,
     unsavedCard,
     watches: () => current?.follows || [],
-    formSelector: '#follow-form,#label-form,#goal-form,#import-form,#deck-search,.card-form',
+    formSelector: '#follow-form,#label-form,#goal-form,#import-form,#deck-search,.card-form,#plan-form',
   };
 }

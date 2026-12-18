@@ -76,6 +76,51 @@ def run_pages(url, screens):
         loc("#goal-form input").fill("5")
         loc("#goal-form button").click()
         expect(loc(".goal-display")).to_contain_text("/ 5")
+        go("plans", ".plan-grid")
+        expect(loc(".plan-tile")).to_have_count(20)
+        loc('a.plan-tile[href="#plans?program=serving"]').click()
+        expect(loc(".chapter-item")).to_have_count(8)
+        snap("plan")
+        loc(".depths a").nth(1).click()
+        expect(loc(".chapter-item")).to_have_count(24)
+        loc("[data-plan=start]").click()
+        expect(loc("[data-plan=delete]")).to_be_visible()
+        loc("[data-plan=edit]").click()
+        loc("#plan-form [name=title]").fill("推理系统与权限")
+        loc("#plan-form select").select_option("2")
+        loc("#plan-query").fill("授权与中断")
+        loc('[data-pick-path="human"]').click()
+        loc('#ordered [data-shift="-1"]').last.click()
+        expect(loc("#ordered > div").nth(3)).to_contain_text("授权与中断")
+        loc("#plan-form button[type=submit]").click()
+        expect(loc(".chapter-item")).to_have_count(10)
+        expect(loc(".plan-intro h2")).to_have_text("推理系统与权限")
+        loc(".chapter-item [data-read]").first.click()
+        expect(loc(".intro-progress")).to_contain_text("1 / 10")
+        with desktop.expect_download() as dl:
+            loc(".route-line .bib").click()
+        assert dl.value.path().read_text().count("  title = {") == 10
+        go("desk", ".plan-lead")
+        expect(loc(".plan-lead")).to_contain_text("Orca")
+        loc(".plan-lead a").first.click()
+        loc(".chapter-item [data-read]").first.click()
+        expect(loc(".intro-progress")).to_contain_text("0 / 10")
+        loc("[data-plan=activate]").click()
+        expect(loc("[data-plan=activate]")).to_contain_text("设为当前")
+        desktop.once("dialog", lambda dialog: dialog.accept())
+        loc("[data-plan=delete]").click()
+        expect(loc(".plan-title")).to_be_visible()
+        go("sources", "#filter-sources")
+        loc("#filter-sources").fill("cs.SE")
+        expect(loc(".source-table tbody tr:visible")).to_have_count(1)
+        loc(".source-table [data-follow]:visible").click()
+        expect(loc(".source-table [data-unfollow]:visible")).to_have_count(1)
+        loc("#filter-sources").fill("")
+        loc("#source-kind").select_option("watched")
+        expect(loc(".source-table tbody tr:visible")).to_have_count(1)
+        desktop.once("dialog", lambda dialog: dialog.accept())
+        loc(".source-table [data-unfollow]").click()
+        expect(loc("#source-tally")).to_contain_text("0 个信源")
         go("library", ".path-card")
         loc("#path-filter").fill("GQA")
         expect(loc("[data-path=kv]")).to_be_visible()
@@ -246,6 +291,9 @@ def run_pages(url, screens):
                 ("following", ".matched"),
                 ("review?mode=all", ".card-list"),
                 ("compare", ".matrix"),
+                ("plans", ".plan-grid"),
+                ("plans?program=tools", ".chapter"),
+                ("library", ".directory-tools"),
                 ("saved", ".shelf-frame"),
                 ("library?topic=kv", ".route-line"),
             ]:

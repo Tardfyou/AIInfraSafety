@@ -7,7 +7,7 @@ import secrets
 import time
 
 from . import library, search, subjects
-from .config import KINDS, TRACKS
+from .config import KINDS, SOURCES, TRACKS
 
 
 def rules(conn):
@@ -17,7 +17,7 @@ def rules(conn):
 
 
 def normalize(conn, raw):
-    allowed = {"track", "kind", "topic", "tag", "source", "q"}
+    allowed = {"track", "kind", "topic", "tag", "source", "q", "channel"}
     if (
         not isinstance(raw, dict)
         or set(raw) - allowed
@@ -39,6 +39,9 @@ def normalize(conn, raw):
     if q := filters.get("q"):
         if any(field == 7 for _, field, _ in search.terms(q)):
             raise ValueError("关注只检索公开题录，不包含个人笔记")
+    channel = filters.get("channel")
+    if channel and channel not in SOURCES:
+        raise ValueError("没有这个信源")
     label = " · ".join(
         filter(
             None,
@@ -46,6 +49,7 @@ def normalize(conn, raw):
                 filters.get("q"),
                 filters.get("tag"),
                 filters.get("source"),
+                SOURCES[channel].name if channel else "",
                 TRACKS.get(filters.get("track")),
                 KINDS.get(filters.get("kind")),
             ],
@@ -108,7 +112,7 @@ def acknowledge(conn, keys, until):
     return {"until": stamp}
 
 
-def matches(fil, row, paths, fields):
+def matches(fil, row, paths, fields, channels):
     if topic := fil.get("topic"):
         regex = subjects.RULES.get(topic)
         return (
@@ -121,6 +125,8 @@ def matches(fil, row, paths, fields):
     if fil.get("kind") and row["kind"] != fil["kind"]:
         return False
     if fil.get("source") and row["source"] != fil["source"]:
+        return False
+    if fil.get("channel") and fil["channel"] not in channels:
         return False
     if fil.get("tag") and fil["tag"] not in json.loads(row["tags"]):
         return False
@@ -148,6 +154,15 @@ def inbox(conn, args=None, *, count_only=False):
     for rule in follows:
         rule.update(total=0, new=0)
     cutoff = min(f["cutoff"] for f in follows) if count_only else 0
+    specs = {f["filters"]["channel"] for f in follows if f["filters"].get("channel")}
+    channels = {}
+    if specs:
+        for item, source in conn.execute(
+            """SELECT c.item_id,c.source_id FROM channels c JOIN items t
+              ON t.id=c.item_id WHERE c.source_id IN (SELECT value FROM json_each(?)) AND t.seen>?""",
+            (json.dumps(sorted(specs)), cutoff),
+        ):
+            channels.setdefault(item, set()).add(source)
     rows = conn.execute(
         f"""SELECT {library.FIELDS} FROM {library.VIEW}
         WHERE i.seen>? AND i.hidden_at=0 ORDER BY i.seen DESC,i.published DESC,i.id""",
@@ -159,7 +174,7 @@ def inbox(conn, args=None, *, count_only=False):
         hits = []
         fresh = False
         for rule in follows:
-            if not matches(rule["filters"], row, paths, fields):
+            if not matches(rule["filters"], row, paths, fields, channels.get(row["id"], ())):
                 continue
             rule["total"] += 1
             unseen = row["seen"] > rule["cutoff"]

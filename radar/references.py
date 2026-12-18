@@ -9,7 +9,7 @@ import time
 from datetime import datetime
 from urllib.parse import quote
 
-from . import library, shelf
+from . import library, plans, shelf
 from .config import TRACKS, TZ, localday
 from .items import clean, identity, valid_url
 
@@ -190,6 +190,16 @@ def citations(conn, args):
     # Curated records use the checked title, author list and venue in catalog.cite.
     # For everything else export only the actual supplied bibliographic fields.
     from . import catalog
+
+    if plan_id := args.get("plan"):
+        plan = plans.find(conn, plan_id)
+        rows = conn.execute(
+            """SELECT p.*,i.url FROM picks p JOIN personal i ON p.item_id=i.id
+         JOIN json_each(?) j ON p.topic=j.value
+         WHERE p.position<=? AND i.hidden_at=0 ORDER BY j.key,p.position""",
+            (json.dumps(plan["topics"]), plan["depth"]),
+        )
+        return "\n".join(catalog.cite(r) for r in rows)
 
     conditions = {
         **args,

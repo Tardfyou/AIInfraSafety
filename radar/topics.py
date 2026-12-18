@@ -26,6 +26,8 @@ INFRA = pattern(
     r"(?:lora|适配器|量化部署|模型文件|hf hub|hugging face|pickle|模型水印).{0,30}(?:backdoor|malicious|unsafe|后门|投毒|完整性|供应链|恶意|反序列化|安全|漏洞)|(?:backdoor|malicious|poisoning|后门|投毒|恶意).{0,24}(?:lora|模型权重|模型文件|hugging face|量化部署)",
 )
 SEC = pattern(
+    r"训练故障|容错训练|故障恢复|静默错误|静默数据损坏|资源隔离|缓存隔离|服务雪崩|评测污染|评估污染|跨租户干扰",
+    r"\b(?:silent data corruption|fault.toleran(?:ce|t)|failure (?:diagnosis|recovery|detection)|resource exhaustion|cross.tenant interference|policy compliance|over.refusal|overrefusal)\b",
     r"虚假授权|混淆代理|拒绝服务|违规操作|安全隐患|跨进程|机密性|令牌泄露|误绑定|失控|走私|窃密|隐藏指令|资源耗尽|耗尽内存|过度消耗资源|时序信道|绕开|串谋|合谋|管控|伪造|信息流控制|依赖混淆|恢复 token|耗尽资源|拒绝服务|安全(?:性|风险|问题|边界|隔离|防护|策略|设计|控制|架构|框架|漏洞|事件|威胁|隐患|机制|测试|评估|评测|审计|防御|保障|工程|挑战|研究|实践|指南|性分析|和隐私|防线|标准|解决方案)|安全$|不安全|安全地|加固|补丁|信任边界|零信任|受信任|可信执行|数据保护|完整性|防篡改|最小权限|审批|授权|越权|权限|沙箱|访问控制|身份验证|认证绕过|身份治理|机密计算|机密推理|安全计算|审计|监控器|隐藏副任务|护栏|间接注入|提示(?:词)?注入|工具投毒|数据投毒|中毒|投毒|后门|漏洞|恶意|入侵|泄露|泄漏|外泄|窃取|滥用|劫持|胁迫|未授权|未经授权|隐私|数据外传|渗漏|跨租户|侧信道|隔离|逃逸|破坏性|秘密外传|攻击|防护|防御|篡改|绕过|密钥|凭据|凭证|远程代码执行|删(?:除|库).{0,10}(?:文件|数据|生产)|勒索|供应链污染|仿冒|破坏行为|欺骗行为",
     r"\b(?:secur(?:e|ing|ed|ely|ity)|unsafe|safety|risks?|threats?|mitigat\w*|hardening|hardened|safeguard\w*|guardrails?|defen[cs]\w*|protect(?:s|ing|ion)?|prevention|preventing|audit\w*|access controls?|zero trust|least privilege|permissions?|identity|authorization|authentication|oauth|consent|approvals?|sandbox\w*|trust boundar\w+|untrusted|containment|isolation|confidential(?:ity)?|integrity|attestation|prompt[- ]injections?|jailbreak\w*|poison\w*|backdoors?|malicious|malware|incidents?|breaches?|exfiltrat\w*|leak\w*|side[- ]channels?|cross[- ]tenant|privacy|abuse|unauthori[sz]ed|manipulation|misuse|hijack\w*|tampering|exploits?|exploited|exploitation|vulnerab\w*|attack\w*|adversarial|compromis\w*|escalation|privileg\w*|accountability|smuggling|covert channel|impersonation|spoofing|intrusion|credentials?|secrets?|rce|cve-\d+|bypass\w*|theft|stealing|data loss|dangerous actions?|rogue|sabotage|unintended actions?|harmful actions?)\b",
     r"(?:智能体|代理|推理|模型部署|供应链|训练环境|agent|mcp|ai infra|LLM 服务|权重|GPU)\s*安全",
@@ -39,6 +41,7 @@ IRRELEVANT = pattern(
     r"\b(?:immune|therapeutic|treatment|chemical|causal|disease|clinical|biomedical|autonomous driving|self-driving|law enforcement|real estate|insurance) (?:ai )?(?:agents?|inference)\b|patient safety",
 )
 OFF_TOPIC = pattern(
+    r"\b(?:cyber defense agents?|vulnerability (?:analysis|detection|locali[zs]ation|repair|mining|scanning|identification)|automated penetration testing)\b",
     r"评测网络安全智能体|黑客利用.{0,8}智能体工具|智能体几乎自主利用|网络攻击、检测与调查|用于入侵|网络攻击入侵|发现逻辑漏洞|漏洞发现|漏洞挖掘|漏洞检测|可链式利用|漏洞利用中的能力|自动化发现|发现.{0,8}零日|基于.{0,9}协同智能体|攻击型.{0,5}智能体|防御网攻|黑客用AI|智能体入侵.{0,6}SSO|用 Codex 扩大|自动化审计|外部监督|泛化性评测|智能体(?:辅助|发现|挖掘|攻破|自动检测)|(?:使用|借助|利用|通过|基于)(?:ai|智能体|大模型|代理).{0,12}(?:发现漏洞|找漏洞|挖掘漏洞|入侵|发动攻击|攻破|渗透测试)|漏洞(?:挖掘|发现)智能体|用于(?:渗透测试|模糊测试|漏洞挖掘)|漏洞赏金|模糊测试|红队智能体",
     r"coordinated response to critical vulnerabilities|vulnerability discovery|agents? (?:exploit[s]? |uncover|found|detects?|investigates?|fix )|cybersecurity agents?|agentic (?:remediation|red-teaming for cyber)|security (?:architect )?agent (?:for|from)|code scanning agent|backporting security fixes|without an agent|blue agent pov|remediate risks|security plugin|defense factories|attackers ran on|agent reasons through an attack|cyber fraud defense|baseline identity|agentic attacks:|in the age of|security benchmark with|named a leader|introducing .{0,20}security agent|forrester wave|(?:agent\w*|copilot|codex|claude code) (?:for |in |to |automates? |finds? |found |discovers? ).{0,28}(?:cyber(?:security|attacks?)|exploit\w*|vulnerab\w*|penetration testing|fuzzing|malware detection|bug finding|threat hunting|patching)|\b(?:pentesting|pentest|agentic fuzzing|ctf|offensive frameworks?|proof.of.concept|poc exploit)\b",
 )
@@ -46,6 +49,14 @@ HARD_BOUNDARY = pattern(
     r"提示(?:词)?注入|劫持|越权|沙箱|权限提升|跨租户|工具投毒|权限绕过|供应链攻击|智能体(?:自身|安全)|agent safety|agent security|sandbox|prompt[- ]injection|cross[- ]tenant|tool poisoning",
 )
 LABELS = [
+    (
+        "运行可靠性",
+        r"容错|训练故障|故障恢复|静默错误|静默数据损坏|silent data corruption|fault.toleran|failure (?:diagnosis|recovery|detection)|resource exhaustion",
+    ),
+    (
+        "评测可信度",
+        r"基准泄漏|评测污染|评估污染|误拒|benchmark contamination|over.?refusal|judge bias|evaluation audit",
+    ),
     ("MCP 协议", r"\bmcp\b|model context protocol|模型上下文协议"),
     (
         "提示注入",

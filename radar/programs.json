@@ -1,0 +1,162 @@
+[
+  {
+    "slug": "serving",
+    "track": "infra",
+    "title": "推理服务可靠性",
+    "question": "怎样判断一个推理服务在高峰流量下仍能按时回答？",
+    "outcome": "写一份含首词、连续输出、超时与租户差异的压测结果解读。",
+    "topics": ["serving", "kv", "decode", "service-metrics"]
+  },
+  {
+    "slug": "authority",
+    "track": "agent",
+    "title": "智能体权限控制",
+    "question": "如何让助手只使用完成任务必需的权限？",
+    "outcome": "为一个跨应用任务写出权限表，并标注需要用户确认的步骤。",
+    "topics": ["capabilities", "delegation", "sandbox", "human"]
+  },
+  {
+    "slug": "tools",
+    "track": "agent",
+    "title": "从指令到可信工具调用",
+    "question": "哪些请求能执行，哪些必须先停下来核实？",
+    "outcome": "给一次工具调用列出指令来源、字段约束、状态检查和失败处理。",
+    "topics": ["injection", "tooluse", "structured", "runtime"]
+  },
+  {
+    "slug": "restart",
+    "track": "infra",
+    "title": "训练故障诊断与恢复",
+    "question": "重启后指标异常，如何沿一步训练找回原因？",
+    "outcome": "画出输入、随机状态、梯度和检查点的恢复时间线。",
+    "topics": ["coordination", "ingestion", "numerics", "resilience"]
+  },
+  {
+    "slug": "retrieval",
+    "track": "infra",
+    "title": "检索系统的数据边界",
+    "question": "一次撤权或数据删除，应如何传到最后的答案？",
+    "outcome": "追踪一条资料从入库、索引、召回到引用的可见范围。",
+    "topics": ["retrieval", "vector-store", "grounding", "privacy"]
+  },
+  {
+    "slug": "multi",
+    "track": "agent",
+    "title": "多智能体协作与记忆",
+    "question": "换一名协作者，历史上下文和分工还能可靠吗？",
+    "outcome": "制作一张角色交接表，标出共享记忆、责任和信息保留范围。",
+    "topics": ["multiagent", "teams", "memory", "privacy"]
+  },
+  {
+    "slug": "foundation",
+    "track": "infra",
+    "title": "第一次读 AI 系统论文",
+    "question": "从模型结构到加速器，怎么算清一次运行的成本？",
+    "outcome": "为一篇论文重画计算、访存与能耗的对照表，列出不可比较的条件。",
+    "topics": ["systems", "accelerators", "compiler", "energy"]
+  },
+  {
+    "slug": "first-agent",
+    "track": "agent",
+    "title": "第一次读智能体论文",
+    "question": "模型如何从回答问题走到连续行动？",
+    "outcome": "标注一段任务中的决策、反馈和证据，并指出首个可能失误的步骤。",
+    "topics": ["agency", "planning", "evidence", "process"]
+  },
+  {
+    "slug": "tenants",
+    "track": "infra",
+    "title": "多租户和机密推理",
+    "question": "在共享资源上，哪些组件必须接受信任？",
+    "outcome": "为两个租户画出计算、内存与数据流，标出各自的信任假设。",
+    "topics": ["cloud", "isolation", "confidential", "private-inference"]
+  },
+  {
+    "slug": "risk",
+    "track": "agent",
+    "title": "智能体上线验收",
+    "question": "什么证据足以支持一个助手进入真实工作流？",
+    "outcome": "给任务结果、评审分歧、行为监控和人工接管各写一条验收标准。",
+    "topics": ["evaluation", "judges", "control", "assurance"]
+  },
+  {
+    "slug": "scale",
+    "track": "infra",
+    "title": "从单机训练到大规模集群",
+    "question": "扩到多机之后，计算、通信和调度怎样彼此牵制？",
+    "outcome": "为一次扩容画出瓶颈迁移，分开记录等待、通信和有效计算。",
+    "topics": ["parallel", "communication", "cluster", "moe"]
+  },
+  {
+    "slug": "budget",
+    "track": "infra",
+    "title": "显存受限与端侧部署",
+    "question": "换到较小的设备后，如何核验性能、质量和隐私？",
+    "outcome": "对照卸载、量化与剪枝三种改造，给出回归样本和设备限制。",
+    "topics": ["offload", "adapters", "compression", "on-device"]
+  },
+  {
+    "slug": "approval",
+    "track": "agent",
+    "title": "澄清、拒绝和人工接管",
+    "question": "什么情况下助手应该提问，什么情况下应该交还决定权？",
+    "outcome": "列出信息不足、未经授权、证据不足三类情形的交互方案。",
+    "topics": ["clarification", "human", "reliance", "refusal"]
+  },
+  {
+    "slug": "screens",
+    "track": "agent",
+    "title": "浏览器、手机与具身操作",
+    "question": "怎样判断看见正确对象、选中正确对象和完成操作？",
+    "outcome": "为一个界面变化的任务设计感知、动作与结果三层校验。",
+    "topics": ["visual", "web", "mobile", "embodied"]
+  },
+  {
+    "slug": "private-data",
+    "track": "infra",
+    "title": "数据贡献、隐私与遗忘",
+    "question": "训练用了谁的数据，承诺的隐私和删除怎样复核？",
+    "outcome": "区分数据贡献估计、训练隐私和删除验证各自需要的证据。",
+    "topics": ["attribution", "dp", "federated", "erasure"]
+  },
+  {
+    "slug": "delivery",
+    "track": "infra",
+    "title": "模型交付与供应链",
+    "question": "收到一个权重文件后，怎样核对来源、版本与发布记录？",
+    "outcome": "建立一份从语料来源到发布制品的核验清单，标注责任方。",
+    "topics": ["lineage", "artifacts", "release", "watermark"]
+  },
+  {
+    "slug": "drift",
+    "track": "infra",
+    "title": "数据质量与线上漂移",
+    "question": "总体指标没有下降，为什么一部分请求的体验变差了？",
+    "outcome": "设计标签复核、异常筛选和分组监控表，给每类告警指定复核动作。",
+    "topics": ["annotation", "sanitization", "operations", "ood", "subgroups"]
+  },
+  {
+    "slug": "audit",
+    "track": "infra",
+    "title": "从评测分数到可验证结论",
+    "question": "榜单、解释和证明分别能支持什么结论？",
+    "outcome": "把一项模型声明拆成评测、解释、行为证书和执行完整性四类证据。",
+    "topics": ["contamination", "explanations", "certification", "verification"]
+  },
+  {
+    "slug": "rl",
+    "track": "agent",
+    "title": "强化学习与奖励可靠性",
+    "question": "策略更会得分以后，怎样检验它仍在完成正确的目标？",
+    "outcome": "写一份比较离线估值、反馈偏差、奖励漂移与训练版本的实验计划。",
+    "topics": ["safe-rl", "offline", "oversight", "preferences", "reward-audit", "rl-systems"]
+  },
+  {
+    "slug": "workflows",
+    "track": "agent",
+    "title": "长任务与跨语言工作流",
+    "question": "一个助手能否在真实团队里持续交付可核验的结果？",
+    "outcome": "设计有多语言需求、代码交付、超时和中途恢复条件的验收任务。",
+    "topics": ["coding", "horizon", "multilingual", "assurance"]
+  }
+]
