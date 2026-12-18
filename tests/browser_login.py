@@ -101,6 +101,14 @@ def start(root):
             expect(tab.locator("h1")).to_have_text("登录阅读站")
             tab.locator("a.primary").click()
             expect(tab.locator(".profile")).to_contain_text("reader-test")
+            for width, height in [(981, 630), (1440, 960), (1366, 768), (1280, 720)]:
+                tab.set_viewport_size({"width": width, "height": height})
+                expect(tab.locator(".profile")).to_be_in_viewport(ratio=1)
+                expect(tab.locator("#bottom .theme-picker")).to_be_in_viewport(ratio=1)
+                if height >= 720:
+                    expect(tab.locator("#nav [data-work=settings]")).to_be_in_viewport(
+                        ratio=1
+                    )
             tab.goto(url + "/#library?topic=serving")
             tab.locator(".pick h3 button").first.click()
             tab.locator("#note").fill("阅读进度跨设备验证")

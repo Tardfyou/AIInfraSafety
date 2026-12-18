@@ -28,7 +28,7 @@ function band(days, rows, key, name) {
   const lines = [-0.83, -0.55, -0.28, 0.28, 0.55, 0.83]
     .map(
       (a) =>
-        `<path d="M${edge(a).join('L')}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width=".68"/>`,
+        `<path class="${sum && Math.abs(a) === 0.83 ? 'trace' : ''}" d="M${edge(a).join('L')}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width=".68"/>`,
     )
     .join('');
   const waveform = `<svg class="density" viewBox="0 0 840 40" preserveAspectRatio="none" aria-hidden="true"><path d="M${edge(-1).join('L')} L${edge(1).reverse().join(' L')}Z" fill="currentColor" fill-opacity=".082" stroke="currentColor" stroke-opacity=".4" stroke-width=".8"/>${lines}<path d="M0 20H840" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 5" stroke-width=".7"/></svg>`;

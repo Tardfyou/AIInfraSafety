@@ -33,19 +33,20 @@ def exercise(url, screens):
         # Sample draw calls, without depending on hardware-specific pixel values.
         page.add_init_script("""(()=>{
            const original=CanvasRenderingContext2D.prototype.clearRect;
-           window.paints=0;
+           window.paints=window.skyPaints=0;
            CanvasRenderingContext2D.prototype.clearRect=function(...args){
              if (this.canvas.isConnected) window.paints++;
+             if (this.canvas.isConnected && this.canvas.matches(".sky-front")) window.skyPaints++;
              return original.apply(this,args);
            };
         })()""")
         return page
 
-    def stable(page):
+    def stable(page, counter="window.paints"):
         page.wait_for_timeout(340)
-        start = page.evaluate("window.paints")
+        start = page.evaluate(counter)
         page.wait_for_timeout(300)
-        assert page.evaluate("window.paints") == start, "background scene did not stop"
+        assert page.evaluate(counter) == start, "background scene did not stop"
 
     def active(page):
         start = page.evaluate("window.paints")
@@ -88,7 +89,8 @@ def exercise(url, screens):
         page.wait_for_timeout(870)
         loc("[data-sky=shape]").click()
         loc("[data-do=pause]").click()
-        stable(page)
+        stable(page, "window.skyPaints")
+        active(page)  # Seven-day chart keeps moving when only the sky is paused.
         page.locator("[data-do=pause]").click()
         loc("[data-sky=expand]").click()
         expect(loc("#skybox")).to_be_visible()
@@ -153,6 +155,15 @@ def exercise(url, screens):
 
         page.goto(url + "/#hot")
         expect(loc(".stream-panel")).to_be_visible()
+        expect(loc(".streams-graph .ribbon-lights")).to_be_visible()
+        active(page)
+        signal = loc(".ribbon-lights").evaluate("el=>el.toDataURL()")
+        page.wait_for_timeout(240)
+        assert signal != loc(".ribbon-lights").evaluate("el=>el.toDataURL()")
+        loc("[data-current]").click()
+        stable(page)
+        loc("[data-current]").click()
+        active(page)
         ribbons = loc(".stream-path")
         assert ribbons.count() > 0
         step = ribbons.first
@@ -274,6 +285,25 @@ def exercise(url, screens):
                     and box["bottom"] <= bounds["y"] + bounds["height"] + 1
                 ), (size, box)
             pg.close()
+        landscape = watch(browser.new_page(locale="zh-CN", is_mobile=True, has_touch=True))
+        landscape.goto(url + "/#home", wait_until="networkidle")
+        landscape.locator("[data-sky=expand]").tap()
+        for w, ht in [(568, 320), (667, 375), (844, 390), (320, 486), (768, 550)]:
+            landscape.set_viewport_size({"width": w, "height": ht})
+            expect(landscape.locator("#skybox")).to_be_visible()
+            assert landscape.locator(".sky-list").evaluate("el=>el.clientHeight>100")
+            assert landscape.locator(".node-5").evaluate(
+                """el=>el.getBoundingClientRect().bottom <=
+                       document.querySelector('.sky-zoom').getBoundingClientRect().top"""
+            )
+            width(landscape)
+        landscape.locator("[data-sky=expand]").tap()
+        landscape.set_viewport_size({"width": 844, "height": 390})
+        landscape.goto(url + "/#atlas")
+        landscape.locator("[data-map=large]").tap()
+        expect(landscape.locator(".atlas-layout")).to_be_in_viewport(ratio=1)
+        landscape.locator("[data-map=large]").tap()
+        landscape.close()
         browser.close()
         fallback = p.chromium.launch(args=["--disable-webgl"])
         pg = watch(fallback.new_page(viewport={"width": 1280, "height": 900}))

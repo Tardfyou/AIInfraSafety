@@ -91,7 +91,7 @@ export function navigation(view, params, o, status) {
       <button data-work="settings">${icon('filter', 17)}阅读偏好与快捷键</button></div>`;
   const scheme = localStorage.getItem('infra-theme') || 'system';
   const account = status.account
-    ? `<button data-do="devices" class="profile"><b>${h(status.account.login[0])}</b><span>${h(status.account.login)}<small>站点所有者</small></span>${icon('right', 15)}</button>`
+    ? `<button data-do="devices" class="profile" aria-label="${h(status.account.login)} · 站点所有者，管理登录设备"><b aria-hidden="true">${h(status.account.login[0])}</b><span>${h(status.account.login)}<small>站点所有者</small></span>${icon('right', 15)}</button>`
     : '';
   const bottom = `${account}<div class="sync-stamp"><button id="updated" data-do="sources">${dot('agent')}信源状态</button>
     <a href="#sources" class="sync-grid" title="${status.healthy} 个信源可用，${status.errors} 个等待重试">${Array.from({ length: status.sources }, (_, i) => `<i class="${i < status.healthy ? 'ready' : i < status.healthy + status.errors ? 'pending' : ''}"></i>`).join('')}</a></div>
@@ -522,7 +522,7 @@ export function about(s, o) {
     <p class="eyebrow">AIINFRA<span>SAFETY</span>　 /　 ABOUT</p>
     <h2>把分散的安全研究，<br>汇成每天的一份阅读清单。</h2>
     <p>这里记录智能体与 AI 基础设施安全。每条资料保留出处，方便从一则简报回到原始研究和项目公告。</p>
-    ${sourcesArt()}
+    <div class="sources-wave">${sourcesArt()}</div>
     <div class="source-tally">${[
       ['sources', '个订阅源', s.sources],
       ['news', '条动态', c.news],

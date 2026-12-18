@@ -25,7 +25,7 @@ AI Safety HOT 的公开仓库主要提供归档、Agent 技能和接口文档。
 登录页、星图、路线地图、模型和图表由本项目编写代码绘制。界面截图使用隔离的演示数据和公开题录。
 
 - [Geist 与 Geist Mono](https://github.com/vercel/geist-font) 的拉丁字符可变字体来自 Fontsource 的 [Geist](https://www.npmjs.com/package/@fontsource-variable/geist) 和 [Geist Mono](https://www.npmjs.com/package/@fontsource-variable/geist-mono) 5.3.1 包。原始 WOFF2 文件随站点提供，采用 SIL Open Font License 1.1，见 [Geist 许可](radar/static/fonts/geist-OFL.txt)和 [Geist Mono 许可](radar/static/fonts/geist-mono-OFL.txt)。
-- GitHub 登录按钮使用 [Primer Octicons](https://github.com/primer/octicons) 19.44.0 的 `mark-github-16`，保留 [MIT 许可](radar/static/Octicons-LICENSE.txt)。GitHub 名称与标志归 GitHub 所有。
+- GitHub 登录按钮使用 [Primer Octicons](https://github.com/primer/octicons) 19.44.0 的 `mark-github-24`，保留 [MIT 许可](radar/static/Octicons-LICENSE.txt)。GitHub 名称与标志归 GitHub 所有。
 
 ## 技术依赖
 

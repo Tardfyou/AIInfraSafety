@@ -13,6 +13,7 @@ import { illustrations } from './models.js';
 import { diagrams } from './diagrams.js';
 import { createMap } from './map-view.js';
 import { topicFlow, activateFlow } from './topics-flow.js';
+import { currents } from './currents.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -478,6 +479,14 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
     $('#filter-sources').value = term;
     filterSources();
   } else mountList(result);
+  if (['home', 'hot', 'about', 'daily'].includes(view)) {
+    const clean = stopped;
+    const stopFlow = currents(view);
+    stopped = () => {
+      stopFlow();
+      clean();
+    };
+  }
   if (view === 'library' || view === 'desk') {
     const stage = $('#content');
     const clean = stopped;

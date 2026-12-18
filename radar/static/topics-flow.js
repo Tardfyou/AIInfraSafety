@@ -75,7 +75,7 @@ export function topicFlow(rows, params) {
       : '';
   return `<section class="panel stream-panel">
     <div class="panel-head"><h2>${icon('route', 19)}热点主题分布</h2><span>近 72 小时 · ${rows.length} 个热点</span>
-    <span class="push"></span>${action}</div>
+    <span class="push"></span>${action}<button data-current class="plain" aria-label="暂停流线动效">${icon('pause', 15)}</button></div>
     <div class="streams-graph" data-bands="${Math.max(top.length, outlets.length)}">
       <div class="stream-inputs">${left}</div>
       <svg viewBox="0 0 470 ${height}" preserveAspectRatio="none" aria-label="当前列表内主题与类型的关联" class="stream-ribbons">
