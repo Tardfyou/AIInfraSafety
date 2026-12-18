@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import base64
+import gzip
+import hashlib
 import time
+from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlsplit
 
-from flask import Flask, Response, abort, g, jsonify, request
+from flask import Flask, Response, abort, g, jsonify, render_template, request
 
 from . import (
     batches,
@@ -93,8 +98,48 @@ def status(conn, sync, translator, full=False):
     return result
 
 
+@lru_cache(maxsize=64)
+def compressed_asset(content):
+    return gzip.compress(content, compresslevel=6, mtime=0)
+
+
+def encode_asset(response):
+    """Compress only public code and CSS. Keep private responses and ranges untouched."""
+    if request.endpoint != "static" or response.mimetype not in {
+        "text/css",
+        "application/javascript",
+        "text/javascript",
+    }:
+        return
+    response.vary.add("Accept-Encoding")
+    if (
+        response.status_code != 200
+        or request.method not in ("GET", "HEAD")
+        or request.headers.get("Range")
+        or response.headers.get("Content-Encoding")
+        or not 1024 <= (response.content_length or 0) <= 256 * 1024
+        or request.accept_encodings["gzip"] <= 0
+    ):
+        return
+    response.direct_passthrough = False
+    content = response.get_data()
+    body = compressed_asset(content)
+    if len(body) < len(content):
+        response.set_data(body)
+        response.headers["Content-Encoding"] = "gzip"
+        response.headers.pop("Accept-Ranges", None)
+        etag, _ = response.get_etag()
+        if etag:
+            response.set_etag(etag, weak=True)
+
+
 def create_app(sync=None, translator=None, *, auth_settings=None, provider=None):
     app = Flask(__name__, static_url_path="/assets", static_folder="static")
+    # A simultaneous network interruption can drop all separate CSS/JS responses.
+    # Pin only this immutable, local theme and retry script in the HTML policy.
+    boot = (Path(app.static_folder) / "theme.js").read_text(encoding="utf-8")
+    digest = base64.b64encode(hashlib.sha256(boot.encode()).digest()).decode("ascii")
+    app.jinja_env.globals["reader_bootstrap"] = boot
     app.config.update(
         MAX_CONTENT_LENGTH=32000, TRUSTED_HOSTS=["localhost", "127.0.0.1", "[::1]"]
     )
@@ -125,6 +170,7 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
 
     @app.after_request
     def protections(response):
+        encode_asset(response)
         if (
             request.method in ("POST", "PATCH", "DELETE")
             and request.path.startswith("/api/")
@@ -146,7 +192,7 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
                 "Referrer-Policy": "no-referrer",
                 "X-Frame-Options": "DENY",
                 "Cross-Origin-Resource-Policy": "same-origin",
-                "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action "
+                "Content-Security-Policy": f"default-src 'self'; script-src 'self' 'sha256-{digest}'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action "
                 + form_action,
                 "Cache-Control": "no-cache"
                 if request.path.startswith("/assets/")
@@ -173,7 +219,7 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     @app.get("/")
     @app.get("/zh")
     def index():
-        return app.send_static_file("index.html")
+        return render_template("index.html")
 
     @app.get("/healthz")
     def health():

@@ -29,6 +29,21 @@
     localStorage.setItem('infra-motion', value);
     motion();
   };
+  // Both the login form and the library can retry a missing style independently.
+  window.addEventListener(
+    'error',
+    (event) => {
+      const css = event.target;
+      if (!css?.matches?.('link[rel=stylesheet]') || css.dataset.retried) return;
+      css.dataset.retried = '1';
+      const retry = () => {
+        css.href = new URL(css.href).pathname + '?retry=1';
+      };
+      if (navigator.onLine) setTimeout(retry, 350);
+      else window.addEventListener('online', retry, { once: true });
+    },
+    true,
+  );
   // Keep a local fragment through a login round trip. Never pass it to the provider.
   const key = 'infra-resume';
   if (
@@ -48,16 +63,6 @@
     window.addEventListener(
       'error',
       (e) => {
-        if (e.target?.matches?.('link[rel=stylesheet]')) {
-          const css = e.target;
-          if (!css.dataset.retried) {
-            css.dataset.retried = '1';
-            setTimeout(() => {
-              css.href = new URL(css.href).pathname + '?retry=1';
-            }, 350);
-          }
-          return;
-        }
         if (interrupted || !e.target?.matches?.('script[type=module]')) return;
         interrupted = true;
         setTimeout(() => {
@@ -65,11 +70,18 @@
           if (!status) return;
           const now = Date.now(),
             key = 'infra-boot-retry';
-          if (navigator.onLine && now - Number(sessionStorage.getItem(key)) > 30000) {
-            status.textContent = '连接中断，正在重试…';
-            sessionStorage.setItem(key, String(now));
-            location.reload();
-          } else status.textContent = '部分页面文件加载失败。请检查网络后重试。';
+          const retry = () => {
+            if (now - Number(sessionStorage.getItem(key)) > 30000) {
+              status.textContent = '连接中断，正在重试…';
+              sessionStorage.setItem(key, String(Date.now()));
+              location.reload();
+            } else status.textContent = '部分页面文件加载失败。请检查网络后重试。';
+          };
+          if (navigator.onLine) retry();
+          else {
+            status.textContent = '网络已中断，恢复后会重试。';
+            window.addEventListener('online', retry, { once: true });
+          }
         }, 350);
       },
       true,

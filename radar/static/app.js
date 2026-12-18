@@ -109,8 +109,26 @@ async function request(path, method = 'GET', data) {
   try {
     res = await fetch(path, opts);
   } catch (err) {
-    if (method !== 'GET' || !navigator.onLine) throw err;
+    const noteWrite =
+      method === 'PATCH' &&
+      /^\/api\/items\/[a-f0-9]{24}$/.test(path) &&
+      typeof data?.note === 'string' &&
+      Number.isInteger(data.revision) &&
+      Object.keys(data).every((k) => ['note', 'saved', 'revision'].includes(k));
+    if ((method !== 'GET' && !noteWrite) || !navigator.onLine) throw err;
     await new Promise((resolve) => setTimeout(resolve, 320));
+    if (noteWrite) {
+      // A disconnect can also mean the write succeeded but its response was lost.
+      // Only repeat a write against an unchanged revision, never against a newer note.
+      const current = await request(path);
+      if (
+        current.note === data.note.trim() &&
+        (data.saved === undefined || Boolean(current.saved_at) === data.saved)
+      )
+        return current;
+      if (current.revision !== data.revision)
+        throw Object.assign(new Error('另一台设备已修改这篇笔记，请先处理冲突'), { code: 'note_conflict' });
+    }
     res = await fetch(path, opts);
   }
   if (res.status === 401) {
@@ -558,6 +576,7 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
     work.filterDirectory();
   }
   if (reset || resume) window.scrollTo({ top: resume?.top || 0, behavior: 'instant' });
+  sessionStorage.removeItem('infra-boot-retry');
   if (!keepLimit && !resume) effects.enterPage(view);
   lastTranslation = status.translation.count;
   nextReload = false;
@@ -619,7 +638,14 @@ async function editItem(id, payload) {
   )
     nextReload = true;
   if (!dialog.open && nextReload) await displayPage({ reset: false, keepLimit: true });
-  else await updateOverview();
+  else if ('note' in payload) {
+    // The note has already been acknowledged even if refreshing counts fails.
+    try {
+      await updateOverview();
+    } catch {
+      nextReload = true;
+    }
+  } else await updateOverview();
   return item;
 }
 let noteTimer,

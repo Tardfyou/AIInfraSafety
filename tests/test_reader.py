@@ -1,3 +1,7 @@
+import base64
+import gzip
+import hashlib
+import re
 import sqlite3
 import tempfile
 import time
@@ -56,6 +60,47 @@ class Database(unittest.TestCase):
 
     def patch(self, id, **payload):
         return self.client.patch("/api/items/" + id, json=payload, headers=HEADERS)
+
+    def test_public_script_compression_and_caching(self):
+        plain = {"Accept-Encoding": "gzip;q=0, identity"}
+        compressed = {"Accept-Encoding": "gzip, deflate"}
+        for path in ("/assets/app.js", "/assets/visual.css"):
+            with self.client.get(path, headers=plain) as source:
+                original = source.data
+                self.assertNotIn("Content-Encoding", source.headers)
+                self.assertIn("Accept-Encoding", source.vary)
+            with self.client.get(path, headers=compressed) as res:
+                self.assertEqual(res.headers["Content-Encoding"], "gzip")
+                self.assertLess(len(res.data), len(original))
+                self.assertEqual(gzip.decompress(res.data), original)
+                tag = res.headers["ETag"]
+                size = len(res.data)
+            with self.client.head(path, headers=compressed) as head:
+                self.assertEqual(head.content_length, size)
+            with self.client.get(
+                path, headers={**compressed, "If-None-Match": tag}
+            ) as cached:
+                self.assertEqual(cached.status_code, 304)
+                self.assertIn("Accept-Encoding", cached.vary)
+            with self.client.get(
+                path, headers={**compressed, "Range": "bytes=0-10"}
+            ) as partial:
+                self.assertEqual(partial.status_code, 206)
+                self.assertEqual(partial.data, original[:11])
+                self.assertNotIn("Content-Encoding", partial.headers)
+        for path in ("/", "/api/reading.json", "/assets/fonts/geist.woff2"):
+            with self.client.get(path, headers=compressed) as resp:
+                self.assertNotIn("Content-Encoding", resp.headers)
+
+    def test_bootstrap_is_pinned_and_self_contained(self):
+        with self.client.get("/") as page:
+            inline = re.findall(rb"<script>(.*?)</script>", page.data, re.S)
+            self.assertEqual(len(inline), 1)
+            self.assertIn(b"infra-boot-retry", inline[0])
+            digest = base64.b64encode(hashlib.sha256(inline[0]).digest()).decode()
+            policy = page.headers["Content-Security-Policy"]
+            self.assertIn("script-src 'self' 'sha256-" + digest + "'", policy)
+            self.assertNotIn("'unsafe-inline'", policy)
 
     def test_reads_and_search(self):
         self.assertEqual(self.client.get("/api/items?q=授权").json["total"], 1)

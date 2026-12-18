@@ -121,9 +121,31 @@ def start(root):
                 expect(tab.locator("#nav [data-work=settings]")).to_be_in_viewport(ratio=1)
         tab.goto(url + "/#library?topic=serving")
         tab.locator(".pick h3 button").first.click()
+        # Exercise both sides of an interrupted write in this disposable database.
+        deliveries = []
+
+        def interrupt_note(route):
+            req = route.request
+            if req.method != "PATCH" or "note" not in req.post_data_json:
+                return route.continue_()
+            deliveries.append(req.post_data_json["note"])
+            if len(deliveries) == 1:
+                return route.abort("connectionreset")
+            if len(deliveries) == 3:
+                assert route.fetch().ok
+                return route.abort("connectionreset")
+            return route.continue_()
+
+        tab.route("**/api/items/*", interrupt_note)
+        tab.locator("#note").fill("第一版")
+        tab.locator("#notes button").click()
+        expect(tab.locator("#note-status")).to_have_text("已保存至本机")
         tab.locator("#note").fill("阅读进度跨设备验证")
         tab.locator("#notes button").click()
         expect(tab.locator("#note-status")).to_have_text("已保存至本机")
+        assert deliveries == ["第一版", "第一版", "阅读进度跨设备验证"]
+        expect(tab.locator("#notes")).to_have_attribute("data-revision", "2")
+        tab.unroute("**/api/items/*", interrupt_note)
         tab.locator("#drawer [data-state=archived]").click()
         expect(tab.locator("#drawer [data-state=archived]")).to_have_text("取消归档")
         first.close()
@@ -139,8 +161,25 @@ def start(root):
             lambda route: route.abort("internetdisconnected"),
             times=1,
         )
-        tab.goto(url + "/#plans?program=serving")
+        # Use a new document, not a hash-only navigation that reuses cached modules.
+        tab.goto(url + "/zh#plans?program=serving")
         expect(tab.locator(".chapter-item")).to_have_count(8)
+        assert provider.requests == 1
+        blocked = []
+
+        def interrupt_asset(route):
+            blocked.append(route.request.url.rsplit("/", 1)[-1])
+            route.abort("connectionreset")
+
+        for asset in ("app.js", "ui.css", "visual.css", "atlas.css"):
+            tab.route("**/assets/" + asset, interrupt_asset, times=1)
+        tab.goto(url + "/#library?topic=kv")
+        expect(tab.locator(".path-intro h2")).to_contain_text("KV 缓存", timeout=10000)
+        assert sorted(blocked) == ["app.js", "atlas.css", "ui.css", "visual.css"]
+        assert (
+            tab.evaluate("getComputedStyle(document.querySelector('#stage')).display")
+            != "none"
+        )
         assert provider.requests == 1
         second, other = page("profile2")
         other.goto(url + "/#saved?shelf=archive")
