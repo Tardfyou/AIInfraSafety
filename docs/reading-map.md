@@ -151,9 +151,9 @@ AI Infra 安全有 44 条路线，Agent 安全有 36 条。每条路线的前两
 2. **Transformer**　[Attention Is All You Need](https://arxiv.org/abs/1706.03762) · [NeurIPS 2017](https://proceedings.neurips.cc/paper_files/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html) · 模型结构
 3. **Ray**　[Ray: A Distributed Framework for Emerging AI Applications](https://www.usenix.org/conference/osdi18/presentation/moritz) · OSDI 2018 · 分布式运行时
 4. **Scaling Laws**　[Scaling Laws for Neural Language Models](https://arxiv.org/abs/2001.08361) · arXiv 2020 · 规模分析
-5. **Chinchilla**　[Training Compute-Optimal Large Language Models](https://arxiv.org/abs/2203.15556) · [NeurIPS 2022](https://proceedings.neurips.cc/paper_files/paper/2022/hash/c1e2faff6f588870935f114ebe04a3e5-Abstract-Conference.html) · 计算最优训练
+5. **Chinchilla**　[Training Compute-Optimal Large Language Models](https://arxiv.org/abs/2203.15556) · [NeurIPS 2022 · An empirical analysis of compute-optimal large language model training](https://proceedings.neurips.cc/paper_files/paper/2022/hash/c1e2faff6f588870935f114ebe04a3e5-Abstract-Conference.html) · 计算最优训练
 6. **MLPerf Training**　[MLPerf Training Benchmark](https://arxiv.org/abs/1910.01500) · [MLSys 2020](https://proceedings.mlsys.org/paper_files/paper/2020/file/411e39b117e885341f25efb8912945f7-Paper.pdf) · 训练基准
-7. **MLPerf Inference**　[MLPerf Inference Benchmark](https://arxiv.org/abs/1911.02549) · [ISCA 2020](https://ieeexplore.ieee.org/document/9138989/) · 推理基准
+7. **MLPerf Inference**　[MLPerf Inference Benchmark](https://arxiv.org/abs/1911.02549) · [ISCA 2020](https://doi.org/10.1109/ISCA45697.2020.00045) · 推理基准
 8. **Distributed LLM Training Survey**　[Efficient Training of Large Language Models on Distributed Infrastructures: A Survey](https://arxiv.org/abs/2407.20018) · arXiv 2024 · 领域综述
 
 **读后自测**　为一篇系统论文填一页实验卡，记录研究问题、模型与负载、硬件、瓶颈、基线、主要指标和不能外推的边界。
@@ -174,7 +174,7 @@ AI Infra 安全有 44 条路线，Agent 安全有 36 条。每条路线的前两
 2. **Tensor Comprehensions**　[Tensor Comprehensions: Framework-Agnostic High-Performance Machine Learning Abstractions](https://arxiv.org/abs/1802.04730) · arXiv 2018 · 张量表达
 3. **TVM**　[TVM: An Automated End-to-End Optimizing Compiler for Deep Learning](https://www.usenix.org/conference/osdi18/presentation/chen) · OSDI 2018 · 编译系统
 4. **Triton**　[Triton: an intermediate language and compiler for tiled neural network computations](https://doi.org/10.1145/3315508.3329973) · MAPL 2019 · 内核编译
-5. **MLIR**　[MLIR: A Compiler Infrastructure for the End of Moore's Law](https://arxiv.org/abs/2002.11054) · [CGO 2021](https://doi.org/10.1109/cgo51591.2021.9370308) · 中间表示
+5. **MLIR**　[MLIR: A Compiler Infrastructure for the End of Moore's Law](https://arxiv.org/abs/2002.11054) · [CGO 2021 · MLIR: Scaling Compiler Infrastructure for Domain Specific Computation](https://doi.org/10.1109/cgo51591.2021.9370308) · 中间表示
 6. **Ansor**　[Ansor: Generating High-Performance Tensor Programs for Deep Learning](https://www.usenix.org/conference/osdi20/presentation/zheng) · OSDI 2020 · 自动调优
 7. **TensorIR**　[TensorIR: An Abstraction for Automatic Tensorized Program Optimization](https://arxiv.org/abs/2207.04296) · [ASPLOS 2023](https://doi.org/10.1145/3575693.3576933) · 程序变换
 8. **FlashInfer**　[FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving](https://arxiv.org/abs/2501.01005) · [MLSys 2025](https://proceedings.mlsys.org/paper_files/paper/2025/hash/dbf02b21d77409a2db30e56866a8ab3a-Abstract-Conference.html) · 推理运行时
@@ -406,7 +406,7 @@ KV 已成为跨层存储和计算节点移动的有状态资源。共享越深�
 4. **SmoothQuant**　[SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models](https://arxiv.org/abs/2211.10438) · [ICML 2023](https://proceedings.mlr.press/v202/xiao23c.html) · 激活平滑
 5. **QLoRA**　[QLoRA: Efficient Finetuning of Quantized LLMs](https://arxiv.org/abs/2305.14314) · [NeurIPS 2023](https://proceedings.neurips.cc/paper_files/paper/2023/hash/1feb87871436031bdc0f2beaa62a049b-Abstract-Conference.html) · 低比特微调
 6. **Punica**　[Punica: Multi-Tenant LoRA Serving](https://arxiv.org/abs/2310.18547) · [MLSys 2024](https://proceedings.mlsys.org/paper_files/paper/2024/hash/054de805fcceb78a201f5e9d53c85908-Abstract-Conference.html) · 多租户执行
-7. **S-LoRA**　[S-LoRA: Serving Thousands of Concurrent LoRA Adapters](https://arxiv.org/abs/2311.03285) · [MLSys 2024](https://proceedings.mlsys.org/paper_files/paper/2024/hash/906419cd502575b617cc489a1a696a67-Abstract-Conference.html) · 统一分页
+7. **S-LoRA**　[S-LoRA: Serving Thousands of Concurrent LoRA Adapters](https://arxiv.org/abs/2311.03285) · [MLSys 2024 · SLoRA: Scalable Serving of Thousands of LoRA Adapters](https://proceedings.mlsys.org/paper_files/paper/2024/hash/906419cd502575b617cc489a1a696a67-Abstract-Conference.html) · 统一分页
 8. **dLoRA**　[dLoRA: Dynamically Orchestrating Requests and Adapters for LoRA LLM Serving](https://www.usenix.org/conference/osdi24/presentation/wu-bingyang) · OSDI 2024 · 动态放置
 
 **读后自测**　为两个租户共用基座的服务写一份版本清单，列出可共用的只读数据，以及必须独立授权和回收的对象。
@@ -656,7 +656,7 @@ KV 已成为跨层存储和计算节点移动的有状态资源。共享越深�
 1. **Influence Functions**　[Understanding Black-box Predictions via Influence Functions](https://arxiv.org/abs/1703.04730) · [ICML 2017](https://proceedings.mlr.press/v70/koh17a.html) · 影响函数
 2. **Data Shapley**　[Data Shapley: Equitable Valuation of Data for Machine Learning](https://arxiv.org/abs/1904.02868) · [ICML 2019](https://proceedings.mlr.press/v97/ghorbani19c.html) · 数据估值
 3. **TracIn**　[Estimating Training Data Influence by Tracing Gradient Descent](https://arxiv.org/abs/2002.08484) · [NeurIPS 2020](https://proceedings.neurips.cc/paper_files/paper/2020/hash/e6385d39ec9394f2f3a354d9d2b88eec-Abstract.html) · 轨迹归因
-4. **Datamodels**　[Datamodels: Predicting Predictions from Training Data](https://arxiv.org/abs/2202.00622) · [ICML 2022](https://proceedings.mlr.press/v162/ilyas22a.html) · 子集对照
+4. **Datamodels**　[Datamodels: Predicting Predictions from Training Data](https://arxiv.org/abs/2202.00622) · [ICML 2022 · Datamodels: Understanding Predictions with Data and Data with Predictions](https://proceedings.mlr.press/v162/ilyas22a.html) · 子集对照
 5. **TRAK**　[TRAK: Attributing Model Behavior at Scale](https://arxiv.org/abs/2303.14186) · [ICML 2023](https://proceedings.mlr.press/v202/park23c.html) · 近似归因
 6. **Deduplication**　[Deduplicating Training Data Makes Language Models Better](https://arxiv.org/abs/2107.06499) · [ACL 2022](https://aclanthology.org/2022.acl-long.577/) · 重复检测
 7. **Deduplication and Privacy**　[Deduplicating Training Data Mitigates Privacy Risks in Language Models](https://arxiv.org/abs/2202.06539) · [ICML 2022](https://proceedings.mlr.press/v162/kandpal22a) · 隐私分析

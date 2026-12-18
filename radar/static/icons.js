@@ -1,5 +1,6 @@
 // Original 24 px line symbols. No webfont or third-party assets.
 const paths = {
+  list: 'M4 5h1 M4 12h1 M4 19h1 M9 5h11 M9 12h11 M9 19h11',
   checks: 'M3 7l2 2 4-5 M12 7h9 M3 17l2 2 4-5 M12 17h9',
   route:
     'M6 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5ZM18 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5ZM9 5.5h7a3.25 3.25 0 0 1 0 6.5H8a3.25 3.25 0 0 0 0 6.5h7',

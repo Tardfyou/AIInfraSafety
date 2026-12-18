@@ -148,6 +148,25 @@ class Workspace(unittest.TestCase):
             self.assertTrue(all("hits" not in r for r in rows))
         self.assertNotIn("笔记内容", self.client.get("/feed.xml?q=RAG").text)
 
+    def test_conference_version_and_preprint_both_find_the_same_record(self):
+        def first(q):
+            return self.client.get("/api/items", query_string={"q": q}).json["items"][0]
+
+        preprint = first('title:"A Compiler Infrastructure for the End of Moore"')
+        published = first(
+            'title:"Scaling Compiler Infrastructure for Domain Specific Computation"'
+        )
+        self.assertEqual(preprint["id"], published["id"])
+        self.assertEqual(published["hits"][0]["label"], "出版题名")
+        citation = self.client.get("/api/citations.bib?id=" + preprint["id"]).text
+        self.assertIn(published["publication_title"], citation)
+        tool = first('author:"Eric Hambro" title:Toolformer')
+        self.assertIn("Eric Hambro", tool["publication_authors"])
+        self.assertNotIn("Eric Hambro", tool["authors"])
+        self.assertIn(
+            "Eric Hambro", self.client.get("/api/citations.bib?id=" + tool["id"]).text
+        )
+
     def test_follow_separate_from_read_and_race(self):
         now = int(time.time()) - 360
         self.add(1, now)

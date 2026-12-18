@@ -313,7 +313,7 @@ function mountList(result) {
   if (view === 'library') {
     if (atDirectory()) {
       received = 0;
-      $('#content').innerHTML = library.overview(book, params);
+      $('#content').innerHTML = library.overview(book, params, overview.workspace.follows);
       return;
     }
     const g = book.paths.find((t) => t.slug === params.topic);
@@ -353,6 +353,7 @@ function mountList(result) {
 
 async function displayPage({ reset = true, keepLimit = false, resume = null } = {}) {
   const seq = ++rendering;
+  const directory = resume?.directory || (keepLimit ? directoryState() : null);
   const wanted = resume?.limit || (keepLimit ? received : 0);
   const limit = Math.max(20, Math.min(wanted, 80));
   const page = atDirectory()
@@ -419,6 +420,11 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
     filterSources();
   } else mountList(result);
   work.paint();
+  if (directory && $('#path-status')) {
+    $('#path-status').value = directory.scope;
+    $('#path-filter').value = directory.term;
+    work.filterDirectory();
+  }
   if (reset || resume) window.scrollTo({ top: resume?.top || 0, behavior: 'instant' });
   lastTranslation = status.translation.count;
   nextReload = false;
@@ -588,6 +594,9 @@ function menu(open) {
   $('[data-do="menu"]').setAttribute('aria-expanded', open);
   if (open) $('#side .brand').focus();
 }
+function directoryState() {
+  return $('#path-status') ? { scope: $('#path-status').value, term: $('#path-filter').value } : null;
+}
 async function route() {
   const { v, args, id, key } = locationState();
   menu(false);
@@ -595,7 +604,11 @@ async function route() {
   const resume = changed && history.state?.page === key ? positions.get(key) : null;
   if (changed && displayedKey) {
     positions.delete(displayedKey);
-    positions.set(displayedKey, { top: scrollY, limit: $('#list') ? received : 0 });
+    positions.set(displayedKey, {
+      top: scrollY,
+      limit: $('#list') ? received : 0,
+      directory: directoryState(),
+    });
     if (positions.size > 32) positions.delete(positions.keys().next().value);
   }
   if (changed || !id) await dismiss();

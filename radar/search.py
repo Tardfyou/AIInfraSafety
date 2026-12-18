@@ -70,9 +70,9 @@ TOKENS = re.compile(r'(-?)(?:(\w+)[:：](?=[^\s]))?(?:"([^"]+)"|“([^”]+)”|
 PUBLIC_FIELDS = (
     "i.name",
     "i.title",
-    "i.original",
+    "(i.original||char(10)||i.publication_title)",
     "t.zh_title",
-    "i.authors",
+    "(i.authors||char(10)||i.publication_authors)",
     "i.method",
     "i.route_title",
     "i.cluster",
@@ -126,8 +126,8 @@ def strings(row, private=False):
 
     return (
         (row["name"] or "").casefold(),
-        join("title", "original", "zh_title", "name"),
-        join("authors"),
+        join("title", "original", "zh_title", "name", "publication_title"),
+        join("authors", "publication_authors"),
         join("method", "route_title", "cluster"),
         join("venue", "source"),
         str(row["day"])[:4],
@@ -188,7 +188,9 @@ def highlights(row, query):
         (1, "标题", "zh_title"),
         (1, "标题", "title"),
         (1, "原题", "original"),
+        (1, "出版题名", "publication_title"),
         (2, "作者", "authors"),
+        (2, "出版作者", "publication_authors"),
         (3, "方法", "method"),
         (3, "路线", "route_title"),
         (3, "方向", "cluster"),

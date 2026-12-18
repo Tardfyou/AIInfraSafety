@@ -64,7 +64,13 @@ export function linkedSearch(p, placeholder) {
   return `<form id="library-query" role="search"><label>${icon('search', 16)}<input type="search" name="q" value="${h(p.q || '')}" placeholder="${h(placeholder)}" aria-label="${h(placeholder)}" maxlength="160"></label><button class="primary" type="submit">查找</button></form>`;
 }
 
-export function overview(book, p) {
+function segments(g) {
+  const names = { unread: '未读', later: '稍后读', reading: '阅读中', done: '已读' };
+  return `<span class="path-segments" aria-label="逐篇进度">${g.states.map((s, i) => `<i data-status="${s}" title="${h(g.keywords[i])} · ${names[s]}"></i>`).join('')}</span>`;
+}
+export function overview(book, p, subscriptions = []) {
+  const watching = new Set(subscriptions.map((f) => f.filters.topic));
+  const short = localStorage.getItem('infra-path-layout') === 'rows';
   const track = p.track === 'agent' ? 'agent' : 'infra';
   const paths = book.paths.filter((a) => a.track === track);
   const groups = [...new Set(paths.map((a) => a.cluster))];
@@ -93,9 +99,15 @@ export function overview(book, p) {
         <div class="progress-card"><small>${tracks[track]} · 阅读进度</small><b>${seen} <em>/ ${readings}</em></b><progress value="${seen}" max="${readings}" aria-label="方向阅读进度"></progress></div>
       </section>
       <div class="path-toc">${groups.map((group, i) => `<button data-section="study-${i}">${idx(i + 1)}　${h(group)}</button>`).join('')}<span class="push"></span><a href="#library?catalog=curated&amp;track=${track}">按论文浏览 ${icon('next', 15)}</a></div>
-      <div class="directory-tools"><label>${icon('search', 15)}<input id="path-filter" type="search" placeholder="快速定位路线、方法或代表作" aria-label="快速定位路线" autocomplete="off"></label><span id="path-matches">${paths.length} 条路线</span>
+      <div class="directory-tools"><label>${icon('search', 15)}<input id="path-filter" type="search" placeholder="快速定位路线、方法或代表作" aria-label="快速定位路线" autocomplete="off"></label>
+        <select id="path-status" aria-label="筛选路线进度"><option value="">全部进度</option><option value="watch">已关注</option><option value="reading">进行中</option><option value="new">尚未开始</option><option value="later">有稍后读</option><option value="done">已完成</option></select>
+        <div class="path-layout" role="group" aria-label="目录布局">${button('grid', '卡片视图', `data-layout="cards" aria-pressed="${!short}"`)}${button('list', '进度列表', `data-layout="rows" aria-pressed="${short}"`)}</div>
+        <span id="path-matches" aria-live="polite">${paths.length} 条路线</span>
         <a href="${book.plan ? '#plans?plan=' + book.plan.id : '#plans'}" class="link-btn directory-plan">${icon('route', 15)}${book.plan ? '当前计划 · ' + book.plan.done + '/' + book.plan.n : book.examples + ' 个选读专题'}</a>
         <button class="link-btn" data-work="import">${icon('import', 15)}导入文献</button></div>
+      <div id="no-paths" class="blank-state panel" hidden><h3>没有符合条件的路线</h3><p>可以尝试缩短关键词，或者切换方向。</p><button data-work="reset-paths" class="border-btn">清除筛选</button></div>
+      <div id="path-directory" data-display="${short ? 'rows' : 'cards'}">
+      <div class="path-legend">逐篇进度 <i data-status="done"></i> 已读 <i data-status="reading"></i> 阅读中 <i data-status="later"></i> 稍后读 <i data-status="unread"></i> 未读</div>
       ${groups
         .map(
           (group, i) =>
@@ -104,16 +116,16 @@ export function overview(book, p) {
               .map(
                 (
                   a,
-                ) => `<a class="path-card panel ${track}" data-path="${a.slug}" href="#library?topic=${a.slug}">
-        <div class="study-kicker">${a.first_year}–${a.last_year} <i></i> ${a.n} 篇 ${icon('external', 17)}</div>
+                ) => `<a class="path-card panel ${track}" data-path="${a.slug}" data-watch="${watching.has(a.slug)}" href="#library?topic=${a.slug}">
+        <div class="study-kicker">${a.first_year}–${a.last_year} <i></i> ${a.n} 篇 ${watching.has(a.slug) ? '<b>已关注</b>' : ''} ${icon('external', 17)}</div>
         <h3>${h(a.title)}</h3><p>${h(a.question)}</p>
         <div class="anchors">${glyph(paths.indexOf(a))}<span>${a.anchors.map(h).join('　·　')}</span></div>
-        ${progress(a.done, a.n)}</a>`,
+        ${progress(a.done, a.n)}${segments(a)}</a>`,
               )
               .join('')}</div></section>`,
         )
         .join('')}
-      <aside class="reading-help">按方法发展顺序编排，每条路线先读两篇入门。会议和期刊信息来自正式题录，只有开放版本时标出 arXiv。研究现状是基于所列论文的导读，点击题名可核对原题与出处。</aside>`
+      </div><aside class="reading-help">按方法发展顺序编排，每条路线先读两篇入门。会议和期刊信息来自正式题录，只有开放版本时标出 arXiv。研究现状是基于所列论文的导读，点击题名可核对原题与出处。</aside>`
         : '<div class="empty">该方向暂无可见路线。</div>'
     }`;
 }
@@ -205,10 +217,20 @@ export function pick(r, route = false) {
 
 export function pathDetail(r) {
   if (!r.topic) return '';
-  const links = (r.path || []).filter((n) => Math.abs(n.position - r.position) === 1);
+  const path = r.path || [];
+  const pos = path.findIndex((n) => n.id === r.id);
+  const links = pos < 0 ? [] : [path[pos - 1], path[pos + 1]].filter(Boolean);
   return `<section class="guide-inline"><a href="#library?topic=${r.topic}">${h(r.route_title)}　/　第 ${r.position} 篇 ${icon('external', 14)}</a>
    <h3>带着问题读</h3><p>${h(r.question)}</p>
    <div>${links.map((l) => `<button class="link-btn" data-open="${l.id}">${l.position < r.position ? '← 上篇' : '下篇 →'}　${h(l.name)}</button>`).join('')}</div>
+   ${
+     r.publication_title || r.publication_authors
+       ? `<details class="edition-note"><summary>预印本与出版版本有差异</summary>
+    ${r.publication_title ? `<p>出版题名　${h(r.publication_title)}</p>` : ''}
+    ${r.publication_authors ? `<p>出版署名　${h(r.publication_authors)}</p>` : ''}
+    <p>上方保留原文版本，复制引用和导出 BibTeX 时使用出版题录。</p></details>`
+       : ''
+   }
    <div>${r.publication ? ext(r.publication, '出版题录') : ''}${bib({ id: r.id }, '引用')}</div>
   </section>`;
 }

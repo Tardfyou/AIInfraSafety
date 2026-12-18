@@ -96,8 +96,10 @@ def install(conn):
                         p["venue"],
                         year,
                         p.get("publication", ""),
-                        p["title"],
-                        json.dumps(p["authors"], ensure_ascii=False),
+                        p.get("publication_title", p["title"]),
+                        json.dumps(
+                            p.get("publication_authors", p["authors"]), ensure_ascii=False
+                        ),
                     ),
                 )
     conn.execute("""DELETE FROM items WHERE seen=0 AND id NOT IN (SELECT item_id FROM picks)
@@ -120,12 +122,22 @@ def index(conn):
     edges = json.loads(db.get(conn, "reading_edges", "{}"))
     pills = {}
     for r in conn.execute(
-        "SELECT topic,id,name,method,position,read_at FROM personal WHERE topic IS NOT NULL AND hidden_at=0 ORDER BY position"
+        "SELECT topic,id,name,method,position,read_at,opened_at,queued_at FROM personal WHERE topic IS NOT NULL AND hidden_at=0 ORDER BY position"
     ):
         pills.setdefault(r["topic"], []).append(dict(r))
     for g in guides:
         choices = pills[g["slug"]]
         g["anchors"] = [x["name"] for x in choices[:3]]
+        g["states"] = [
+            "done"
+            if x["read_at"]
+            else "reading"
+            if x["opened_at"]
+            else "later"
+            if x["queued_at"]
+            else "unread"
+            for x in choices
+        ]
         g["keywords"] = [x["name"] + " " + x["method"] for x in choices]
         g["next_topics"] = edges.get(g["slug"], [])
         g["next"] = next((x for x in choices if not x["read_at"]), None)

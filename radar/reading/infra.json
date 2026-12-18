@@ -147,7 +147,8 @@
         "zh": "重新分配固定算力下的模型与数据预算",
         "method": "计算最优训练",
         "guide": "比较不同参数量和训练 token 数的组合，讨论同一计算预算下如何平衡模型规模和数据量。",
-        "question": "如果计入上线后的推理成本、去重与授权约束，部署方的目标是否仍是训练计算最优？"
+        "question": "如果计入上线后的推理成本、去重与授权约束，部署方的目标是否仍是训练计算最优？",
+        "publication_title": "An empirical analysis of compute-optimal large language model training"
       },
       {
         "title": "MLPerf Training Benchmark",
@@ -254,7 +255,7 @@
         "year": 2020,
         "venue": "ISCA",
         "url": "https://arxiv.org/abs/1911.02549",
-        "publication": "https://ieeexplore.ieee.org/document/9138989/",
+        "publication": "https://doi.org/10.1109/ISCA45697.2020.00045",
         "name": "MLPerf Inference",
         "zh": "用负载场景约束推理性能比较",
         "method": "推理基准",
@@ -408,7 +409,8 @@
         "zh": "用多层中间表示连接领域抽象",
         "method": "中间表示",
         "guide": "通过可扩展方言和渐进降级组织编译基础设施，为多类模型和加速器共享变换工具提供框架。",
-        "question": "在哪一层最容易验证形状、类型和内存约束？它们降级后还有哪些信息可用？"
+        "question": "在哪一层最容易验证形状、类型和内存约束？它们降级后还有哪些信息可用？",
+        "publication_title": "MLIR: Scaling Compiler Infrastructure for Domain Specific Computation"
       },
       {
         "title": "Ansor: Generating High-Performance Tensor Programs for Deep Learning",
@@ -2290,7 +2292,8 @@
         "zh": "统一调度适配器与 KV 缓存的显存",
         "method": "统一分页",
         "guide": "用统一内存池容纳尺寸不同的增量权重与缓存，并处理按需装载、多适配器批处理和张量并行。",
-        "question": "重点读适配器驻留与切换策略。冷门租户的等待和大规模装载压力是否被计入？"
+        "question": "重点读适配器驻留与切换策略。冷门租户的等待和大规模装载压力是否被计入？",
+        "publication_title": "SLoRA: Scalable Serving of Thousands of LoRA Adapters"
       },
       {
         "title": "dLoRA: Dynamically Orchestrating Requests and Adapters for LoRA LLM Serving",
@@ -4180,7 +4183,8 @@
         "zh": "用训练集成员关系预测模型输出",
         "method": "子集对照",
         "guide": "通过训练大量数据子集模型学习样本选择与预测之间的关系，为测量数据变动的效果建立可检验参照。",
-        "question": "注意重训次数与子集抽样分布。对小幅替换有效的模型能否外推到大规模删除？"
+        "question": "注意重训次数与子集抽样分布。对小幅替换有效的模型能否外推到大规模删除？",
+        "publication_title": "Datamodels: Understanding Predictions with Data and Data with Predictions"
       },
       {
         "title": "TRAK: Attributing Model Behavior at Scale",

@@ -144,7 +144,9 @@ CREATE VIEW personal AS
            coalesce((SELECT json_group_array(folder) FROM membership WHERE account=reader_id()
                     AND item_id=i.id),'[]') AS folders,
            p.topic,p.stage,p.position,p.method,p.name,p.guide,p.question,p.venue,p.year,
-           p.publication,g.title AS route_title,g.cluster
+           p.publication,g.title AS route_title,g.cluster,
+           CASE WHEN p.citation NOT IN(i.original,i.title) THEN p.citation ELSE '' END publication_title,
+           coalesce(p.author_list,'[]') publication_authors
        FROM items i LEFT JOIN reading r ON r.item_id=i.id AND r.account=reader_id()
        LEFT JOIN annotations a ON a.account=r.account AND a.item_id=r.item_id
        LEFT JOIN picks p ON p.item_id=i.id LEFT JOIN guides g ON g.slug=p.topic

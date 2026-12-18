@@ -42,6 +42,8 @@ def day(value):
 def export(row, private=True):
     r = dict(row)
     r["tags"] = json.loads(r["tags"])
+    names = " · ".join(json.loads(r.get("publication_authors", "[]")))
+    r["publication_authors"] = names if names != r.get("authors") else ""
     if private:
         r["folders"] = json.loads(r.get("folders", "[]"))
         r["labels"] = json.loads(r.get("labels", "[]"))

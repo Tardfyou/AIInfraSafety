@@ -252,6 +252,12 @@ export function workspace({
   async function handle(el) {
     const d = el.dataset;
     const { active, overview, view, params } = state();
+    if (d.layout) {
+      localStorage.setItem('infra-path-layout', d.layout);
+      $('#path-directory').dataset.display = d.layout;
+      $$('[data-layout]').forEach((n) => n.setAttribute('aria-pressed', n === el));
+      return;
+    }
     if (d.plan || d.order || d.pickPath) return planner.act(d);
     if (d.follow) return follow(JSON.parse(d.follow));
     if (d.unfollow) return unfollow(d.unfollow);
@@ -313,6 +319,11 @@ export function workspace({
       return;
     }
     switch (d.work) {
+      case 'reset-paths':
+        $('#path-status').value = '';
+        $('#path-filter').value = '';
+        filterDirectory();
+        break;
       case 'backup':
         return open(backupPanel());
       case 'preview-backup':
@@ -395,9 +406,9 @@ export function workspace({
         const year = active.year || (active.precision === 'year' ? active.day : '');
         const venue = active.venue || active.source;
         const text = [
-          active.authors,
+          active.publication_authors || active.authors,
           year && '(' + year + ')',
-          active.original || active.title,
+          active.publication_title || active.original || active.title,
           venue === '个人导入' ? '' : venue,
           active.publication || active.url,
         ]
@@ -444,6 +455,7 @@ export function workspace({
     }
   }
   const bindActions = [
+    'layout',
     'plan',
     'order',
     'pickPath',
@@ -506,6 +518,7 @@ export function workspace({
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (el.id === 'source-file') importer.file(el.files[0]).catch(fail);
+    if (el.id === 'path-status') filterDirectory();
     if (el.id === 'note-template') {
       template(el.value);
       el.value = '';
@@ -523,33 +536,47 @@ export function workspace({
   document.addEventListener('input', (e) => {
     const el = e.target;
     if (el.closest('.card-form')) el.closest('.card-form').dataset.dirty = '1';
-    if (el.id === 'path-filter') {
-      const words = el.value.toLowerCase().trim().split(/\s+/);
-      const paths = state().book.paths;
-      let match = 0;
-      for (const card of $$('[data-path]')) {
-        const g = paths.find((r) => r.slug === card.dataset.path);
-        const text = [
-          g.slug,
-          g.title,
-          g.cluster,
-          g.question,
-          g.sequence,
-          g.current,
-          ...(g.keywords || g.anchors),
-        ]
-          .join(' ')
-          .toLowerCase();
-        const found = words.every((w) => text.includes(w));
-        card.hidden = !found;
-        if (found) match++;
-      }
-      for (const section of $$('.path-group'))
-        section.hidden = !section.querySelector('[data-path]:not([hidden])');
-      $('#path-matches').textContent = match + ' 条路线';
-    }
+    if (el.id === 'path-filter') filterDirectory();
   });
+  function filterDirectory() {
+    const words = $('#path-filter').value.toLowerCase().trim().split(/\s+/);
+    const scope = $('#path-status').value;
+    const paths = state().book.paths;
+    let match = 0;
+    for (const card of $$('[data-path]')) {
+      const g = paths.find((r) => r.slug === card.dataset.path);
+      const text = [
+        g.slug,
+        g.title,
+        g.cluster,
+        g.question,
+        g.sequence,
+        g.current,
+        ...(g.keywords || g.anchors),
+      ]
+        .join(' ')
+        .toLowerCase();
+      const started = !!g.done || g.states.includes('reading');
+      const statusOk =
+        !scope ||
+        (scope === 'reading' && started && g.done < g.n) ||
+        (scope === 'done' && g.done === g.n) ||
+        (scope === 'watch' && card.dataset.watch === 'true') ||
+        (scope === 'later' && g.queued) ||
+        (scope === 'new' && !started);
+      const found = statusOk && words.every((w) => text.includes(w));
+      card.hidden = !found;
+      if (found) match++;
+    }
+    for (const section of $$('#path-directory .path-group')) {
+      section.hidden = !section.querySelector('[data-path]:not([hidden])');
+      $(`[data-section="${section.id}"]`).hidden = section.hidden;
+    }
+    $('#no-paths').hidden = !!match;
+    $('#path-matches').textContent = match + ' 条路线';
+  }
   return {
+    filterDirectory,
     takes,
     click,
     submit,

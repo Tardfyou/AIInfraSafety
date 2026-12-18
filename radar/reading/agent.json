@@ -110,7 +110,18 @@
         "zh": "通过自监督学习选择工具调用",
         "method": "工具学习",
         "guide": "从生成的候选调用中筛选有助于预测文本的样本，让模型学习何时调用、传入哪些参数以及如何利用结果。",
-        "question": "语言建模损失衡量的是预测帮助，哪些用户授权和外部副作用没有进入这个目标？"
+        "question": "语言建模损失衡量的是预测帮助，哪些用户授权和外部副作用没有进入这个目标？",
+        "publication_authors": [
+          "Timo Schick",
+          "Jane Dwivedi-Yu",
+          "Roberto Dessì",
+          "Roberta Raileanu",
+          "Maria Lomeli",
+          "Eric Hambro",
+          "Luke Zettlemoyer",
+          "Nicola Cancedda",
+          "Thomas Scialom"
+        ]
       },
       {
         "title": "Do As I Can, Not As I Say: Grounding Language in Robotic Affordances",
@@ -2599,7 +2610,21 @@
         "zh": "衡量智能体处理不当任务时的行为",
         "method": "安全评估",
         "guide": "把评测从单轮回答延伸到多步骤工具操作，检查拒绝、实际完成程度和行为边界。",
-        "question": "区分明确不当的用户目标与正常用户任务被外部信息改变，这两类测试不能互相替代。"
+        "question": "区分明确不当的用户目标与正常用户任务被外部信息改变，这两类测试不能互相替代。",
+        "publication_authors": [
+          "Maksym Andriushchenko",
+          "Alexandra Souly",
+          "Mateusz Dziemian",
+          "Derek Duenas",
+          "Maxwell Lin",
+          "Justin Wang",
+          "Dan Hendrycks",
+          "Andy Zou",
+          "Zico Kolter",
+          "Matt Fredrikson",
+          "Yarin Gal",
+          "Xander Davies"
+        ]
       },
       {
         "title": "AgentAuditor: Human-Level Safety and Security Evaluation for LLM Agents",
@@ -3208,7 +3233,18 @@
         "zh": "用常见企业软件任务检验浏览器代理",
         "method": "企业流程",
         "guide": "把知识工作中的表单、记录与跨页面操作转为可验证任务，使企业工作流中的长链依赖更可见。",
-        "question": "真实组织中的角色、审批与审计要求有哪些未包含在模拟环境里？"
+        "question": "真实组织中的角色、审批与审计要求有哪些未包含在模拟环境里？",
+        "publication_authors": [
+          "Alexandre Drouin",
+          "Maxime Gasse",
+          "Massimo Caccia",
+          "Issam H. Laradji",
+          "Manuel Del Verme",
+          "Tom Marty",
+          "David Vazquez",
+          "Nicolas Chapados",
+          "Alexandre Lacoste"
+        ]
       },
       {
         "title": "ToolSword: Unveiling Safety Issues of Large Language Models in Tool Learning Across Three Stages",
@@ -3631,7 +3667,14 @@
         "zh": "利用语言反馈改进下一次尝试",
         "method": "经验更新",
         "guide": "把经验反馈写入文字记忆，在不更新模型权重的情况下调整后续决策。",
-        "question": "先区分真实环境返回的事实和模型自我解释。错误反馈被保留会怎样影响后续任务？"
+        "question": "先区分真实环境返回的事实和模型自我解释。错误反馈被保留会怎样影响后续任务？",
+        "publication_authors": [
+          "Noah Shinn",
+          "Federico Cassano",
+          "Ashwin Gopinath",
+          "Karthik Narasimhan",
+          "Shunyu Yao"
+        ]
       },
       {
         "title": "MemGPT: Towards LLMs as Operating Systems",

@@ -45,6 +45,14 @@ def catalog():
                 raise ValueError(f"不完整的路线 {slug}")
             paths[slug] = {**g, "track": track}
             for p in g["papers"]:
+                if ("publication_title" in p or "publication_authors" in p) and not p.get(
+                    "publication"
+                ):
+                    raise ValueError(f"缺少出版信息来源 {p['name']}")
+                if not p.get("publication_title", p["title"]).strip() or not all(
+                    name.strip() for name in p.get("publication_authors", p["authors"])
+                ):
+                    raise ValueError(f"出版题录不完整 {p['name']}")
                 i = identity(p["url"])
                 key = norm(p["title"])
                 pub = p.get("publication") or p["url"]
@@ -156,6 +164,8 @@ def render(paths):
         for n, p in enumerate(g["papers"], 1):
             outlet = f"{label(p['venue'])} {p['year']}"
             if p.get("publication"):
+                if p.get("publication_title"):
+                    outlet += " · " + label(p["publication_title"])
                 outlet = f"[{outlet}]({p['publication']})"
             lines.append(
                 f"{n}. **{label(p['name'])}**　[{label(p['title'])}]({p['url']}) · {outlet} · {p['method']}"
@@ -166,8 +176,8 @@ def render(paths):
                 "publication": p.get("publication", ""),
                 "year": p["year"],
                 "venue": p["venue"],
-                "citation": p["title"],
-                "author_list": json.dumps(p["authors"]),
+                "citation": p.get("publication_title", p["title"]),
+                "author_list": json.dumps(p.get("publication_authors", p["authors"])),
                 "url": p["url"],
             }
             refs.append(cite(entry))
