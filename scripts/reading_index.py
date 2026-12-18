@@ -95,6 +95,9 @@ def render(paths):
         "- 研究训练可信性，可以从[训练并行](#parallel)读到[故障恢复](#resilience)、[可验证执行](#verification)和[模型制品](#artifacts)。",
         "- 第一次读智能体安全，可以从[智能体架构](#agency)读到[权限委托](#capabilities)、[指令分层](#injection)和[安全评测](#evaluation)。",
         "- 研究多智能体协作，可以从[编排与诊断](#multiagent)读到[身份传播](#delegation)、[情境隐私](#privacy)和[行为监控](#control)。",
+        "- 研究推理服务的真实开销，可以对照[加速器数据流](#accelerators)、[服务测量](#service-metrics)、[端侧推理](#on-device)和[能耗](#energy)。",
+        "- 判断评测结论能否复用，可以从[标注分歧](#annotation)读到[评测污染](#contamination)、[群体表现](#subgroups)和[裁判一致性](#judges)。",
+        "- 检查工具调用是否满足用户意图，可以从[主动澄清](#clarification)读到[结构化输出](#structured)、[手机操作](#mobile)和[长任务](#horizon)。",
         "",
     ]
     for key in ORDER:
@@ -117,11 +120,16 @@ def render(paths):
                 "",
                 g["sequence"],
                 "",
+                g["current"],
+                "",
             ]
         )
         for n, p in enumerate(g["papers"], 1):
+            outlet = f"{label(p['venue'])} {p['year']}"
+            if p.get("publication"):
+                outlet = f"[{outlet}]({p['publication']})"
             lines.append(
-                f"{n}. **{label(p['name'])}**　[{label(p['title'])}]({p['url']}) · {label(p['venue'])} {p['year']} · {p['method']}"
+                f"{n}. **{label(p['name'])}**　[{label(p['title'])}]({p['url']}) · {outlet} · {p['method']}"
             )
             entry = {
                 "item_id": identity(p["url"]),

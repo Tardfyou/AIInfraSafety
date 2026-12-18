@@ -36,7 +36,7 @@ class PersonalLibrary(unittest.TestCase):
 
     def test_catalog(self):
         self.assertEqual({g["slug"] for g in self.paths}, set(subjects.RULES))
-        self.assertEqual(len(self.paths), 50)
+        self.assertEqual(len(self.paths), 80)
         for p in self.paths:
             self.assertEqual(p["n"], 8)
             self.assertEqual(len(set(p["next_topics"])), 2)
@@ -77,13 +77,13 @@ class PersonalLibrary(unittest.TestCase):
         self.assertTrue(
             all("recent" not in g for g in data["paths"] if g["slug"] != "serving")
         )
-        self.assertEqual(self.client.get("/api/items?catalog=curated").json["total"], 400)
+        self.assertEqual(self.client.get("/api/items?catalog=curated").json["total"], 640)
         self.assertEqual(self.client.get("/api/items").json["total"], 1)
 
     def test_read_only_paper_tools_and_citations(self):
         self.edit(note="private topic note", read=True, archived=True)
         with patch.object(mcp, "DATA", db.DATA):
-            self.assertEqual(len(mcp.read("safety_papers", {})["paths"]), 50)
+            self.assertEqual(len(mcp.read("safety_papers", {})["paths"]), 80)
             rows = mcp.read("safety_papers", {"topic": "kv", "limit": 2})["items"]
             self.assertEqual([r["position"] for r in rows], [1, 2])
             self.assertTrue(all(not set(row).intersection(shelf.PRIVATE) for row in rows))
@@ -91,7 +91,7 @@ class PersonalLibrary(unittest.TestCase):
                 mcp.read("safety_papers", {"q": "private topic note"})["items"], []
             )
         refs = self.client.get("/api/citations.bib").text
-        self.assertEqual(refs.count("  author = {"), 400)
+        self.assertEqual(refs.count("  author = {"), 640)
         self.assertNotIn("private topic note", refs)
         self.assertIn("@article{", refs)
         self.assertIn("@inproceedings{", refs)

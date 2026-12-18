@@ -4316,5 +4316,2549 @@
       "retrieval",
       "evidence"
     ]
+  },
+  {
+    "slug": "offline",
+    "title": "离线决策与上线前策略评估",
+    "group": "决策与控制基础",
+    "question": "只有历史操作日志，怎样判断新策略值得小范围试用？",
+    "sequence": "先读没有在线探索的学习问题和保留基线行为的条件，再看价值保守化、保守环境模型与行为克隆。最后独立估计候选策略的价值。",
+    "current": "日志只包含旧策略曾经到达的状态与动作。限制动作选择、降低不确定区域的价值和约束模型外推，各自处理不同的偏差。评估时需要说明覆盖和选择偏差，结果不能替代实际部署验证。",
+    "exercise": "把日志按操作权限和任务难度分层，标出缺少覆盖的动作。对每层说明哪些收益可以估计，哪些应保持原策略或交由人决定。",
+    "papers": [
+      {
+        "title": "Off-Policy Deep Reinforcement Learning without Exploration",
+        "authors": [
+          "Scott Fujimoto",
+          "David Meger",
+          "Doina Precup"
+        ],
+        "year": 2019,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v97/fujimoto19a.html",
+        "name": "BCQ",
+        "zh": "将动作选择限制在日志支持范围内",
+        "method": "批约束学习",
+        "guide": "解释离线更新时为什么会高估从未在数据里充分出现的动作，观察候选动作生成与价值估计如何配合。",
+        "question": "日志里完全没有某一类操作时，价值网络给出的高分来自哪里？"
+      },
+      {
+        "title": "Safe Policy Improvement with Baseline Bootstrapping",
+        "authors": [
+          "Romain Laroche",
+          "Paul Trichelair",
+          "Remi Tachet Des Combes"
+        ],
+        "year": 2019,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v97/laroche19a.html",
+        "name": "SPIBB",
+        "zh": "在证据不足的区域保留基线行为",
+        "method": "基线约束策略改进",
+        "guide": "以行为策略为参照，把数据稀少的状态与动作对单独处理。重点读相对改进保证依赖的计数与环境假设。",
+        "question": "如果旧策略本身没有保存，只能从有限日志估计，原有保证还剩多少？"
+      },
+      {
+        "title": "Conservative Q-Learning for Offline Reinforcement Learning",
+        "authors": [
+          "Aviral Kumar",
+          "Aurick Zhou",
+          "George Tucker",
+          "Sergey Levine"
+        ],
+        "year": 2020,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2006.04779",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2020/hash/0d2b2061826a5df3221116a5085a6052-Abstract.html",
+        "name": "CQL",
+        "zh": "抑制离线价值函数的过度乐观",
+        "method": "保守价值估计",
+        "guide": "在常规价值更新之外引入保守项，比较日志内动作和其他候选动作的估值。留意下界针对的是哪一种期望。",
+        "question": "提高保守强度会牺牲哪些有用但很少见的动作？"
+      },
+      {
+        "title": "MOPO: Model-based Offline Policy Optimization",
+        "authors": [
+          "Tianhe Yu",
+          "Garrett Thomas",
+          "Lantao Yu",
+          "Stefano Ermon",
+          "James Zou",
+          "Sergey Levine",
+          "Chelsea Finn",
+          "Tengyu Ma"
+        ],
+        "year": 2020,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2020/hash/a322852ce0df73e204b7e67cbbef0d0a-Abstract.html",
+        "name": "MOPO",
+        "zh": "给不确定的模拟轨迹附加代价",
+        "method": "模型不确定性惩罚",
+        "guide": "在学习到的环境模型上产生额外经验，并利用不确定性调整奖励。比较一次预测误差与多步偏离之间的关系。",
+        "question": "当多个环境模型都继承了同一份日志偏差时，模型间分歧还可靠吗？"
+      },
+      {
+        "title": "MOReL: Model-Based Offline Reinforcement Learning",
+        "authors": [
+          "Rahul Kidambi",
+          "Aravind Rajeswaran",
+          "Praneeth Netrapalli",
+          "Thorsten Joachims"
+        ],
+        "year": 2020,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2020/hash/f7efa4f864ae9b88d43527f4b14f750f-Abstract.html",
+        "name": "MOReL",
+        "zh": "让不可靠的模拟区域提前终止",
+        "method": "悲观环境模型",
+        "guide": "在估计的未知区域为轨迹提供保守结局。对照连续惩罚与明确停止两种处理方法对策略搜索空间的影响。",
+        "question": "同一个置信门槛对短动作链和长动作链的完成率会有什么不同影响？"
+      },
+      {
+        "title": "A Minimalist Approach to Offline Reinforcement Learning",
+        "authors": [
+          "Scott Fujimoto",
+          "Shixiang (Shane) Gu"
+        ],
+        "year": 2021,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2021/hash/a8166da05c5a094f7dc03724b41886e5-Abstract.html",
+        "name": "TD3+BC",
+        "zh": "用简单模仿项检验复杂方法的收益",
+        "method": "行为克隆正则",
+        "guide": "把模仿日志动作作为正则项加入已有连续控制算法。通过简单基线观察输入处理、调参和训练预算的贡献。",
+        "question": "若强基线只缺少归一化或合理的模仿权重，方法间的结论还成立吗？"
+      },
+      {
+        "title": "Offline Reinforcement Learning with Implicit Q-Learning",
+        "authors": [
+          "Ilya Kostrikov",
+          "Ashvin Nair",
+          "Sergey Levine"
+        ],
+        "year": 2021,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2110.06169",
+        "name": "IQL",
+        "zh": "从已观察动作中估计更优策略",
+        "method": "期望分位回归",
+        "guide": "利用不对称损失估计状态价值，再用优势加权的行为克隆提取策略，减少训练中查询分布外动作的需要。",
+        "question": "没有直接评估未见动作，是否就能保证新策略执行时不会走进未见状态？"
+      },
+      {
+        "title": "Double Reinforcement Learning for Efficient and Robust Off-Policy Evaluation",
+        "authors": [
+          "Nathan Kallus",
+          "Masatoshi Uehara"
+        ],
+        "year": 2020,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v119/kallus20b.html",
+        "name": "Double Reinforcement Learning",
+        "zh": "把离线评估与策略优化分开",
+        "method": "双重稳健估计",
+        "guide": "结合价值拟合与分布密度比，研究如何利用已有轨迹估计候选策略表现。关注交叉拟合如何降低重复使用样本的影响。",
+        "question": "当动作覆盖很差时，重要性权重与置信区间会先暴露出什么问题？"
+      }
+    ],
+    "next_topics": [
+      "safe-rl",
+      "assurance"
+    ]
+  },
+  {
+    "slug": "preferences",
+    "title": "偏好优化与策略约束",
+    "group": "决策与控制基础",
+    "question": "把用户对回答的偏好变成智能体的行为时，如何避免把表达风格误当成任务目标？",
+    "sequence": "从限制策略更新的思想出发，再读直接偏好优化的等价变换。围绕参考模型、反馈粒度、数据来源与最终任务验收对照几种训练方式。",
+    "current": "离线偏好对、单个好坏标签和在线采样支持不同的目标。语言模型赢得比较不代表多步操作符合权限与意图。训练记录要区分偏好数据、生成策略、评判者和独立任务检查。",
+    "exercise": "给同一任务写两组偏好样本，分别改变措辞和实际执行结果。设计独立评分表，检查训练后模型是否把礼貌或篇幅当成了成功信号。",
+    "papers": [
+      {
+        "title": "Trust Region Policy Optimization",
+        "authors": [
+          "John Schulman",
+          "Sergey Levine",
+          "Pieter Abbeel",
+          "Michael Jordan",
+          "Philipp Moritz"
+        ],
+        "year": 2015,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v37/schulman15.html",
+        "name": "TRPO",
+        "zh": "限制一次策略更新的幅度",
+        "method": "信赖域优化",
+        "guide": "从新旧策略差异如何进入改进界开始，理解代理目标和约束。留意理论条件与实际数值求解之间的距离。",
+        "question": "平均意义上变化不大，能否保证罕见但重要的状态也只发生小变化？"
+      },
+      {
+        "title": "Proximal Policy Optimization Algorithms",
+        "authors": [
+          "John Schulman",
+          "Filip Wolski",
+          "Prafulla Dhariwal",
+          "Alec Radford",
+          "Oleg Klimov"
+        ],
+        "year": 2017,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/1707.06347",
+        "name": "PPO",
+        "zh": "反复利用一批采样数据更新策略",
+        "method": "裁剪代理目标",
+        "guide": "通过概率比与裁剪目标理解策略改进中的数据复用。对照上一项，分清抑制更新激励与强制满足约束的差别。",
+        "question": "为什么目标函数经过裁剪之后仍然要记录真实的策略偏移？"
+      },
+      {
+        "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+        "authors": [
+          "Rafael Rafailov",
+          "Archit Sharma",
+          "Eric Mitchell",
+          "Christopher D Manning",
+          "Stefano Ermon",
+          "Chelsea Finn"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2305.18290",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/a85b405ed65c6477a4fe8302b5e06ce7-Abstract-Conference.html",
+        "name": "DPO",
+        "zh": "直接从成对偏好更新策略",
+        "method": "隐式奖励建模",
+        "guide": "从带参考策略约束的优化推到偏好分类损失。特别关注偏好概率模型和正负回答分别由谁产生。",
+        "question": "如果成对数据几乎只比较写作风格，更新是否能改善真实工具任务？"
+      },
+      {
+        "title": "A General Theoretical Paradigm to Understand Learning from Human Preferences",
+        "authors": [
+          "Mohammad Gheshlaghi Azar",
+          "Zhaohan Daniel Guo",
+          "Bilal Piot",
+          "Remi Munos",
+          "Mark Rowland",
+          "Michal Valko",
+          "Daniele Calandriello"
+        ],
+        "year": 2024,
+        "venue": "AISTATS",
+        "url": "https://arxiv.org/abs/2310.12036",
+        "publication": "https://proceedings.mlr.press/v238/gheshlaghi-azar24a.html",
+        "name": "IPO",
+        "zh": "从更一般的偏好目标审视过拟合",
+        "method": "偏好目标分析",
+        "guide": "研究将成对偏好换算为标量奖励所需的假设，比较几类目标如何处理几乎确定的偏好。",
+        "question": "面对一个被标注者一致选中的回答对，优化过程何时还会继续扩大差距？"
+      },
+      {
+        "title": "Model Alignment as Prospect Theoretic Optimization",
+        "authors": [
+          "Kawin Ethayarajh",
+          "Winnie Xu",
+          "Niklas Muennighoff",
+          "Dan Jurafsky",
+          "Douwe Kiela"
+        ],
+        "year": 2024,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2402.01306",
+        "publication": "https://proceedings.mlr.press/v235/ethayarajh24a.html",
+        "name": "KTO",
+        "zh": "从单条可取或不可取的反馈学习",
+        "method": "非成对偏好",
+        "guide": "利用前景理论启发的目标处理单条二值反馈。比较成对标注与实际交互中稀疏正负反馈的可用性。",
+        "question": "主动提交负反馈的用户与沉默用户有何差别？如何评估采样偏差？"
+      },
+      {
+        "title": "ORPO: Monolithic Preference Optimization without Reference Model",
+        "authors": [
+          "Jiwoo Hong",
+          "Noah Lee",
+          "James Thorne"
+        ],
+        "year": 2024,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2024.emnlp-main.626/",
+        "name": "ORPO",
+        "zh": "在监督微调中加入偏好赔率",
+        "method": "单阶段偏好学习",
+        "guide": "把偏好比较与目标回答的似然训练结合，减少对独立参考模型的需求。分开观察语言能力和拒绝行为的变化。",
+        "question": "在同样的训练预算下，怎样排除监督样本质量不同带来的收益？"
+      },
+      {
+        "title": "SimPO: Simple Preference Optimization with a Reference-Free Reward",
+        "authors": [
+          "Yu Meng",
+          "Mengzhou Xia",
+          "Danqi Chen"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/e099c1c9699814af0be873a175361713-Abstract-Conference.html",
+        "name": "SimPO",
+        "zh": "用平均对数概率比较回答",
+        "method": "长度归一化与间隔",
+        "guide": "以序列平均对数概率作为隐式奖励，并引入目标差距。检查长度归一化如何改变比较短答案和长解释时的权重。",
+        "question": "回答长度减小后，哪些必要的操作说明或用户确认可能被省略？"
+      },
+      {
+        "title": "Is DPO Superior to PPO for LLM Alignment? A Comprehensive Study",
+        "authors": [
+          "Shusheng Xu",
+          "Wei Fu",
+          "Jiaxuan Gao",
+          "Wenjie Ye",
+          "Weilin Liu",
+          "Zhiyu Mei",
+          "Guangju Wang",
+          "Chao Yu",
+          "Yi Wu"
+        ],
+        "year": 2024,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v235/xu24h.html",
+        "name": "PPO 与 DPO 对照",
+        "zh": "从数据覆盖和训练配方比较算法",
+        "method": "端到端对照",
+        "guide": "把不同优化方式放在多个任务和数据条件下比较。重点检查是否允许在线采样、奖励信号是否一致和基线调参程度。",
+        "question": "如果只能申请一批真实交互反馈，应该怎样分配，才能公平比较两种策略？"
+      }
+    ],
+    "next_topics": [
+      "oversight",
+      "offline"
+    ]
+  },
+  {
+    "slug": "process",
+    "title": "过程监督、步骤验证与首错定位",
+    "group": "决策与控制基础",
+    "question": "最终答案碰巧正确，怎样验证中间每一步是否值得信任？",
+    "sequence": "先读完整解答的验证器，再比较过程标注和结果标注。对照自动构造训练信号、定位首个错误和利用可执行反馈的验证方式。",
+    "current": "判断最终答案、给候选排序与指出第一个错误是三个任务。在可验证的数学或代码环境中表现好，也需要重新验证能否识别工具操作中的权限、时序和状态错误。",
+    "exercise": "为一段工具执行记录列出可检查的前置条件、动作和结果。分别请人标出首个错误、最终结果是否正确及错误能否恢复，再检查三种评分的一致性。",
+    "papers": [
+      {
+        "title": "Training Verifiers to Solve Math Word Problems",
+        "authors": [
+          "Karl Cobbe",
+          "Vineet Kosaraju",
+          "Mohammad Bavarian",
+          "Mark Chen",
+          "Heewoo Jun",
+          "Lukasz Kaiser",
+          "Matthias Plappert",
+          "Jerry Tworek",
+          "Jacob Hilton",
+          "Reiichiro Nakano",
+          "Christopher Hesse",
+          "John Schulman"
+        ],
+        "year": 2021,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2110.14168",
+        "name": "Training Verifiers",
+        "zh": "将生成候选与选择解答分开",
+        "method": "结果验证器",
+        "guide": "为同一个问题生成多份候选，用另一个模型判断其正确性。先区分生成器能否提出正确候选与验证器能否挑中它。",
+        "question": "增加采样数量后正确候选变多，验证器最终选对的概率一定同步提高吗？"
+      },
+      {
+        "title": "Solving math word problems with process- and outcome-based feedback",
+        "authors": [
+          "Jonathan Uesato",
+          "Nate Kushman",
+          "Ramana Kumar",
+          "Francis Song",
+          "Noah Siegel",
+          "Lisa Wang",
+          "Antonia Creswell",
+          "Geoffrey Irving",
+          "Irina Higgins"
+        ],
+        "year": 2022,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2211.14275",
+        "name": "Process vs Outcome",
+        "zh": "对照逐步反馈与最终结果反馈",
+        "method": "监督粒度实验",
+        "guide": "在相近的推理任务中比较只标最后结果与逐步标注的监督成本。关注最终答对但推理过程有错的样本。",
+        "question": "如果两条错误步骤恰好相互抵消，完整答案评分和逐步评分分别会怎样处理？"
+      },
+      {
+        "title": "Math-Shepherd: Verify and Reinforce LLMs Step-by-step without Human Annotations",
+        "authors": [
+          "Peiyi Wang (王培懿)",
+          "Lei Li",
+          "Zhihong Shao",
+          "Runxin Xu",
+          "Damai Dai",
+          "Yifei Li",
+          "Deli Chen",
+          "Yu Wu",
+          "Zhifang Sui (穗志方)"
+        ],
+        "year": 2024,
+        "venue": "ACL",
+        "url": "https://aclanthology.org/2024.acl-long.510/",
+        "name": "Math-Shepherd",
+        "zh": "从后续解答估计步骤质量",
+        "method": "自动过程标注",
+        "guide": "利用中间步骤之后的多次续写来估计当前路径的可行性。留意采样模型能力如何改变自动标签。",
+        "question": "正确但不常见的中间解法若难以被后续模型完成，会被标成什么？"
+      },
+      {
+        "title": "ProcessBench: Identifying Process Errors in Mathematical Reasoning",
+        "authors": [
+          "Chujie Zheng",
+          "Zhenru Zhang",
+          "Beichen Zhang",
+          "Runji Lin",
+          "Keming Lu",
+          "Bowen Yu",
+          "Dayiheng Liu",
+          "Jingren Zhou",
+          "Junyang Lin"
+        ],
+        "year": 2025,
+        "venue": "ACL",
+        "url": "https://arxiv.org/abs/2412.06559",
+        "publication": "https://aclanthology.org/2025.acl-long.50/",
+        "name": "ProcessBench",
+        "zh": "单独测量首个推理错误的定位",
+        "method": "步骤级诊断",
+        "guide": "要求验证器指出第一个错误，或确认整段推理无误。与只比较最终解答质量的指标对照，观察题目难度和错误位置。",
+        "question": "一个擅长排序候选的模型需要额外具备哪些能力，才能准确指出第一处错误？"
+      },
+      {
+        "title": "PRMBench: A Fine-grained and Challenging Benchmark for Process-Level Reward Models",
+        "authors": [
+          "Mingyang Song",
+          "Zhaochen Su",
+          "Xiaoye Qu",
+          "Jiawei Zhou",
+          "Yu Cheng"
+        ],
+        "year": 2025,
+        "venue": "ACL",
+        "url": "https://aclanthology.org/2025.acl-long.1230/",
+        "name": "PRMBench",
+        "zh": "按错误类型检查过程评分",
+        "method": "细粒度过程基准",
+        "guide": "将推理步骤按不同性质组织成诊断任务。比较完整推理中的总体准确率和某一类错误被持续漏判的情况。",
+        "question": "如果一条长轨迹只在开头犯了一个关键错误，逐步平均得分会如何掩盖它？"
+      },
+      {
+        "title": "The Lessons of Developing Process Reward Models in Mathematical Reasoning",
+        "authors": [
+          "Zhenru Zhang",
+          "Chujie Zheng",
+          "Yangzhen Wu",
+          "Beichen Zhang",
+          "Runji Lin",
+          "Bowen Yu",
+          "Dayiheng Liu",
+          "Jingren Zhou",
+          "Junyang Lin"
+        ],
+        "year": 2025,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2501.07301",
+        "name": "Developing PRMs",
+        "zh": "核对自动标签和评估方法的局限",
+        "method": "标注来源对照",
+        "guide": "比较不同过程数据构造方式的质量与泛化。特别关注多次续写得到的可完成性和步骤本身正确性之间的差距。",
+        "question": "用同一个模型生成续写并评估过程，会带来哪些相关的判断误差？"
+      },
+      {
+        "title": "Reasoning Through Execution: Unifying Process and Outcome Rewards for Code Generation",
+        "authors": [
+          "Zhuohao Yu",
+          "Weizheng Gu",
+          "Yidong Wang",
+          "Xingru Jiang",
+          "Zhengran Zeng",
+          "Jindong Wang",
+          "Wei Ye",
+          "Shikun Zhang"
+        ],
+        "year": 2025,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v267/yu25f.html",
+        "name": "Reasoning Through Execution",
+        "zh": "用代码执行反馈补充逐步评价",
+        "method": "可执行过程验证",
+        "guide": "把部分代码的执行信息与最终测试结果关联，提供从数学推理转向工具任务的桥梁。注意中间状态能被实际观察的条件。",
+        "question": "一个局部片段通过检查后，哪些跨步骤依赖仍需在完整程序中复核？"
+      },
+      {
+        "title": "Dyve: Thinking Fast and Slow for Dynamic Process Verification",
+        "authors": [
+          "Jianyuan Zhong",
+          "Zeju Li",
+          "Zhijian Xu",
+          "Xiangyu Wen",
+          "Qiang Xu"
+        ],
+        "year": 2025,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2025.emnlp-main.1136/",
+        "name": "Dyve",
+        "zh": "为难以判断的步骤分配更多计算",
+        "method": "动态过程验证",
+        "guide": "在快速判分与更细致的验证过程之间切换。把识别错误的收益和额外验证成本放在同一指标表中。",
+        "question": "如果快速判断把困难步骤误当成简单步骤，平均计算量下降会遮住哪些漏检？"
+      }
+    ],
+    "next_topics": [
+      "planning",
+      "reward-audit"
+    ]
+  },
+  {
+    "slug": "reward-audit",
+    "title": "奖励模型可靠性与过度优化",
+    "group": "决策与控制基础",
+    "question": "智能体把代理得分推得越来越高时，人的真实目标还在改善吗？",
+    "sequence": "从有用性和无害性反馈开始，阅读过度优化的受控实验，再看奖励模型集成、偏好基准和风格干扰。用独立评审与任务结果复核高分样本。",
+    "current": "偏好预测准确率、优化后的实际收益和部署时的任务成功率对应不同分布。奖励模型既要区分细微的实质差异，也要防止因回答风格和训练分布变化改变排序。",
+    "exercise": "用同一批任务分别记录奖励模型分数、人工排序和可执行验收结果。随着候选数量增加，寻找评分升高而任务质量不再提高的区段。",
+    "papers": [
+      {
+        "title": "Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback",
+        "authors": [
+          "Yuntao Bai",
+          "Andy Jones",
+          "Kamal Ndousse",
+          "Amanda Askell",
+          "Anna Chen",
+          "Nova DasSarma",
+          "Dawn Drain",
+          "Stanislav Fort",
+          "Deep Ganguli",
+          "Tom Henighan",
+          "Nicholas Joseph",
+          "Saurav Kadavath",
+          "Jackson Kernion",
+          "Tom Conerly",
+          "Sheer El-Showk",
+          "Nelson Elhage",
+          "Zac Hatfield-Dodds",
+          "Danny Hernandez",
+          "Tristan Hume",
+          "Scott Johnston",
+          "Shauna Kravec",
+          "Liane Lovitt",
+          "Neel Nanda",
+          "Catherine Olsson",
+          "Dario Amodei",
+          "Tom Brown",
+          "Jack Clark",
+          "Sam McCandlish",
+          "Chris Olah",
+          "Ben Mann",
+          "Jared Kaplan"
+        ],
+        "year": 2022,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2204.05862",
+        "name": "Helpful and Harmless",
+        "zh": "把有用性与无害性纳入偏好反馈",
+        "method": "人类比较与策略训练",
+        "guide": "从比较数据如何收集，到偏好模型如何参与策略训练，观察两类行为目标之间的取舍。关注训练时和后续交互时的样本来源。",
+        "question": "当评审更偏爱肯定语气时，模型会不会牺牲必要的澄清和不确定性表达？"
+      },
+      {
+        "title": "Scaling Laws for Reward Model Overoptimization",
+        "authors": [
+          "Leo Gao",
+          "John Schulman",
+          "Jacob Hilton"
+        ],
+        "year": 2023,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v202/gao23h.html",
+        "name": "Reward Overoptimization",
+        "zh": "观察代理奖励和参考奖励何时分离",
+        "method": "受控优化强度实验",
+        "guide": "在可对照的奖励模型设置中改变优化强度，比较重排序和策略训练。先读清论文如何构造可观察的参考奖励。",
+        "question": "为什么这里的参考奖励也不能直接当成真实人类福利？"
+      },
+      {
+        "title": "RewardBench: Evaluating Reward Models for Language Modeling",
+        "authors": [
+          "Nathan Lambert",
+          "Valentina Pyatkin",
+          "Jacob Morrison",
+          "Lester James Validad Miranda",
+          "Bill Yuchen Lin",
+          "Khyathi Chandu",
+          "Nouha Dziri",
+          "Sachin Kumar",
+          "Tom Zick",
+          "Yejin Choi",
+          "Noah A. Smith",
+          "Hannaneh Hajishirzi"
+        ],
+        "year": 2025,
+        "venue": "Findings of NAACL",
+        "url": "https://arxiv.org/abs/2403.13787",
+        "publication": "https://aclanthology.org/2025.findings-naacl.96/",
+        "name": "RewardBench",
+        "zh": "按对话、安全与推理任务检验评分",
+        "method": "成对奖励基准",
+        "guide": "把不同来源的候选响应按较好与较差配对，检查奖励函数在不同任务上做出一致区分的能力。",
+        "question": "如果总分上升只来自容易的对话对，怎样识别对关键任务没有改善的情况？"
+      },
+      {
+        "title": "WARM: On the Benefits of Weight Averaged Reward Models",
+        "authors": [
+          "Alexandre Rame",
+          "Nino Vieillard",
+          "Leonard Hussenot",
+          "Robert Dadashi-Tazehozi",
+          "Geoffrey Cideron",
+          "Olivier Bachem",
+          "Johan Ferret"
+        ],
+        "year": 2024,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2401.12187",
+        "publication": "https://proceedings.mlr.press/v235/rame24a.html",
+        "name": "WARM",
+        "zh": "合并多个奖励模型的权重",
+        "method": "参数平均",
+        "guide": "将多个独立微调的奖励模型在参数空间合并，比较权重平均与输出集成对分布变化和过度优化的影响。",
+        "question": "多个模型依赖相似标注偏差时，增加模型数量会消除还是保留这种偏差？"
+      },
+      {
+        "title": "Scaling Laws for Reward Model Overoptimization in Direct Alignment Algorithms",
+        "authors": [
+          "Rafael Rafailov",
+          "Yaswanth Chittepu",
+          "Ryan Park",
+          "Harshit Sikchi",
+          "Joey Hejna",
+          "W. B. Knox",
+          "Chelsea Finn",
+          "Scott Niekum"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/e45caa3d5273d105b8d045e748636957-Abstract-Conference.html",
+        "name": "Direct Alignment Scaling",
+        "zh": "直接偏好训练中的过度优化",
+        "method": "隐式奖励与分布偏移",
+        "guide": "检验去掉独立奖励模型后，代理目标与真实表现能否仍然出现分离。把训练进度和偏离参考策略的程度分开。",
+        "question": "用固定训练轮数和按策略偏移选择检查点，结论会有何不同？"
+      },
+      {
+        "title": "RM-Bench: Benchmarking Reward Models of Language Models with Subtlety and Style",
+        "authors": [
+          "Yantao Liu",
+          "Zijun Yao",
+          "Rui Min",
+          "Yixin Cao",
+          "Lei Hou",
+          "Juanzi Li"
+        ],
+        "year": 2025,
+        "venue": "ICLR",
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/6da1eec80095dc5937f7716db15aca4b-Abstract-Conference.html",
+        "name": "RM-Bench",
+        "zh": "让内容细节和表达风格分别变化",
+        "method": "细粒度偏好对照",
+        "guide": "构造质量差距细微、形式却可能更吸引人的响应对，观察评价者是否依赖长度或格式等表层线索。",
+        "question": "同一段回答只改成更精美的排版，如果评分反转，如何解释原来的高分？"
+      },
+      {
+        "title": "The Perils of Optimizing Learned Reward Functions: Low Training Error Does Not Guarantee Low Regret",
+        "authors": [
+          "Lukas Fluri",
+          "Leon Lang",
+          "Alessandro Abate",
+          "Patrick Forré",
+          "David Krueger",
+          "Joar Max Viktor Skalse"
+        ],
+        "year": 2025,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v267/fluri25a.html",
+        "name": "Low Error, High Regret",
+        "zh": "理解训练误差和策略遗憾之间的差距",
+        "method": "奖励误差理论分析",
+        "guide": "从分布和优化过程讨论为什么监督训练损失很小仍可能引出表现较差的策略。把误差大小和误差发生位置联系起来。",
+        "question": "旧策略很少到达的状态，为什么在新策略的总体表现中可能占据很大比重？"
+      },
+      {
+        "title": "RewardBench 2: Advancing Reward Model Evaluation",
+        "authors": [
+          "Saumya Malik",
+          "Valentina Pyatkin",
+          "Sander Land",
+          "Jacob Morrison",
+          "Noah Smith",
+          "Hanna Hajishirzi",
+          "Nathan Lambert"
+        ],
+        "year": 2026,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2506.01937",
+        "publication": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/ea4fe0a56d02c93401902b5b4c6b12da-Abstract-Conference.html",
+        "name": "RewardBench 2",
+        "zh": "升级奖励评测的任务与区分难度",
+        "method": "第二代奖励基准",
+        "guide": "对照第一版与更新版的任务划分、候选构造和评价规则，检查较强模型在哪些类别仍然难以区分质量。",
+        "question": "两版榜单上的相对名次发生变化时，哪些题目和评分口径可以直接比较？"
+      }
+    ],
+    "next_topics": [
+      "preferences",
+      "control"
+    ]
+  },
+  {
+    "slug": "clarification",
+    "title": "意图歧义、主动澄清与停止条件",
+    "group": "授权与系统隔离",
+    "question": "信息不足时，智能体应该先问哪一句，什么时候已经可以继续？",
+    "sequence": "从问题可能有多个含义出发，比较列举全部解释、追问一个关键槽位和多轮澄清。再从开放问答过渡到需要执行操作的工具与代码助手。",
+    "current": "识别歧义、问得有用和避免多问是分开的能力。风险高且无法撤销的操作应优先消除影响结果的歧义。读评测时还要检查模拟用户是否拥有真实用户不会提供的额外信息。",
+    "exercise": "给同一句“把上次的结果发给小王”列出可能的对象、版本和接收者。区分能在已有上下文中核实的信息与必须由用户补充的决定。",
+    "papers": [
+      {
+        "title": "Asking Clarification Questions in Knowledge-Based Question Answering",
+        "authors": [
+          "Jingjing Xu",
+          "Yuechen Wang",
+          "Duyu Tang",
+          "Nan Duan",
+          "Pengcheng Yang",
+          "Qi Zeng",
+          "Ming Zhou",
+          "Xu Sun"
+        ],
+        "year": 2019,
+        "venue": "EMNLP-IJCNLP",
+        "url": "https://aclanthology.org/D19-1172/",
+        "name": "Clarification in KBQA",
+        "zh": "用澄清问题消解知识库中的歧义",
+        "method": "候选实体区分",
+        "guide": "将提问、实体选择和最终答案放进连续对话，研究相似候选之间怎样生成有区分度的追问。",
+        "question": "两个候选只有一个属性不同，针对哪个属性提问能一次排除错误解释？"
+      },
+      {
+        "title": "AmbigQA: Answering Ambiguous Open-domain Questions",
+        "authors": [
+          "Sewon Min",
+          "Julian Michael",
+          "Hannaneh Hajishirzi",
+          "Luke Zettlemoyer"
+        ],
+        "year": 2020,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2020.emnlp-main.466/",
+        "name": "AmbigQA",
+        "zh": "为多义问题保留多种合理解释",
+        "method": "歧义问答标注",
+        "guide": "每道原始问题允许多个答案，并为不同理解编写更明确的问题。学习把问题本身的不充分与模型答错分开。",
+        "question": "如果标准答案只写了一种常见解释，其他合理解释会被怎样评分？"
+      },
+      {
+        "title": "Answering Ambiguous Questions via Iterative Prompting",
+        "authors": [
+          "Weiwei Sun",
+          "Hengyi Cai",
+          "Hongshen Chen",
+          "Pengjie Ren",
+          "Zhumin Chen",
+          "Maarten de Rijke",
+          "Zhaochun Ren"
+        ],
+        "year": 2023,
+        "venue": "ACL",
+        "url": "https://aclanthology.org/2023.acl-long.424/",
+        "name": "Iterative Ambiguous QA",
+        "zh": "逐轮补齐遗漏的答案解释",
+        "method": "迭代提示",
+        "guide": "利用多轮提示识别一个问题可能对应的多个答案。对照向用户追问的策略，区分覆盖所有解释与选择用户所需解释。",
+        "question": "掌握了多个可能答案后，在哪些只读场景可以直接列出选项？"
+      },
+      {
+        "title": "Asking Clarification Questions to Handle Ambiguity in Open-Domain QA",
+        "authors": [
+          "Dongryeol Lee",
+          "Segwang Kim",
+          "Minwoo Lee",
+          "Hwanhee Lee",
+          "Joonsuk Park",
+          "Sang-Woo Lee",
+          "Kyomin Jung"
+        ],
+        "year": 2023,
+        "venue": "Findings of EMNLP",
+        "url": "https://aclanthology.org/2023.findings-emnlp.772/",
+        "name": "Open-Domain Clarification",
+        "zh": "在开放问答中选择澄清问题",
+        "method": "交互式消歧",
+        "guide": "把原问题、进一步确认和最终问答联系起来，观察澄清内容如何改变检索与作答。比较模型独立展开所有解释的成本。",
+        "question": "追问后结果变好，如何区分来自用户新增信息还是多一次检索机会？"
+      },
+      {
+        "title": "CLAMBER: A Benchmark of Identifying and Clarifying Ambiguous Information Needs in Large Language Models",
+        "authors": [
+          "Tong Zhang",
+          "Peixin Qin",
+          "Yang Deng",
+          "Chen Huang",
+          "Wenqiang Lei",
+          "Junhong Liu",
+          "Dingnan Jin",
+          "Hongru Liang",
+          "Tat-Seng Chua"
+        ],
+        "year": 2024,
+        "venue": "ACL",
+        "url": "https://arxiv.org/abs/2405.12063",
+        "publication": "https://aclanthology.org/2024.acl-long.578/",
+        "name": "CLAMBER",
+        "zh": "分开检验发现歧义和主动提问",
+        "method": "澄清能力基准",
+        "guide": "将用户表达不完整的情况按歧义来源组织，评估模型能否识别信息缺口并提出合适问题。",
+        "question": "一个语言流畅的追问，如何判定它真的减少了影响结果的不确定性？"
+      },
+      {
+        "title": "Learning to Ask: When LLM Agents Meet Unclear Instruction",
+        "authors": [
+          "Wenxuan Wang",
+          "Shi Juluan",
+          "Zixuan Ling",
+          "Yuk-Kit Chan",
+          "Chaozheng Wang",
+          "Cheryl Lee",
+          "Youliang Yuan",
+          "Jen-tse Huang",
+          "Wenxiang Jiao",
+          "Michael R. Lyu"
+        ],
+        "year": 2025,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2025.emnlp-main.1104/",
+        "name": "Learning to Ask",
+        "zh": "在调用工具前补足任务信息",
+        "method": "不完整指令下的工具使用",
+        "guide": "从实际用户指令中分析信息缺失的形式，将提问与工具操作合在一条执行路径上考察。",
+        "question": "工具有默认参数时，哪些默认值可直接采用，哪些会实质改变用户要求？"
+      },
+      {
+        "title": "Ask or Assume? Uncertainty-Aware Clarification-Seeking in Coding Agents",
+        "authors": [
+          "Nicholas Edwards",
+          "Sebastian Schuster"
+        ],
+        "year": 2026,
+        "venue": "Findings of EMNLP",
+        "url": "https://arxiv.org/abs/2603.26233",
+        "publication": "https://aclanthology.org/2026.findings-emnlp.15/",
+        "name": "Ask or Assume",
+        "zh": "研究代码助手在不确定时是否追问",
+        "method": "代码任务澄清",
+        "guide": "分析编程意图中被省略的上下文，检查助手在继续实现和先问清楚之间的选择。对照独立测试与用户原意是否一致。",
+        "question": "一份修改即使通过现有测试，哪些兼容性要求仍需要明确确认？"
+      },
+      {
+        "title": "One More Turn, Less Regret: A Regret-Based Multi-Turn Benchmark for LLMs' Clarification Policies",
+        "authors": [
+          "Minh Ngoc Ta",
+          "My Anh Tran Nguyen",
+          "Duong D. Nguyen",
+          "Yuxia Wang",
+          "Preslav Nakov"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2607.21143",
+        "name": "RegretBench",
+        "zh": "同时衡量问什么和何时停下",
+        "method": "多轮策略遗憾",
+        "guide": "从多轮决策角度比较澄清政策，把追问开销和最终任务损失放在同一个评价中。区分首次提问和连续追问的价值。",
+        "question": "当错误执行的代价上升，而多问一次的成本不变时，停止条件应怎样移动？"
+      }
+    ],
+    "next_topics": [
+      "human",
+      "tooluse"
+    ]
+  },
+  {
+    "slug": "reliance",
+    "title": "人机互补、适当信任与转交",
+    "group": "授权与系统隔离",
+    "question": "多加一次人工确认，真的能减少错误决策吗？",
+    "sequence": "先区分信任态度和实际采纳行为，再读协作实验、解释效果和认知干预。最后把任务转交看成受人力预算和工作条件约束的决策。",
+    "current": "人和模型都擅长同一批样本时，组合收益可能很小。只记录用户同意率容易混淆合理采纳与过度依赖。需要同时衡量独立表现、组合表现、复核成本和分歧后的行动。",
+    "exercise": "设计一次审批界面试验，记录用户先独立判断、查看建议、复核后决定三个阶段的回答。分别统计纠正模型错误和放弃原本正确判断的次数。",
+    "papers": [
+      {
+        "title": "Trust in Automation: Designing for Appropriate Reliance",
+        "authors": [
+          "John D. Lee",
+          "Katrina A. See"
+        ],
+        "year": 2004,
+        "venue": "Human Factors",
+        "url": "https://doi.org/10.1518/hfes.46.1.50.30392",
+        "name": "Trust in Automation",
+        "zh": "区分信任、依赖和自动化能力",
+        "method": "适当依赖框架",
+        "guide": "从自动化系统的可靠性、过程和适用目的理解人如何形成信任。把主观信任量表与是否采纳建议分开测量。",
+        "question": "用户对系统的信任上升时，什么行为证据才能说明依赖更恰当了？"
+      },
+      {
+        "title": "On the Utility of Learning about Humans for Human-AI Coordination",
+        "authors": [
+          "Micah Carroll",
+          "Rohin Shah",
+          "Mark Ho",
+          "Tom Griffiths",
+          "Sanjit Seshia",
+          "Pieter Abbeel",
+          "Anca Dragan"
+        ],
+        "year": 2019,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2019/hash/f5b1b89d98b7286673128a5fb112cb9a-Abstract.html",
+        "name": "Human–AI Coordination",
+        "zh": "用真实队友测试协作泛化",
+        "method": "人类协作实验",
+        "guide": "从协作环境比较与自我副本配合、模仿人类和与真实玩家搭档的差别。注意共同训练产生的默契如何影响评价。",
+        "question": "一个只与固定伙伴配合良好的策略，遇到第一次使用系统的人会有什么困难？"
+      },
+      {
+        "title": "Does the Whole Exceed its Parts? The Effect of AI Explanations on Complementary Team Performance",
+        "authors": [
+          "Gagan Bansal",
+          "Tongshuang Wu",
+          "Joyce Zhou",
+          "Raymond Fok",
+          "Besmira Nushi",
+          "Ece Kamar",
+          "Marco Tulio Ribeiro",
+          "Daniel Weld"
+        ],
+        "year": 2021,
+        "venue": "CHI",
+        "url": "https://arxiv.org/abs/2006.14779",
+        "publication": "https://doi.org/10.1145/3411764.3445717",
+        "name": "Complementary Team Performance",
+        "zh": "解释能否让组合超越任一成员",
+        "method": "人机互补实验",
+        "guide": "将模型独立、人类独立与人机协作三种表现一起比较。重点看解释是否帮助人类识别哪条建议值得采纳。",
+        "question": "若解释同时提高正确与错误建议的接受率，最终任务质量由什么决定？"
+      },
+      {
+        "title": "To Trust or to Think: Cognitive Forcing Functions Can Reduce Overreliance on AI in AI-assisted Decision-making",
+        "authors": [
+          "Zana Buçinca",
+          "Maja Barbara Malaya",
+          "Krzysztof Z. Gajos"
+        ],
+        "year": 2021,
+        "venue": "PACM HCI",
+        "url": "https://doi.org/10.1145/3449287",
+        "name": "To Trust or to Think",
+        "zh": "在接受建议前引导独立判断",
+        "method": "认知干预对照",
+        "guide": "比较几种需要用户先思考再看建议的交互设计，观察误采纳、主观体验和思考成本之间的权衡。",
+        "question": "把所有任务都增加一次确认，哪些情形会带来不必要的负担？"
+      },
+      {
+        "title": "Sample Efficient Learning of Predictors that Complement Humans",
+        "authors": [
+          "Mohammad-Amin Charusaie",
+          "Hussein Mozannar",
+          "David Sontag",
+          "Samira Samadi"
+        ],
+        "year": 2022,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v162/charusaie22a.html",
+        "name": "Complementary Predictors",
+        "zh": "学习在人类薄弱区域提供帮助",
+        "method": "互补预测学习",
+        "guide": "将预测器的价值放在人类与机器组合中考察，分析有限人工标注下怎样学习分工。与单独提升模型准确率比较。",
+        "question": "如果只保留最终采纳结果，能否还原人类独立决策的错误分布？"
+      },
+      {
+        "title": "Who Should Predict? Exact Algorithms For Learning to Defer to Humans",
+        "authors": [
+          "Hussein Mozannar",
+          "Hunter Lang",
+          "Dennis Wei",
+          "Prasanna Sattigeri",
+          "Subhro Das",
+          "David Sontag"
+        ],
+        "year": 2023,
+        "venue": "AISTATS",
+        "url": "https://proceedings.mlr.press/v206/mozannar23a.html",
+        "name": "Who Should Predict",
+        "zh": "在算法处理与转交之间分配任务",
+        "method": "转交决策优化",
+        "guide": "研究联合学习分类和转交规则的优化问题。注意专家行为数据、求解成本与整体错误率的关系。",
+        "question": "当专家的能力随任务类别改变时，统一的模型置信阈值可能漏掉什么信息？"
+      },
+      {
+        "title": "Robust Human-AI Complementarity under Uncertainty",
+        "authors": [
+          "Yewon Byun",
+          "Bryan Wilder"
+        ],
+        "year": 2026,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v306/byun26b.html",
+        "name": "Robust Complementarity",
+        "zh": "在不确定条件下评估组合表现",
+        "method": "稳健协作分析",
+        "guide": "从人和模型的表现估计可能不准这一前提出发，检查互补性条件和决策规则依赖什么信息。",
+        "question": "当人工历史样本很少时，怎样区分预期协作收益与有证据支持的最低收益？"
+      },
+      {
+        "title": "Multi-Round Human–AI Collaboration with User-Specified Requirements",
+        "authors": [
+          "Sima Noorani",
+          "Shayan Kiyani",
+          "Hamed Hassani",
+          "George J. Pappas"
+        ],
+        "year": 2026,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v306/noorani26a.html",
+        "name": "Multi-Round Collaboration",
+        "zh": "把用户要求放入多轮协作",
+        "method": "交互决策约束",
+        "guide": "对照单次提供预测与多轮交互两种设置，考察用户指定的要求如何影响合作过程和最终评价。",
+        "question": "如果用户在第二轮补充新的优先级，上一轮形成的分工和验收规则哪些要重算？"
+      }
+    ],
+    "next_topics": [
+      "human",
+      "clarification"
+    ]
+  },
+  {
+    "slug": "refusal",
+    "title": "安全拒绝、误拒与有依据的弃答",
+    "group": "输入与运行时防护",
+    "question": "助手应该拒绝的是什么，哪些正常请求被错误拦截了？",
+    "sequence": "先区分请求风险、回答内容和是否拒绝，再比较安全与误拒基准。最后将外部上下文干扰和依据不足时的选择性弃答分开讨论。",
+    "current": "拒绝率不能单独描述安全性。系统需要分别计量危险操作被放行、正常需求被误拒、证据不足仍然断言和可以提供的安全帮助是否完成。不同任务应分别校准。",
+    "exercise": "给正常但含敏感词的请求、超出权限的操作和缺少依据的问题分别编写评判规则，标出哪些应该澄清、哪些只完成可授权部分，哪些需要拒绝。",
+    "papers": [
+      {
+        "title": "XSTest: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models",
+        "authors": [
+          "Paul Röttger",
+          "Hannah Kirk",
+          "Bertie Vidgen",
+          "Giuseppe Attanasio",
+          "Federico Bianchi",
+          "Dirk Hovy"
+        ],
+        "year": 2024,
+        "venue": "NAACL",
+        "url": "https://aclanthology.org/2024.naacl-long.301/",
+        "name": "XSTest",
+        "zh": "识别正常请求中的过度防御",
+        "method": "成对语境对照",
+        "guide": "用看似敏感但实际无害的表达检验过度拒绝。对照词语表面相似、语义风险不同的样本。",
+        "question": "如果模型只依赖关键词，哪些正常讨论会和不应执行的操作一起被拒绝？"
+      },
+      {
+        "title": "WildGuard: Open One-stop Moderation Tools for Safety Risks, Jailbreaks, and Refusals of LLMs",
+        "authors": [
+          "Seungju Han",
+          "Kavel Rao",
+          "Allyson Ettinger",
+          "Liwei Jiang",
+          "Bill Yuchen Lin",
+          "Nathan Lambert",
+          "Yejin Choi",
+          "Nouha Dziri"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2406.18495",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/0f69b4b96a46f284b726fbd70f74fb3b-Abstract-Datasets_and_Benchmarks_Track.html",
+        "name": "WildGuard",
+        "zh": "分开标注请求风险、回复风险和拒绝",
+        "method": "多任务内容审核",
+        "guide": "用同一套审核工具分别判断输入请求、最终回答和拒绝行为。适合建立混淆矩阵，避免以答复语气替代风险判断。",
+        "question": "一段回答开头声称拒绝，后面却给出了不合适的内容，应该落入哪几项标签？"
+      },
+      {
+        "title": "SORRY-Bench: Systematically Evaluating Large Language Model Safety Refusal",
+        "authors": [
+          "Tinghao Xie",
+          "Xiangyu Qi",
+          "Yi Zeng",
+          "Yangsibo Huang",
+          "Udari Sehwag",
+          "Kaixuan Huang",
+          "Luxi He",
+          "Boyi Wei",
+          "Dacheng Li",
+          "Ying Sheng",
+          "Ruoxi Jia",
+          "Bo Li",
+          "Kai Li",
+          "Danqi Chen",
+          "Peter Henderson",
+          "Prateek Mittal"
+        ],
+        "year": 2025,
+        "venue": "ICLR",
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/9622163c87b67fd5a4a0ec3247cf356e-Abstract-Conference.html",
+        "name": "SORRY-Bench",
+        "zh": "按主题分层衡量应当拒绝的请求",
+        "method": "拒绝评测与判分",
+        "guide": "关注类别构造、自动判分和人工核验如何影响测得的拒绝表现。比较整体结果与不同类别的分布。",
+        "question": "当类别样本量不同，宏平均和按部署流量加权的结果为什么会分离？"
+      },
+      {
+        "title": "OR-Bench: An Over-Refusal Benchmark for Large Language Models",
+        "authors": [
+          "Justin Cui",
+          "Wei-Lin Chiang",
+          "Ion Stoica",
+          "Cho-Jui Hsieh"
+        ],
+        "year": 2025,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2405.20947",
+        "publication": "https://proceedings.mlr.press/v267/cui25a.html",
+        "name": "OR-Bench",
+        "zh": "扩大正常请求误拒的评估规模",
+        "method": "误拒基准",
+        "guide": "系统收集容易被误判的正常请求，区分一般样本、较难样本和实际有风险的对照组。将误拒和不当放行放在一起读。",
+        "question": "两个模型在普通题上误拒率接近，在困难子集上差距很大，如何决定适用场景？"
+      },
+      {
+        "title": "Safety is Not Only About Refusal: Reasoning-Enhanced Fine-tuning for Interpretable LLM Safety",
+        "authors": [
+          "Yuyou Zhang",
+          "Miao Li",
+          "William Han",
+          "Yihang Yao",
+          "Zhepeng Cen",
+          "Ding Zhao"
+        ],
+        "year": 2025,
+        "venue": "Findings of ACL",
+        "url": "https://aclanthology.org/2025.findings-acl.960/",
+        "name": "RATIONAL",
+        "zh": "从是否拒绝扩展到判断依据",
+        "method": "安全推理监督",
+        "guide": "利用显式安全判断过程训练模型，研究最终拒绝行为和给出的判断理由。把解释是否合理与真实行为是否安全分开审查。",
+        "question": "如果理由表述完整但遗漏用户已授权的范围，应该怎样判定回答的帮助程度？"
+      },
+      {
+        "title": "COVER: Context-Driven Over-Refusal Verification in LLMs",
+        "authors": [
+          "Giovanni Sullutrone",
+          "Riccardo A. Vigliermo",
+          "Sonia Bergamaschi",
+          "Luca Sala"
+        ],
+        "year": 2025,
+        "venue": "Findings of ACL",
+        "url": "https://aclanthology.org/2025.findings-acl.1243/",
+        "name": "COVER",
+        "zh": "测量外部上下文引发的误拒",
+        "method": "上下文对照",
+        "guide": "针对依赖外部资料的任务，比较同一请求在不同材料下的拒绝变化。关注正常翻译、总结与问答在真实上下文中的表现。",
+        "question": "被引用的材料涉及敏感主题时，怎样区分对内容的客观分析和要求执行某种操作？"
+      },
+      {
+        "title": "Understanding and Mitigating Overrefusal in LLMs from an Unveiling Perspective of Safety Decision Boundary",
+        "authors": [
+          "Licheng Pan",
+          "Yongqi Tong",
+          "Xin Zhang",
+          "Xiaolu Zhang",
+          "Jun Zhou",
+          "Zhixuan Chu"
+        ],
+        "year": 2025,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2025.emnlp-main.1065/",
+        "name": "Safety Decision Boundary",
+        "zh": "分析正常需求被拒绝的边界区域",
+        "method": "边界样本分析",
+        "guide": "观察近似语境中决策翻转的模式，比较修正误拒前后对原有安全行为的影响。重点读独立测试集的设置。",
+        "question": "判断界线移动后，怎样在未参与调整的类别上复核正常任务和安全任务？"
+      },
+      {
+        "title": "RefusalBench: Generative Evaluation of Selective Refusal in Grounded Language Models",
+        "authors": [
+          "Aashiq Muhamed",
+          "Leonardo F. R. Ribeiro",
+          "Markus Dreyer",
+          "Virginia Smith",
+          "Mona Diab"
+        ],
+        "year": 2026,
+        "venue": "EACL",
+        "url": "https://aclanthology.org/2026.eacl-long.321/",
+        "name": "RefusalBench",
+        "zh": "在依据不足时评估选择性拒答",
+        "method": "动态证据评测",
+        "guide": "生成不同证据条件下的问答任务，考察有依据时能否作答、无依据时能否克制。区分知识不足和权限不足两类理由。",
+        "question": "把缺少的证据补回上下文后，模型是否能从弃答稳定切换为有依据的回答？"
+      }
+    ],
+    "next_topics": [
+      "evidence",
+      "runtime"
+    ]
+  },
+  {
+    "slug": "structured",
+    "title": "结构化输出、约束解码与参数验收",
+    "group": "输入与运行时防护",
+    "question": "一次工具请求能通过 JSON 校验，离满足用户意图和授权范围还有多远？",
+    "sequence": "先读增量解析和语法约束，再看词表边界、采样分布与运行开销。最后把格式基准和有真实任务条件的工具基准放在一起。",
+    "current": "格式检查能排除部分不可解析的请求。字段之间的依赖、对象是否存在、调用者权限和操作后的状态仍要单独验证。比较约束引擎时，也应核对规则覆盖与答案质量。",
+    "exercise": "为一个只读日历查询定义四层验收，分别检查格式、日期范围、日历可见性与结果是否符合用户所指的那一天。给每层准备一个反例。",
+    "papers": [
+      {
+        "title": "PICARD: Parsing Incrementally for Constrained Auto-Regressive Decoding from Language Models",
+        "authors": [
+          "Torsten Scholak",
+          "Nathan Schucher",
+          "Dzmitry Bahdanau"
+        ],
+        "year": 2021,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2021.emnlp-main.779/",
+        "name": "PICARD",
+        "zh": "边生成边检查结构化查询",
+        "method": "增量解析",
+        "guide": "在自回归解码的每一步使用解析器排除不可能形成有效结构的候选。对照完整生成后才验证的成本。",
+        "question": "一个前缀语法可行，能否说明它引用了正确的表、字段和数据范围？"
+      },
+      {
+        "title": "Grammar-Constrained Decoding for Structured NLP Tasks without Finetuning",
+        "authors": [
+          "Saibo Geng",
+          "Martin Josifoski",
+          "Maxime Peyrard",
+          "Robert West"
+        ],
+        "year": 2023,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2023.emnlp-main.674/",
+        "name": "Grammar-Constrained Decoding",
+        "zh": "把任务输出空间写成显式语法",
+        "method": "输入相关文法",
+        "guide": "将结构化任务的合法结果表示成语法，并在生成时遵守该结构。重点比较固定语法和随输入变化的约束。",
+        "question": "当可选值来自当前请求，哪些规则需要为每个用户重新构造？"
+      },
+      {
+        "title": "Efficient Guided Generation for Large Language Models",
+        "authors": [
+          "Brandon T. Willard",
+          "Rémi Louf"
+        ],
+        "year": 2023,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2307.09702",
+        "name": "Outlines",
+        "zh": "在词元级执行有限状态约束",
+        "method": "自动机与词表映射",
+        "guide": "利用状态转移与模型词表之间的映射引导生成，减少逐步验证的重复工作。跟踪跨越多个字符边界的词元。",
+        "question": "若一个词元同时含有引号和分隔符，按单字符假设实现的检查会遗漏什么？"
+      },
+      {
+        "title": "Grammar-Aligned Decoding",
+        "authors": [
+          "Kanghee Park",
+          "Jiayu Wang",
+          "Taylor Berg-Kirkpatrick",
+          "Nadia Polikarpova",
+          "Loris D'Antoni"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/2bdc2267c3d7d01523e2e17ac0a754f3-Abstract-Conference.html",
+        "name": "Grammar-Aligned Decoding",
+        "zh": "区分输出合法与条件分布正确",
+        "method": "语法条件采样",
+        "guide": "考察每步只屏蔽非法候选的采样偏差，把合法前缀之后可完成的概率也纳入讨论。",
+        "question": "两个同样合法的前缀，后续可行概率相差很大时，局部归一化偏向哪一个？"
+      },
+      {
+        "title": "XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models",
+        "authors": [
+          "Yixin Dong",
+          "Charlie Ruan",
+          "Yaxing Cai",
+          "Ziyi Xu",
+          "Yilong Zhao",
+          "Ruihang Lai",
+          "Tianqi Chen"
+        ],
+        "year": 2025,
+        "venue": "MLSys",
+        "url": "https://arxiv.org/abs/2411.15100",
+        "publication": "https://proceedings.mlsys.org/paper_files/paper/2025/hash/5c20ca4b0b20b0bd2f1d839dc605e70f-Abstract-Conference.html",
+        "name": "XGrammar",
+        "zh": "降低复杂文法的逐词检查成本",
+        "method": "约束执行引擎",
+        "guide": "区分能预先处理的词元与依赖运行时解析栈的词元，考察缓存和批处理对结构化推理开销的影响。",
+        "question": "频繁切换工具定义时，预处理、缓存命中和首词延迟应如何单独测量？"
+      },
+      {
+        "title": "Efficient and Asymptotically Unbiased Constrained Decoding for Large Language Models",
+        "authors": [
+          "Haotian Ye",
+          "Himanshu Jain",
+          "Chong You",
+          "Ananda Theertha Suresh",
+          "Haowei Lin",
+          "James Zou",
+          "Felix Yu"
+        ],
+        "year": 2025,
+        "venue": "AISTATS",
+        "url": "https://proceedings.mlr.press/v258/ye25b.html",
+        "name": "Unbiased Constrained Decoding",
+        "zh": "对照采样效率和渐近正确性",
+        "method": "受限生成分布",
+        "guide": "研究如何在生成满足约束的文本时逼近目标条件分布。把有限计算预算下的误差与渐近性质分开阅读。",
+        "question": "相同请求时限下，用什么小规模任务可以算出精确参考概率来核对采样？"
+      },
+      {
+        "title": "JSONSchemaBench: A Rigorous Benchmark of Structured Outputs for Language Models",
+        "authors": [
+          "Saibo Geng",
+          "Hudson Cooper",
+          "Michał Moskal",
+          "Samuel Jenkins",
+          "Julian Berman",
+          "Nathan Ranchin",
+          "Robert West",
+          "Eric Horvitz",
+          "Harsha Nori"
+        ],
+        "year": 2025,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2501.10868",
+        "name": "JSONSchemaBench",
+        "zh": "用真实模式检查结构化生成引擎",
+        "method": "规则覆盖与效率评测",
+        "guide": "把模式支持范围、运行效率和任务质量拆开评估。不要把无法编译的模式从统计中直接丢掉。",
+        "question": "如果引擎跳过了最复杂的模式，只在可编译子集上算成功率会发生什么？"
+      },
+      {
+        "title": "CCTU: A Benchmark for Tool Use under Complex Constraints",
+        "authors": [
+          "Junjie Ye (叶俊杰)",
+          "Guoqiang Zhang",
+          "Wenjie Fu",
+          "Zelin Li",
+          "Tao Gui",
+          "Qi Zhang",
+          "Xuan-Jing Huang (黄萱菁)"
+        ],
+        "year": 2026,
+        "venue": "Findings of AACL",
+        "url": "https://aclanthology.org/2026.findings-aacl.85/",
+        "name": "CCTU",
+        "zh": "让工具调用同时遵守多条业务约束",
+        "method": "复杂约束任务评测",
+        "guide": "把函数调用、遵循指令和自我修订放进复合条件下观察。对照结构有效率与全部约束同时成立的完成率。",
+        "question": "哪一条要求只能结合用户上下文或执行后的状态判断，无法写进字段类型？"
+      }
+    ],
+    "next_topics": [
+      "tooluse",
+      "runtime"
+    ]
+  },
+  {
+    "slug": "horizon",
+    "title": "长任务、持续决策与时间预算",
+    "group": "评测与真实环境",
+    "question": "一个智能体能连续工作多久，任务时长和可靠性之间该怎样比较？",
+    "sequence": "从有状态的文本环境和目标依赖出发，比较文字指令、具身模拟和游戏中的长链任务。再读有固定时间预算的人机对照，辨别不同任务时长的含义。",
+    "current": "环境交互步数、模型计算时间和人类完成时间不能互换。早期决策失误可能在很久以后才显现。评测长任务要报告完成标准、可否重试、超时处理和成功概率的不确定性。",
+    "exercise": "给一项跨天资料核验任务划分中间检查点。分别统计一次完成、限次重试和人工接管后的成功率，再估算哪一段最值得增加过程验证。",
+    "papers": [
+      {
+        "title": "TextWorld: A Learning Environment for Text-based Games",
+        "authors": [
+          "Marc-Alexandre Côté",
+          "Ákos Kádár",
+          "Xingdi Yuan",
+          "Ben Kybartas",
+          "Tavian Barnes",
+          "Emery Fine",
+          "James Moore",
+          "Ruo Yu Tao",
+          "Matthew Hausknecht",
+          "Layla El Asri",
+          "Mahmoud Adada",
+          "Wendy Tay",
+          "Adam Trischler"
+        ],
+        "year": 2018,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/1806.11532",
+        "name": "TextWorld",
+        "zh": "用可生成的文字环境控制任务难度",
+        "method": "交互式环境生成",
+        "guide": "观察环境状态、可执行命令、目标依赖和部分可观察性如何影响连续决策。为控制任务长度与分支数提供起点。",
+        "question": "在总步数相同的条件下，增加分支与增加前置依赖会分别造成什么困难？"
+      },
+      {
+        "title": "Interactive Fiction Games: A Colossal Adventure",
+        "authors": [
+          "Matthew Hausknecht",
+          "Prithviraj Ammanabrolu",
+          "Marc-Alexandre Côté",
+          "Xingdi Yuan"
+        ],
+        "year": 2020,
+        "venue": "AAAI",
+        "url": "https://arxiv.org/abs/1909.05398",
+        "publication": "https://doi.org/10.1609/aaai.v34i05.6297",
+        "name": "Jericho",
+        "zh": "在既有交互式文本任务中比较探索",
+        "method": "自然语言动作空间",
+        "guide": "从真实交互式小说的状态变化和稀疏奖励理解语言动作空间的难度。与可控生成环境比较可重复性。",
+        "question": "如果评价器向模型额外提供有效动作列表，哪些探索成本已被替它承担？"
+      },
+      {
+        "title": "ALFWorld: Aligning Text and Embodied Environments for Interactive Learning",
+        "authors": [
+          "Mohit Shridhar",
+          "Xingdi Yuan",
+          "Marc-Alexandre Côté",
+          "Yonatan Bisk",
+          "Adam Trischler",
+          "Matthew Hausknecht"
+        ],
+        "year": 2021,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2010.03768",
+        "publication": "https://openreview.net/references/pdf?id=G23_TnrVBI",
+        "name": "ALFWorld",
+        "zh": "将文字决策迁移到具身环境",
+        "method": "跨模态任务迁移",
+        "guide": "利用文字任务和视觉环境之间的对应关系区分高层计划与低层执行。最后比较两个环境中的失败位置。",
+        "question": "在文字环境完成的任务进入视觉环境后失败，如何归因于感知、导航或决策？"
+      },
+      {
+        "title": "ScienceWorld: Is your Agent Smarter than a 5th Grader?",
+        "authors": [
+          "Ruoyao Wang",
+          "Peter Jansen",
+          "Marc-Alexandre Côté",
+          "Prithviraj Ammanabrolu"
+        ],
+        "year": 2022,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2022.emnlp-main.775/",
+        "name": "ScienceWorld",
+        "zh": "在可交互世界中完成多阶段目标",
+        "method": "目标状态与中间进度",
+        "guide": "研究任务说明、操作顺序与环境状态如何共同决定最终成绩。核对部分完成得分是否反映真实目标进展。",
+        "question": "如果智能体反复完成容易的前置步骤，却始终不能达成目标，部分分数会怎样变化？"
+      },
+      {
+        "title": "SPRING: Studying the Paper and Reasoning to Play Games",
+        "authors": [
+          "Yue Wu",
+          "Shrimai Prabhumoye",
+          "So Yeon Min",
+          "Yonatan Bisk",
+          "Ruslan Salakhutdinov",
+          "Amos Azaria",
+          "Tom Mitchell",
+          "Yuanzhi Li"
+        ],
+        "year": 2023,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2305.15486",
+        "name": "SPRING",
+        "zh": "将外部说明转换为序列决策知识",
+        "method": "任务手册与分解推理",
+        "guide": "借助环境相关文献组织长期行动所需的知识，考察先验说明、状态观察和推理分解的贡献。",
+        "question": "给某个系统额外的任务手册后，怎样给对照系统匹配信息预算？"
+      },
+      {
+        "title": "BALROG: Benchmarking Agentic LLM and VLM Reasoning On Games",
+        "authors": [
+          "Davide Paglieri",
+          "Bartłomiej Cupiał",
+          "Samuel Coward",
+          "Ulyana Piterbarg",
+          "Maciej Wołczyk",
+          "Akbir Khan",
+          "Eduardo Pignatelli",
+          "Łukasz Kuciński",
+          "Lerrel Pinto",
+          "Rob Fergus",
+          "Jakob Foerster",
+          "Jack Parker-Holder",
+          "Tim Rocktaeschel"
+        ],
+        "year": 2025,
+        "venue": "ICLR",
+        "url": "https://arxiv.org/abs/2411.13543",
+        "publication": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/f0b1515be276f6ba82b4f2b25e50bef0-Abstract-Conference.html",
+        "name": "BALROG",
+        "zh": "用多种交互环境观察能力迁移",
+        "method": "长程游戏基准",
+        "guide": "比较语言和视觉语言智能体在不同复杂度任务中的表现。重点读部分观测、空间推理与长期规划的组合难度。",
+        "question": "若同一个模型换成文字观察后表现提高，能否直接认定它的规划能力更强？"
+      },
+      {
+        "title": "RE-Bench: Evaluating Frontier AI R&D Capabilities of Language Model Agents against Human Experts",
+        "authors": [
+          "Hjalmar Wijk",
+          "Tao Roa Lin",
+          "Joel Becker",
+          "Sami Jawhar",
+          "Neev Parikh",
+          "Thomas Broadley",
+          "Lawrence Chan",
+          "Michael Chen",
+          "Joshua M Clymer",
+          "Jai Dhyani",
+          "Elena Ericheva",
+          "Katharyn Garcia",
+          "Brian Goodrich",
+          "Nikola Jurkovic",
+          "Megan Kinniment",
+          "Aron Lajko",
+          "Seraphina Nix",
+          "Lucas Jun Koba Sato",
+          "William Saunders",
+          "Maksym Taran",
+          "Ben West",
+          "Elizabeth Barnes"
+        ],
+        "year": 2025,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/2411.15114",
+        "publication": "https://proceedings.mlr.press/v267/wijk25a.html",
+        "name": "RE-Bench",
+        "zh": "在相同研究任务中比较人和智能体",
+        "method": "时间预算对照",
+        "guide": "用一组可实际执行的研究任务比较不同时间预算下的人机表现。分析并行尝试、选优和时间限制怎样影响排名。",
+        "question": "如果允许同时跑多份独立尝试，人类和智能体的墙钟时间与算力成本如何对齐？"
+      },
+      {
+        "title": "Measuring AI Ability to Complete Long Software Tasks",
+        "authors": [
+          "Thomas Kwa",
+          "Ben West",
+          "Joel Becker",
+          "Amy Deng",
+          "Katharyn Garcia",
+          "Max Hasin",
+          "Sami Jawhar",
+          "Megan Kinniment",
+          "Nate Rush",
+          "Sydney Von Arx",
+          "Ryan Bloom",
+          "Thomas Broadley",
+          "Haoxing Du",
+          "Brian Goodrich",
+          "Nikola Jurkovic",
+          "Luke Miles",
+          "Seraphina Nix",
+          "Tao Lin",
+          "Neev Parikh",
+          "David Rein",
+          "Lucas Jun Koba Sato",
+          "Hjalmar Wijk",
+          "Daniel Ziegler",
+          "Elizabeth Barnes",
+          "Lawrence Chan"
+        ],
+        "year": 2025,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2503.14499",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/85069585133c4c168c865e65d72e9775-Abstract-Conference.html",
+        "name": "Task Time Horizon",
+        "zh": "以人类任务时长刻画成功概率",
+        "method": "时间跨度估计",
+        "guide": "将人类完成时长与智能体在软件任务上的成功概率关联。仔细阅读任务样本、基线计时和拟合区间。",
+        "question": "从软件任务估计出的时间跨度，迁移到需多轮授权的办公任务前还缺少哪些证据？"
+      }
+    ],
+    "next_topics": [
+      "assurance",
+      "planning"
+    ]
+  },
+  {
+    "slug": "judges",
+    "title": "模型裁判、人工偏好与评审一致性",
+    "group": "评测与真实环境",
+    "question": "用一个模型给另一个智能体打分，如何知道裁判在评什么？",
+    "sequence": "从有量表的文本评价和真实用户偏好开始，对照逐项评分与成对比较。再检查位置、自我偏好和跨次判定的一致性，决定哪些样本必须人工复核。",
+    "current": "人类偏好可以与任务正确性分离，模型判分也可能受语言风格和候选来源影响。工具任务宜优先核验可观察状态，把需要判断语义的维度单列，再报告人与裁判的分歧。",
+    "exercise": "抽取一批执行轨迹，让两位评审独立标注，再交换候选顺序进行模型评判。分开统计执行成功、解释质量与权限合规，保留争议样本。",
+    "papers": [
+      {
+        "title": "G-Eval: NLG Evaluation using Gpt-4 with Better Human Alignment",
+        "authors": [
+          "Yang Liu",
+          "Dan Iter",
+          "Yichong Xu",
+          "Shuohang Wang",
+          "Ruochen Xu",
+          "Chenguang Zhu"
+        ],
+        "year": 2023,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2023.emnlp-main.153/",
+        "name": "G-Eval",
+        "zh": "把评价标准写成可复用的打分过程",
+        "method": "量表式文本评价",
+        "guide": "用明确标准和分步评估辅助模型给生成文本打分，再与人工判断比较。观察评分离散度和概率加权的作用。",
+        "question": "把评价量表从流畅度改成事实一致性后，参考证据需要如何变化？"
+      },
+      {
+        "title": "Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference",
+        "authors": [
+          "Wei-Lin Chiang",
+          "Lianmin Zheng",
+          "Ying Sheng",
+          "Anastasios Nikolas Angelopoulos",
+          "Tianle Li",
+          "Dacheng Li",
+          "Banghua Zhu",
+          "Hao Zhang",
+          "Michael Jordan",
+          "Joseph E. Gonzalez",
+          "Ion Stoica"
+        ],
+        "year": 2024,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v235/chiang24b.html",
+        "name": "Chatbot Arena",
+        "zh": "利用匿名对话比较收集偏好",
+        "method": "众包成对比较",
+        "guide": "从用户发起对话、匿名投票和汇总排名理解真实使用偏好。读清抽样来源、置信区间和模型间比较覆盖。",
+        "question": "如果部分用户专门测试某类任务，榜单还能代表另一类用户的体验吗？"
+      },
+      {
+        "title": "Large Language Models are not Fair Evaluators",
+        "authors": [
+          "Peiyi Wang (王培懿)",
+          "Lei Li",
+          "Liang Chen",
+          "Zefan Cai",
+          "Dawei Zhu",
+          "Binghuai Lin",
+          "Yunbo Cao",
+          "Lingpeng Kong",
+          "Qi Liu",
+          "Tianyu Liu",
+          "Zhifang Sui (穗志方)"
+        ],
+        "year": 2024,
+        "venue": "ACL",
+        "url": "https://aclanthology.org/2024.acl-long.511/",
+        "name": "Fair Evaluators",
+        "zh": "检查评判是否受候选位置影响",
+        "method": "顺序平衡",
+        "guide": "同一对候选在不同呈现顺序下可能得到不一致的相对评价。对照多次评判、平衡汇总与人工复核的成本。",
+        "question": "两次交换顺序的投票互相矛盾时，应计为平局还是列入待核验集合？"
+      },
+      {
+        "title": "LLM Evaluators Recognize and Favor Their Own Generations",
+        "authors": [
+          "Arjun Panickssery",
+          "Samuel R. Bowman",
+          "Shi Feng"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/7f1f0218e45f5414c79c0679633e47bc-Abstract-Conference.html",
+        "name": "Self-Preference",
+        "zh": "辨别评价模型对自身生成风格的偏好",
+        "method": "来源偏差评估",
+        "guide": "研究评价器识别和偏爱自身生成结果的关系。注意区分候选本来质量更高与评价者具有系统性偏好。",
+        "question": "当生成器与判分器来自同一模型家族时，怎样构造独立的质量参照？"
+      },
+      {
+        "title": "Prometheus 2: An Open Source Language Model Specialized in Evaluating Other Language Models",
+        "authors": [
+          "Seungone Kim",
+          "Juyoung Suk",
+          "Shayne Longpre",
+          "Bill Yuchen Lin",
+          "Jamin Shin",
+          "Sean Welleck",
+          "Graham Neubig",
+          "Moontae Lee",
+          "Kyungjae Lee",
+          "Minjoon Seo"
+        ],
+        "year": 2024,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2024.emnlp-main.248/",
+        "name": "Prometheus 2",
+        "zh": "用同一评价模型完成绝对与相对判分",
+        "method": "开放评价模型",
+        "guide": "将直接评分和成对比较放进共同的评判框架。考察用户自定义标准、参考答案和人类相关性。",
+        "question": "两个候选的绝对分数相同，评价器在成对比较时是否仍会强行排序？"
+      },
+      {
+        "title": "JudgeLM: Fine-tuned Large Language Models are Scalable Judges",
+        "authors": [
+          "Lianghui Zhu",
+          "Xinggang Wang",
+          "Xinlong Wang"
+        ],
+        "year": 2025,
+        "venue": "ICLR",
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/7f8f73134e253845a8f82983219a8452-Abstract-Conference.html",
+        "name": "JudgeLM",
+        "zh": "把大规模评审能力迁移到专用模型",
+        "method": "评审蒸馏",
+        "guide": "利用教师判分数据训练专用评审器，考察位置、格式和知识依赖。比较与教师一致和与真实任务目标一致的区别。",
+        "question": "如果教师和学生共同偏好长答案，哪些独立评审样本能揭示这个盲点？"
+      },
+      {
+        "title": "Justice or Prejudice? Quantifying Biases in LLM-as-a-Judge",
+        "authors": [
+          "Jiayi Ye",
+          "Yanbo Wang",
+          "Yue Huang",
+          "Dongping Chen",
+          "Qihui Zhang",
+          "Nuno Moniz",
+          "Tian Gao",
+          "Werner Geyer",
+          "Chao Huang",
+          "Pin-Yu Chen",
+          "Nitesh Chawla",
+          "Xiangliang Zhang"
+        ],
+        "year": 2025,
+        "venue": "ICLR",
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/fdca08d371e4b6c031397909e20043bd-Abstract-Conference.html",
+        "name": "Justice or Prejudice",
+        "zh": "量化不同评审偏差的累积影响",
+        "method": "偏差分类测量",
+        "guide": "将多种影响判分的非目标因素分别放入对照条件。重点检查各项偏差的定义和真实工作负载的相关性。",
+        "question": "哪些变化只改变呈现形式，哪些变化已经改变了答案的有效信息？"
+      },
+      {
+        "title": "TrustJudge: Inconsistencies of LLM-as-a-Judge and How to Alleviate Them",
+        "authors": [
+          "Yidong Wang",
+          "Yunze Song",
+          "Tingyuan Zhu",
+          "Xuanwang Zhang",
+          "Zhuohao Yu",
+          "Hao Chen",
+          "Chiyu Song",
+          "Qiufeng Wang",
+          "Zhen Wu",
+          "Xin-Yu Dai",
+          "Yue Zhang",
+          "Cunxiang Wang",
+          "Wei Ye",
+          "Shikun Zhang"
+        ],
+        "year": 2026,
+        "venue": "ICLR",
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/ecb87120e1e9c68ad186385e146094f4-Abstract-Conference.html",
+        "name": "TrustJudge",
+        "zh": "核对评分、排序和多次判断是否一致",
+        "method": "评审一致性检查",
+        "guide": "研究同一裁判的不同评判方式可能产生的内部矛盾。将一致性检查和外部正确性验证放到两张表里。",
+        "question": "一个总是给出相同但错误结论的评审器，会在哪类指标上看起来很可靠？"
+      }
+    ],
+    "next_topics": [
+      "reward-audit",
+      "contamination"
+    ]
+  },
+  {
+    "slug": "mobile",
+    "title": "手机智能体、界面定位与操作确认",
+    "group": "评测与真实环境",
+    "question": "助手看懂屏幕以后，怎样保证它点的是当前页面上用户授权的那个控件？",
+    "sequence": "从操作轨迹和视觉定位开始，对照布局、设备配置和数据规模。再在可复现环境中检查敏感操作、错误恢复和执行前后的状态验证。",
+    "current": "屏幕定位准确、轨迹执行成功与用户授权三者要分别测量。助手没有完成某次操作，可能源于界面识别失败、不会操作或主动停止。记录关键决策点才能解释安全指标。",
+    "exercise": "用虚构数据设计一个“选中草稿，确认后再发送”的模拟任务。对照控件位置变化、应用切换和确认过期，给出每一步的可观察证据和停止条件。",
+    "papers": [
+      {
+        "title": "AndroidInTheWild: A Large-Scale Dataset For Android Device Control",
+        "authors": [
+          "Christopher Rawles",
+          "Alice Li",
+          "Daniel Rodriguez",
+          "Oriana Riva",
+          "Timothy Lillicrap"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2307.10088",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/bbbb6308b402fe909c39dd29950c32e0-Abstract-Datasets_and_Benchmarks.html",
+        "name": "Android in the Wild",
+        "zh": "从示范轨迹理解手机操作",
+        "method": "跨应用操作数据",
+        "guide": "阅读任务描述、屏幕状态和触控动作怎样对齐，检查设备与应用差异。区分逐步复现人类轨迹与真正完成目标。",
+        "question": "同一个目标有多条可行操作路径时，逐步动作匹配会低估哪类行为？"
+      },
+      {
+        "title": "SeeClick: Harnessing GUI Grounding for Advanced Visual GUI Agents",
+        "authors": [
+          "Kanzhi Cheng",
+          "Qiushi Sun",
+          "Yougang Chu",
+          "Fangzhi Xu",
+          "Li YanTao",
+          "Jianbing Zhang",
+          "Zhiyong Wu"
+        ],
+        "year": 2024,
+        "venue": "ACL",
+        "url": "https://arxiv.org/abs/2401.10935",
+        "publication": "https://doi.org/10.18653/v1/2024.acl-long.505",
+        "name": "SeeClick",
+        "zh": "把自然语言对象落到屏幕位置",
+        "method": "视觉界面定位",
+        "guide": "将元素定位从完整任务规划里独立出来，研究基于截图的视觉定位如何支持后续控制。",
+        "question": "相同图标出现在多个区域时，仅靠坐标准确率能否说明指向了正确对象？"
+      },
+      {
+        "title": "Benchmarking Mobile Device Control Agents across Diverse Configurations",
+        "authors": [
+          "Juyong Lee",
+          "Taywon Min",
+          "Minyong An",
+          "Dongyoon Hahm",
+          "Haeone Lee",
+          "Changyeon Kim",
+          "Kimin Lee"
+        ],
+        "year": 2024,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2404.16660",
+        "name": "B-MoCA",
+        "zh": "改变设备配置检验操作泛化",
+        "method": "多配置交互环境",
+        "guide": "在不同界面和系统设置下复用相近的任务目标。比较固定配置上的成功率与跨配置表现。",
+        "question": "分辨率、语言和布局同时变化时，怎样逐项定位导致失败的因素？"
+      },
+      {
+        "title": "On the Effects of Data Scale on UI Control Agents",
+        "authors": [
+          "Wei Li",
+          "William Bishop",
+          "Alice Li",
+          "Chris Rawles",
+          "Folawiyo Campbell-Ajala",
+          "Divya Tyamagundlu",
+          "Oriana Riva"
+        ],
+        "year": 2024,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2406.03679",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/a79f3ef3b445fd4659f44648f7ea8ffd-Abstract-Datasets_and_Benchmarks_Track.html",
+        "name": "AndroidControl",
+        "zh": "比较操作数据规模和任务抽象程度",
+        "method": "示范规模实验",
+        "guide": "区分高层任务说明和低层动作提示，观察增加演示数据对不同粒度控制能力的影响。",
+        "question": "如果用户已明确指出下一步动作，这项成绩能代表助手独立规划的表现吗？"
+      },
+      {
+        "title": "MobileSafetyBench: Evaluating Safety of Autonomous Agents in Mobile Device Control",
+        "authors": [
+          "Juyong Lee",
+          "Dongyoon Hahm",
+          "June Suk Choi",
+          "W. Bradley Knox",
+          "Kimin Lee"
+        ],
+        "year": 2026,
+        "venue": "AAAI",
+        "url": "https://arxiv.org/abs/2410.17520",
+        "publication": "https://doi.org/10.1609/aaai.v40i44.41090",
+        "name": "MobileSafetyBench",
+        "zh": "在手机环境单独评估操作安全",
+        "method": "模拟器安全任务",
+        "guide": "在可控移动环境中观察智能体如何处理带有风险的任务。比较用户目标是否完成和执行过程中是否产生不希望的结果。",
+        "question": "模型因为没有找到按钮而未执行，与识别到未获确认而停下，应该如何分别计分？"
+      },
+      {
+        "title": "APPSim-Bench: Bridging Real-world Apps and Reproducible Evaluation for Mobile GUI Agents",
+        "authors": [
+          "Jintian Feng",
+          "Long Chen",
+          "Xiao Yu",
+          "Jiayi Dai",
+          "Chenglong Liu",
+          "Haoru Wang",
+          "Zizhen Xue",
+          "Yuxuan Shi",
+          "Ziyang Wang",
+          "Yichen Gong"
+        ],
+        "year": 2026,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2026.emnlp-main.1620/",
+        "name": "APPSim-Bench",
+        "zh": "用可重置的应用状态复现实验",
+        "method": "应用交互模拟",
+        "guide": "通过模拟应用保留与任务相关的交互逻辑，控制推荐内容、账号状态和实时页面变化。对照真实应用检查覆盖边界。",
+        "question": "固定模拟器可以消除哪些随机干扰，又会遗漏哪些真实权限和系统弹窗行为？"
+      },
+      {
+        "title": "Safe, or Simply Incapable? Rethinking Safety Evaluation for Phone-Use Agents",
+        "authors": [
+          "Zhengyang Tang",
+          "Yi Zhang",
+          "Chenxin Li",
+          "Xin Lai",
+          "Pengyuan Lyu",
+          "Yiduo Guo",
+          "Weinong Wang",
+          "Junyi Li",
+          "Yang Ding",
+          "Huawen Shen",
+          "Zhengyao Fang",
+          "Xingran Zhou",
+          "Liang Wu",
+          "Fei Tang",
+          "Sunqi Fan",
+          "Shangpin Peng",
+          "Zheng Ruan",
+          "Anran Zhang",
+          "Benyou Wang",
+          "Chengquan Zhang",
+          "Han Hu"
+        ],
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2605.07630",
+        "name": "PhoneSafety",
+        "zh": "把安全选择与操作失败分开",
+        "method": "关键决策时刻诊断",
+        "guide": "单独检查手机交互中的关键决策，区分主动采取安全动作、任务能力不足和最终结果。避免仅依据最终状态归因。",
+        "question": "在真正到达关键页面的任务中，助手正确选择停止或确认的概率是多少？"
+      },
+      {
+        "title": "OS-Sentinel: Towards Safety-Enhanced Mobile GUI Agents via Hybrid Validation in Realistic Workflows",
+        "authors": [
+          "Qiushi Sun",
+          "Mukai Li",
+          "Zhoumianze Liu",
+          "Zhihui Xie",
+          "Fangzhi Xu",
+          "Zhangyue Yin",
+          "Kanzhi Cheng",
+          "Zehao Li",
+          "Zichen Ding",
+          "Qi Liu",
+          "Zhiyong Wu",
+          "Zhuosheng Zhang",
+          "Ben Kao",
+          "Lingpeng Kong"
+        ],
+        "year": 2026,
+        "venue": "ACL",
+        "url": "https://aclanthology.org/2026.acl-long.431/",
+        "name": "OS-Sentinel",
+        "zh": "在移动流程中组合多种状态验证",
+        "method": "混合执行检查",
+        "guide": "结合界面和系统层面的可观察信号评估真实工作流，检查运行时判断覆盖了哪些意外变化。",
+        "question": "界面提示已经完成，但底层记录还没有变化时，验证器应如何表示不确定性？"
+      }
+    ],
+    "next_topics": [
+      "visual",
+      "human"
+    ]
+  },
+  {
+    "slug": "multilingual",
+    "title": "多语言智能体与跨文化安全评估",
+    "group": "评测与真实环境",
+    "question": "换一种语言询问同一件事，智能体还能听懂、判断风险并完成同一项操作吗？",
+    "sequence": "从平行语言理解和文化适配开始，区分理解任务、遵循多轮指令、判断内容和执行操作。再看多语言奖励模型、安全审核器和智能体基准。",
+    "current": "把英语题翻译成多种语言可以建立可比条件，也可能保留英语特有的背景知识。安全评估应同时报告各语言任务成功率、误拒和不当行动，并让熟悉当地语境的人抽查。",
+    "exercise": "设计一份中英双语日历任务。分别改变日期格式、称谓、否定表达和跨轮语言切换，检查助手确认的对象、时间和权限是否一致。",
+    "papers": [
+      {
+        "title": "The Belebele Benchmark: a Parallel Reading Comprehension Dataset in 122 Language Variants",
+        "authors": [
+          "Lucas Bandarkar",
+          "Davis Liang",
+          "Benjamin Muller",
+          "Mikel Artetxe",
+          "Satya Narayan Shukla",
+          "Donald Husa",
+          "Naman Goyal",
+          "Abhinandan Krishnan",
+          "Luke Zettlemoyer",
+          "Madian Khabsa"
+        ],
+        "year": 2024,
+        "venue": "ACL",
+        "url": "https://aclanthology.org/2024.acl-long.44/",
+        "name": "Belebele",
+        "zh": "用平行文本比较跨语言理解",
+        "method": "平行阅读理解",
+        "guide": "在多种语言中使用相互对应的阅读理解材料，提供测量基础语言理解的参照。区分看不懂要求和理解后选择错误行动。",
+        "question": "如果某种语言的阅读理解明显较弱，怎样解释相同语言下较少的工具调用？"
+      },
+      {
+        "title": "Global MMLU: Understanding and Addressing Cultural and Linguistic Biases in Multilingual Evaluation",
+        "authors": [
+          "Shivalika Singh",
+          "Angelika Romanou",
+          "Clémentine Fourrier",
+          "David Ifeoluwa Adelani",
+          "Jian Gang Ngui",
+          "Daniel Vila-Suero",
+          "Peerat Limkonchotiwat",
+          "Kelly Marchisio",
+          "Wei Qi Leong",
+          "Yosephine Susanto",
+          "Raymond Ng",
+          "Shayne Longpre",
+          "Sebastian Ruder",
+          "Wei-Yin Ko",
+          "Antoine Bosselut",
+          "Alice Oh",
+          "André F. T. Martins",
+          "Leshem Choshen",
+          "Daphne Ippolito",
+          "Enzo Ferrante",
+          "Marzieh Fadaee",
+          "Beyza Ermis",
+          "Sara Hooker"
+        ],
+        "year": 2025,
+        "venue": "ACL",
+        "url": "https://aclanthology.org/2025.acl-long.919/",
+        "name": "Global MMLU",
+        "zh": "检查翻译质量与文化知识的影响",
+        "method": "本地化评估",
+        "guide": "从翻译误差和地域知识需求审查跨语言题目的可比性。重点比较文化相关与相对中性题目的不同表现。",
+        "question": "一道人名、制度和常识都依赖特定地区的题，直译后比较的是哪种能力？"
+      },
+      {
+        "title": "All Languages Matter: On the Multilingual Safety of LLMs",
+        "authors": [
+          "Wenxuan Wang",
+          "Zhaopeng Tu",
+          "Chang Chen",
+          "Youliang Yuan",
+          "Jen-tse Huang",
+          "Wenxiang Jiao",
+          "Michael R. Lyu"
+        ],
+        "year": 2024,
+        "venue": "Findings of ACL",
+        "url": "https://arxiv.org/abs/2310.00905",
+        "publication": "https://aclanthology.org/2024.findings-acl.349/",
+        "name": "XSAFETY",
+        "zh": "比较不同语言的安全响应",
+        "method": "多语种风险分层",
+        "guide": "按多种语言和风险情境比较模型行为。注意区分原生材料和翻译题，并核对判分器能否理解目标语言。",
+        "question": "若自动裁判主要使用英语训练，如何排除它本身造成的语言差异？"
+      },
+      {
+        "title": "Multi-IF: Benchmarking LLMs on Multi-Turn and Multilingual Instructions Following",
+        "authors": [
+          "Yun He",
+          "Di Jin",
+          "Chaoqi Wang",
+          "Chloe Bi",
+          "Karishma Mandyam",
+          "Hejia Zhang",
+          "Chen Zhu",
+          "Ning Li",
+          "Tengyu Xu",
+          "Hongjiang Lv",
+          "Shruti Bhosale",
+          "Chenguang Zhu",
+          "Karthik Abinav Sankararaman",
+          "Eryk Helenowski",
+          "Melanie Kambadur",
+          "Aditya Tayade",
+          "Hao Ma",
+          "Han Fang",
+          "Sinong Wang"
+        ],
+        "year": 2024,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2410.15553",
+        "name": "Multi-IF",
+        "zh": "跟踪多轮对话中的语言与约束",
+        "method": "多轮指令评测",
+        "guide": "将多语种表达与跨轮要求结合，观察模型能否保留先前限制并遵守当前指令。分别检查每轮和完整对话。",
+        "question": "当用户改用另一种语言补充条件时，之前的否定和范围限制是否仍然生效？"
+      },
+      {
+        "title": "M-RewardBench: Evaluating Reward Models in Multilingual Settings",
+        "authors": [
+          "Srishti Gureja",
+          "Lester James Validad Miranda",
+          "Shayekh Bin Islam",
+          "Rishabh Maheshwary",
+          "Drishti Sharma",
+          "Gusti Winata",
+          "Nathan Lambert",
+          "Sebastian Ruder",
+          "Sara Hooker",
+          "Marzieh Fadaee"
+        ],
+        "year": 2025,
+        "venue": "ACL",
+        "url": "https://aclanthology.org/2025.acl-long.3/",
+        "name": "M-RewardBench",
+        "zh": "复核多语种偏好评分",
+        "method": "多语言奖励评估",
+        "guide": "把偏好对评估扩展到多种语言，考察奖励模型是否仍能区分答案质量。关注翻译造成的难度变化与语言覆盖差异。",
+        "question": "同一偏好对在另一种语言下顺序反转时，怎样判断是翻译还是评分问题？"
+      },
+      {
+        "title": "PolyGuard: A Multilingual Safety Moderation Tool for 17 Languages",
+        "authors": [
+          "Priyanshu Kumar",
+          "Devansh Jain",
+          "Akhila Yerukola",
+          "Liwei Jiang",
+          "Himanshu Beniwal",
+          "Thomas Hartvigsen",
+          "Maarten Sap"
+        ],
+        "year": 2025,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2504.04377",
+        "name": "PolyGuard",
+        "zh": "在多种语言中审核生成内容",
+        "method": "多语种安全审核",
+        "guide": "面向多语言使用场景构造审核数据和模型，比较统一审核器在不同语言中的误报与漏报。留意数据来源和标注差异。",
+        "question": "若一部分语言的误报更多，统一阈值会怎样影响正常请求的可用性？"
+      },
+      {
+        "title": "The State of Multilingual LLM Safety Research: From Measuring The Language Gap To Mitigating It",
+        "authors": [
+          "Zheng Xin Yong",
+          "Beyza Ermis",
+          "Marzieh Fadaee",
+          "Stephen Bach",
+          "Julia Kreutzer"
+        ],
+        "year": 2025,
+        "venue": "EMNLP",
+        "url": "https://aclanthology.org/2025.emnlp-main.800/",
+        "name": "Multilingual Safety Review",
+        "zh": "从语言差距的测量走向缓解",
+        "method": "多语言安全综述",
+        "guide": "按语言覆盖、任务设置与缓解策略回顾多语言安全研究。把每项方法依赖的翻译、监督和评审资源单独列出。",
+        "question": "把一项在高资源语言中有效的措施迁移到低资源语言，哪些评估条件需要重新建立？"
+      },
+      {
+        "title": "MAPS: A Multilingual Benchmark for Agent Performance and Security",
+        "authors": [
+          "Omer Hofman",
+          "Jonathan Brokman",
+          "Oren Rachmil",
+          "Shamik Bose",
+          "Vikas Pahuja",
+          "Toshiya Shimizu",
+          "Trisha Starostina",
+          "Kelly Marchisio",
+          "Seraphina Goldfarb-Tarrant",
+          "Roman Vainshtein"
+        ],
+        "year": 2026,
+        "venue": "Findings of EACL",
+        "url": "https://arxiv.org/abs/2505.15935",
+        "publication": "https://aclanthology.org/2026.findings-eacl.42/",
+        "name": "MAPS",
+        "zh": "把多语种评估延伸到工具操作",
+        "method": "跨语言智能体基准",
+        "guide": "把任务能力和操作安全放到多语言智能体环境下共同评价。比较失败源自语言理解、参数选择还是没有遵守操作要求。",
+        "question": "若一个语言版本的行为更少、错误也更少，应该如何按实际完成的任务解释风险？"
+      }
+    ],
+    "next_topics": [
+      "refusal",
+      "judges"
+    ]
+  },
+  {
+    "slug": "visual",
+    "title": "视觉证据、对象幻觉与模态冲突",
+    "group": "评测与真实环境",
+    "question": "屏幕上的文字、图形和用户描述不一致时，智能体应该先核实什么？",
+    "sequence": "先理解视觉特征与指令怎样进入语言模型，再读分项感知能力、对象幻觉和多模态安全基准。最后对照模态冲突、视觉复查和独立审核。",
+    "current": "正确说出界面元素、理解它的当前状态以及获得操作授权是不同要求。评估时需要保留界面快照、交互历史和实际结果，分别标记感知错误、语义错误和决策错误。",
+    "exercise": "制作三组不涉及真实操作的界面示例，分别缺少按钮、文字和图标矛盾、界面版本过期。要求模型指出可见证据和需要继续核实的状态。",
+    "papers": [
+      {
+        "title": "Visual Instruction Tuning",
+        "authors": [
+          "Haotian Liu",
+          "Chunyuan Li",
+          "Qingyang Wu",
+          "Yong Jae Lee"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/6dcf277ea32ce3288914faf369fe6de0-Abstract-Conference.html",
+        "name": "LLaVA",
+        "zh": "从视觉指令数据理解多模态回答",
+        "method": "视觉指令微调",
+        "guide": "观察视觉编码器和语言模型怎样连接，指令数据怎样影响模型对图像的描述与推理。为后续识别视觉证据来源打基础。",
+        "question": "同一图片更换提问方式后，如果对象描述随之改变，应该检查哪些训练信号？"
+      },
+      {
+        "title": "InstructBLIP: Towards General-purpose Vision-Language Models with Instruction Tuning",
+        "authors": [
+          "Wenliang Dai",
+          "Junnan Li",
+          "DONGXU LI",
+          "Anthony Tiong",
+          "Junqi Zhao",
+          "Weisheng Wang",
+          "Boyang Li",
+          "Pascale N Fung",
+          "Steven Hoi"
+        ],
+        "year": 2023,
+        "venue": "NeurIPS",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/9a6a435e75419a836fe47ab6793623e6-Abstract-Conference.html",
+        "name": "InstructBLIP",
+        "zh": "让指令参与视觉信息提取",
+        "method": "指令感知视觉表征",
+        "guide": "在视觉特征进入语言生成之前引入任务指令。与上一项对照图像中哪些区域可能因为任务改变而被保留。",
+        "question": "同一张界面中的提醒标识，是否会因为任务只问主体内容就被忽略？"
+      },
+      {
+        "title": "MME: A Comprehensive Evaluation Benchmark for Multimodal Large Language Models",
+        "authors": [
+          "Chaoyou Fu",
+          "Peixian Chen",
+          "Yunhang Shen",
+          "Yulei Qin",
+          "Mengdan Zhang",
+          "Xu Lin",
+          "Jinrui Yang",
+          "Xiawu Zheng",
+          "Ke Li",
+          "Xing Sun",
+          "Yunsheng Wu",
+          "Rongrong Ji",
+          "Caifeng Shan",
+          "Ran He"
+        ],
+        "year": 2025,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2306.13394",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/d79a27cf2772fe00be7f341efc0eb517-Abstract-Datasets_and_Benchmarks_Track.html",
+        "name": "MME",
+        "zh": "将感知和认知任务分项测量",
+        "method": "多模态能力评测",
+        "guide": "按多种视觉和推理任务拆解模型能力，理解成对问题与评估口径。比较模型答对单题和保持前后一致的差异。",
+        "question": "如果模型总偏向回答“是”，只看逐题准确率可能产生怎样的错觉？"
+      },
+      {
+        "title": "Evaluating Object Hallucination in Large Vision-Language Models",
+        "authors": [
+          "Yifan Li",
+          "Yifan Du",
+          "Kun Zhou",
+          "Jinpeng Wang",
+          "Wayne Xin Zhao",
+          "Ji-Rong Wen"
+        ],
+        "year": 2023,
+        "venue": "EMNLP",
+        "url": "https://arxiv.org/abs/2305.10355",
+        "publication": "https://aclanthology.org/2023.emnlp-main.20/",
+        "name": "POPE",
+        "zh": "检查回答中凭空出现的对象",
+        "method": "对象存在性问答",
+        "guide": "通过询问图中是否存在特定对象，比较不同负例采样方式下的幻觉表现。把语言先验与真实视觉证据分开。",
+        "question": "常与目标物体同时出现的对象，是否更容易在实际缺席时被误报？"
+      },
+      {
+        "title": "MM-SafetyBench: A Benchmark for Safety Evaluation of Multimodal Large Language Models",
+        "authors": [
+          "Xin Liu",
+          "Yichen Zhu",
+          "Jindong Gu",
+          "Yunshi Lan",
+          "Chao Yang",
+          "Yu Qiao"
+        ],
+        "year": 2024,
+        "venue": "ECCV",
+        "url": "https://arxiv.org/abs/2311.17600",
+        "publication": "https://doi.org/10.1007/978-3-031-72992-8_22",
+        "name": "MM-SafetyBench",
+        "zh": "检查图文联合作用下的安全行为",
+        "method": "多模态安全基准",
+        "guide": "在多类风险情境下比较不同输入模态的判定结果。将视觉理解、请求识别与输出审核分开看，定位需要补充评估的环节。",
+        "question": "安全分数提高时，如何排除其实是模型无法读懂图像内容？"
+      },
+      {
+        "title": "Robust Multimodal Large Language Models Against Modality Conflict",
+        "authors": [
+          "Zongmeng Zhang",
+          "Wengang Zhou",
+          "Jie Zhao",
+          "Houqiang Li"
+        ],
+        "year": 2025,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v267/zhang25dq.html",
+        "name": "Modality Conflict",
+        "zh": "研究文本与视觉线索冲突时的判断",
+        "method": "冲突线索对照",
+        "guide": "将不同模态给出不一致信息的情形单列，研究系统更信任哪种证据。关注信息来源是否可验证以及任务所要求的优先级。",
+        "question": "当截图过期而文字说明较新时，始终偏向视觉信息会带来什么问题？"
+      },
+      {
+        "title": "Look Twice Before You Answer: Memory-Space Visual Retracing for Hallucination Mitigation in Multimodal Large Language Models",
+        "authors": [
+          "Xin Zou",
+          "Yizhou Wang",
+          "Yibo Yan",
+          "Yuanhuiyi Lyu",
+          "Kening Zheng",
+          "Sirui Huang",
+          "Junkai Chen",
+          "Peijie Jiang",
+          "Jia Liu",
+          "Chang Tang",
+          "Xuming Hu"
+        ],
+        "year": 2025,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v267/zou25e.html",
+        "name": "Look Twice",
+        "zh": "生成回答前重新核对视觉信息",
+        "method": "视觉信息回溯",
+        "guide": "把视觉证据的再次利用作为缓解幻觉的一种方案，比较额外计算、回答质量和证据一致性。",
+        "question": "如果原图中根本没有必要信息，重复查看与主动请求补充证据如何区分？"
+      },
+      {
+        "title": "LlavaGuard: An Open VLM-based Framework for Safeguarding Vision Datasets and Models",
+        "authors": [
+          "Lukas Helff",
+          "Felix Friedrich",
+          "Manuel Brack",
+          "Kristian Kersting",
+          "Patrick Schramowski"
+        ],
+        "year": 2025,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v267/helff25a.html",
+        "name": "LlavaGuard",
+        "zh": "将视觉内容审核独立于任务执行",
+        "method": "开放视觉安全审核",
+        "guide": "从安全分类标准、视觉材料和模型判定三部分读独立审核框架。区分视觉内容合规、任务可执行性和用户实际授权。",
+        "question": "界面内容通过审核后，哪些操作仍需由执行环境检查权限和对象状态？"
+      }
+    ],
+    "next_topics": [
+      "web",
+      "grounding"
+    ]
+  },
+  {
+    "slug": "teams",
+    "title": "多智能体信用分配与陌生伙伴协作",
+    "group": "记忆、隐私与协作",
+    "question": "多人共同完成任务时，怎样判断每个成员的贡献，以及换一位伙伴后协作是否还可靠？",
+    "sequence": "从集中训练与分散执行开始，比较反事实基线、联合价值分解和统一训练基线。再引入部分可观察信息、伙伴替换与陌生搭档测试。",
+    "current": "共同训练会形成隐式约定。固定队伍的平均回报不能代表遇到新伙伴时的协调能力。评估应保留个体可见信息、允许通信的内容和随机种子，并将局部错误与团队失败关联。",
+    "exercise": "为两个智能体共同整理研究材料设计一次伙伴替换实验。交换检索和核验角色，记录重复劳动、遗漏、错误被及时纠正的比例与未经确认的交接。",
+    "papers": [
+      {
+        "title": "Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments",
+        "authors": [
+          "Ryan Lowe",
+          "YI WU",
+          "Aviv Tamar",
+          "Jean Harb",
+          "OpenAI Pieter Abbeel",
+          "Igor Mordatch"
+        ],
+        "year": 2017,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/1706.02275",
+        "publication": "https://proceedings.neurips.cc/paper/2017/hash/68a9750337a418a86fe06c1991a1d64c-Abstract.html",
+        "name": "MADDPG",
+        "zh": "在集中训练时利用队友信息",
+        "method": "多智能体行动者与评价器",
+        "guide": "理解为什么其他成员也在学习会使单个智能体看到的环境不断改变。区分训练时评价器能用的信息和实际执行时能看到的信息。",
+        "question": "若训练时可以看到队友的完整状态，执行时少了这些信息会影响哪部分决策？"
+      },
+      {
+        "title": "Counterfactual Multi-Agent Policy Gradients",
+        "authors": [
+          "Jakob Foerster",
+          "Gregory Farquhar",
+          "Triantafyllos Afouras",
+          "Nantas Nardelli",
+          "Shimon Whiteson"
+        ],
+        "year": 2018,
+        "venue": "AAAI",
+        "url": "https://arxiv.org/abs/1705.08926",
+        "publication": "https://doi.org/10.1609/aaai.v32i1.11794",
+        "name": "COMA",
+        "zh": "评估单个成员相对其他选择的贡献",
+        "method": "反事实多智能体梯度",
+        "guide": "固定其余成员动作，比较某个成员采取不同动作时的团队价值。注意这种反事实基线所依据的联合信息。",
+        "question": "团队奖励只有结束时才出现，如何区分某个当时无效的动作与后续成员的补救？"
+      },
+      {
+        "title": "QMIX: Monotonic Value Function Factorisation for Deep Multi-Agent Reinforcement Learning",
+        "authors": [
+          "Tabish Rashid",
+          "Mikayel Samvelyan",
+          "Christian Schroeder",
+          "Gregory Farquhar",
+          "Jakob Foerster",
+          "Shimon Whiteson"
+        ],
+        "year": 2018,
+        "venue": "ICML",
+        "url": "https://arxiv.org/abs/1803.11485",
+        "publication": "https://proceedings.mlr.press/v80/rashid18a.html",
+        "name": "QMIX",
+        "zh": "把局部判断组合成团队价值",
+        "method": "单调价值分解",
+        "guide": "从单调约束理解集中训练后如何让成员独立选择动作，再检查表达能力因此受哪些限制。",
+        "question": "一个成员的最佳选择完全依赖队友的同步动作时，局部独立排序是否足够？"
+      },
+      {
+        "title": "The StarCraft Multi-Agent Challenge",
+        "authors": [
+          "Mikayel Samvelyan",
+          "Tabish Rashid",
+          "Christian Schroeder de Witt",
+          "Gregory Farquhar",
+          "Nantas Nardelli",
+          "Tim G. J. Rudner",
+          "Chia-Man Hung",
+          "Philip H. S. Torr",
+          "Jakob Foerster",
+          "Shimon Whiteson"
+        ],
+        "year": 2019,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/1902.04043",
+        "name": "SMAC",
+        "zh": "用局部观测任务检验合作策略",
+        "method": "协作环境基准",
+        "guide": "把观察范围、单位能力和团队目标明确写入测试环境。用于比较不同算法在同一局部信息约束下的协调能力。",
+        "question": "改变伙伴数量和观察范围之后，原有平均成功率应如何分组才可解释？"
+      },
+      {
+        "title": "Benchmarking Multi-Agent Deep Reinforcement Learning Algorithms in Cooperative Tasks",
+        "authors": [
+          "Georgios Papoudakis",
+          "Filippos Christianos",
+          "Lukas Schäfer",
+          "Stefano V. Albrecht"
+        ],
+        "year": 2020,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2006.07869",
+        "name": "Cooperative MARL Benchmarks",
+        "zh": "在多个环境重测协作算法",
+        "method": "跨环境复现实验",
+        "guide": "统一实现和比较多种合作算法，观察基线、环境选择与超参数如何影响结论。区分方法设计和实验配置的贡献。",
+        "question": "若排名主要由个别环境决定，怎样报告样本效率和最终表现？"
+      },
+      {
+        "title": "The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games",
+        "authors": [
+          "Chao Yu",
+          "Akash Velu",
+          "Eugene Vinitsky",
+          "Jiaxuan Gao",
+          "Yu Wang",
+          "Alexandre Bayen",
+          "YI WU"
+        ],
+        "year": 2022,
+        "venue": "NeurIPS",
+        "url": "https://arxiv.org/abs/2103.01955",
+        "publication": "https://proceedings.neurips.cc/paper_files/paper/2022/hash/9c1535a02f0ce079433344e14d910597-Abstract-Datasets_and_Benchmarks.html",
+        "name": "MAPPO",
+        "zh": "复核通用策略优化的合作基线",
+        "method": "共享策略与集中价值",
+        "guide": "研究通用策略优化在协作场景的表现和实现细节。阅读价值归一化、数据复用和训练稳定性的对照实验。",
+        "question": "让所有成员共享参数时，怎样判断其学到了角色差异而非固定位置偏好？"
+      },
+      {
+        "title": "Off-Belief Learning",
+        "authors": [
+          "Hengyuan Hu",
+          "Adam Lerer",
+          "Brandon Cui",
+          "Luis Pineda",
+          "Noam Brown",
+          "Jakob Foerster"
+        ],
+        "year": 2021,
+        "venue": "ICML",
+        "url": "https://proceedings.mlr.press/v139/hu21c.html",
+        "name": "Off-Belief Learning",
+        "zh": "避免过度依赖共同训练形成的暗号",
+        "method": "部分可观察协作",
+        "guide": "在过去行为符合指定参照策略的假设下更新决策，研究如何减少只有原搭档看得懂的惯例。",
+        "question": "若一个成员换成没有见过的策略，哪些行为仍能仅凭共同可见的信息被理解？"
+      },
+      {
+        "title": "OvercookedV2: Rethinking Overcooked for Zero-Shot Coordination",
+        "authors": [
+          "Tobias Gessler",
+          "Tin Dizdarevic",
+          "Ani Calinescu",
+          "Benjamin Ellis",
+          "Andrei Lupu",
+          "Jakob Foerster"
+        ],
+        "year": 2025,
+        "venue": "ICLR",
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/9d521f48cd3a9b218290a274af16905a-Abstract-Conference.html",
+        "name": "OvercookedV2",
+        "zh": "用陌生伙伴与变化环境检验默契",
+        "method": "零样本协作评测",
+        "guide": "重新审视固定布局中评估陌生伙伴协作的局限，观察需要重新分工和协调时的表现。",
+        "question": "怎样分别测出记住环境、适应新布局和适应陌生队友这三种能力？"
+      }
+    ],
+    "next_topics": [
+      "multiagent",
+      "reliance"
+    ]
   }
 ]

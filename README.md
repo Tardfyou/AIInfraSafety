@@ -2,7 +2,7 @@
 
 一个可自行部署的中文安全阅读站，聚焦 **Agent 安全**和 **AI Infra 安全**。从经典论文入门，跟踪新的研究、技术动态与维护者公告，长期保留自己的阅读进度和笔记。
 
-**[50 条研究路线与 400 篇论文](docs/reading-map.md)** · [整库 BibTeX](docs/AIInfraSafety.bib) · [GitHub 登录](docs/github-login.md)
+**[80 条研究路线与 640 篇论文](docs/reading-map.md)** · [整库 BibTeX](docs/AIInfraSafety.bib) · [GitHub 登录](docs/github-login.md)
 
 > **来源与致谢**　这款聚焦两个方向的本地版本参考自 [wuyoscar 的 AI Safety HOT](https://aisafetyhot.com/zh) 与 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护公开资料和接口。上游公开仓库以归档和 Agent 工具为主，本项目独立编写采集服务、数据存储、界面与部署工具。本项目独立维护，与原站没有隶属关系。
 >
@@ -24,7 +24,7 @@
 
 ## 从哪篇开始读
 
-精选目录随代码发布，离线也能阅读中文导读。**28 条 AI Infra 路线共 224 篇，22 条 Agent 路线共 176 篇**。每条路线先给一个研究问题和方法演进，再按两篇入门、四篇核心方法、两篇进阶对照编排。每篇包含原始题录、方法、阅读理由和一个验证问题。近期相关论文由本机标题匹配，单独列出。
+精选目录随代码发布，离线也能阅读中文导读。**44 条 AI Infra 路线共 352 篇，36 条 Agent 路线共 288 篇**。每条路线先给一个研究问题和方法演进，再按两篇入门、四篇核心方法、两篇进阶对照编排。每篇包含原始题录、方法、阅读理由和一个验证问题。近期相关论文由本机标题匹配，单独列出。
 
 | 想搞清楚的问题 | 建议顺序 |
 |---|---|

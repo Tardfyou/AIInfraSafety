@@ -156,6 +156,12 @@ JOURNALS = {
     "FnT ML",
     "Nature",
     "ACM Computing Surveys",
+    "PACMMOD",
+    "PACM HCI",
+    "JAIR",
+    "IEEE JSSC",
+    "JRSS C",
+    "Human Factors",
 }
 
 
