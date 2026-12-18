@@ -49,6 +49,14 @@
 
 [查看 KV 缓存阅读路线示例](docs/path.png) · [个人书架和引用导出](docs/reading.md#精选路线和我的书架)
 
+## 维护自己的精选目录
+
+使用已绑定的 GitHub 站点所有者登录，从「论文精选」进入「精选管理」。可以从实时论文或个人书架挑选资料，也可直接录入、粘贴 BibTeX 或 RIS。支持新建研究路线、调整学习顺序、编辑导读与关注匹配词、跨路线移动论文、批量移出、从回收站找回和撤销历史版本。
+
+![精选管理，演示账号与临时数据库](docs/editor.png)
+
+编辑保存在本机 SQLite 数据库，升级后仍可继续使用。完整计划按实际篇目计算，学习记录跟随论文。[查看管理指南](docs/curation.md) · [配置站点所有者](docs/github-login.md)
+
 ## 快速开始
 
 需要 Linux、Bash、Docker Engine 与支持 `--wait` 的 Docker Compose。基础版不需要 API Key、GPU 或外部数据库。
@@ -116,6 +124,7 @@ python3 -m venv .venv
 .venv/bin/python -m tests.browser_study
 .venv/bin/python -m tests.browser_login
 .venv/bin/python -m tests.browser_visual
+.venv/bin/python -m tests.browser_curation
 ```
 
 测试使用临时数据库。登录测试需要 `openssl`，使用两套独立的临时浏览器配置和本地模拟身份服务，验证关闭浏览器后仍能登录、跨设备书架同步和单设备撤销，无需真实 GitHub 凭据。应用没有前端构建步骤，浏览器直接加载 `radar/static/` 中的本地资源。更多内容见 [运维说明](docs/operations.md)。

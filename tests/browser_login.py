@@ -3,6 +3,7 @@
 import logging
 import subprocess
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 from threading import Thread
 from unittest.mock import patch
@@ -35,7 +36,8 @@ class TestProvider:
         )
 
 
-def start(root):
+@contextmanager
+def identity_site(root):
     cert, key = root / "certificate.pem", root / "key.pem"
     subprocess.run(
         [
@@ -82,79 +84,82 @@ def start(root):
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        with (
-            patch.object(
-                login, "AUTHORIZE_URL", f"https://localhost:{github.server_port}/authorize"
-            ),
-            sync_playwright() as p,
+        with patch.object(
+            login, "AUTHORIZE_URL", f"https://localhost:{github.server_port}/authorize"
         ):
-
-            def page(profile):
-                ctx = p.chromium.launch_persistent_context(
-                    root / profile, headless=True, ignore_https_errors=True
-                )
-                ctx.set_default_timeout(8000)
-                return ctx, ctx.pages[0]
-
-            first, tab = page("profile1")
-            tab.goto(url)
-            expect(tab.locator("h1")).to_have_text("登录阅读站")
-            tab.locator("a.primary").click()
-            expect(tab.locator(".profile")).to_contain_text("reader-test")
-            for width, height in [(981, 630), (1440, 960), (1366, 768), (1280, 720)]:
-                tab.set_viewport_size({"width": width, "height": height})
-                expect(tab.locator(".profile")).to_be_in_viewport(ratio=1)
-                expect(tab.locator("#bottom .theme-picker")).to_be_in_viewport(ratio=1)
-                if height >= 720:
-                    expect(tab.locator("#nav [data-work=settings]")).to_be_in_viewport(
-                        ratio=1
-                    )
-            tab.goto(url + "/#library?topic=serving")
-            tab.locator(".pick h3 button").first.click()
-            tab.locator("#note").fill("阅读进度跨设备验证")
-            tab.locator("#notes button").click()
-            expect(tab.locator("#note-status")).to_have_text("已保存至本机")
-            tab.locator("#drawer [data-state=archived]").click()
-            expect(tab.locator("#drawer [data-state=archived]")).to_have_text("取消归档")
-            first.close()
-            # Recreate the Flask app and launch the same browser profile from disk.
-            server.app = create_app(auth_settings=settings, provider=provider)
-            first, tab = page("profile1")
-            tab.goto(url)
-            expect(tab.locator(".profile")).to_contain_text("reader-test")
-            assert provider.requests == 1
-            # Losing one static module should not require another login or lose the reading destination.
-            tab.route(
-                "**/assets/workviews.js",
-                lambda route: route.abort("internetdisconnected"),
-                times=1,
-            )
-            tab.goto(url + "/#plans?program=serving")
-            expect(tab.locator(".chapter-item")).to_have_count(8)
-            assert provider.requests == 1
-            second, other = page("profile2")
-            other.goto(url + "/#saved?shelf=archive")
-            expect(other.locator("h1")).to_have_text("登录阅读站")
-            other.locator("a.primary").click()
-            expect(other.locator(".profile")).to_contain_text("reader-test")
-            expect(other.locator(".my-excerpt")).to_have_text("阅读进度跨设备验证")
-            assert provider.requests == 2
-            tab.locator(".profile").click()
-            expect(tab.locator(".device")).to_have_count(2)
-            tab.once("dialog", lambda dialog: dialog.accept())
-            tab.locator("[data-revoke=others]").click()
-            expect(tab.locator(".device")).to_have_count(1)
-            other.reload()
-            expect(other.locator("h1")).to_have_text("登录阅读站")
-            tab.reload()
-            expect(tab.locator(".profile")).to_contain_text("reader-test")
-            first.close()
-            second.close()
+            yield url, server, settings, provider, vault
     finally:
         github.shutdown()
         github.server_close()
         server.shutdown()
         server.server_close()
+
+
+def start(root):
+    with (
+        identity_site(root) as (url, server, settings, provider, vault),
+        sync_playwright() as p,
+    ):
+
+        def page(profile):
+            ctx = p.chromium.launch_persistent_context(
+                root / profile, headless=True, ignore_https_errors=True
+            )
+            ctx.set_default_timeout(8000)
+            return ctx, ctx.pages[0]
+
+        first, tab = page("profile1")
+        tab.goto(url)
+        expect(tab.locator("h1")).to_have_text("登录阅读站")
+        tab.locator("a.primary").click()
+        expect(tab.locator(".profile")).to_contain_text("reader-test")
+        for width, height in [(981, 630), (1440, 960), (1366, 768), (1280, 720)]:
+            tab.set_viewport_size({"width": width, "height": height})
+            expect(tab.locator(".profile")).to_be_in_viewport(ratio=1)
+            expect(tab.locator("#bottom .theme-picker")).to_be_in_viewport(ratio=1)
+            if height >= 720:
+                expect(tab.locator("#nav [data-work=settings]")).to_be_in_viewport(ratio=1)
+        tab.goto(url + "/#library?topic=serving")
+        tab.locator(".pick h3 button").first.click()
+        tab.locator("#note").fill("阅读进度跨设备验证")
+        tab.locator("#notes button").click()
+        expect(tab.locator("#note-status")).to_have_text("已保存至本机")
+        tab.locator("#drawer [data-state=archived]").click()
+        expect(tab.locator("#drawer [data-state=archived]")).to_have_text("取消归档")
+        first.close()
+        # Recreate the Flask app and launch the same browser profile from disk.
+        server.app = create_app(auth_settings=settings, provider=provider)
+        first, tab = page("profile1")
+        tab.goto(url)
+        expect(tab.locator(".profile")).to_contain_text("reader-test")
+        assert provider.requests == 1
+        # Losing one static module should not require another login or lose the reading destination.
+        tab.route(
+            "**/assets/workviews.js",
+            lambda route: route.abort("internetdisconnected"),
+            times=1,
+        )
+        tab.goto(url + "/#plans?program=serving")
+        expect(tab.locator(".chapter-item")).to_have_count(8)
+        assert provider.requests == 1
+        second, other = page("profile2")
+        other.goto(url + "/#saved?shelf=archive")
+        expect(other.locator("h1")).to_have_text("登录阅读站")
+        other.locator("a.primary").click()
+        expect(other.locator(".profile")).to_contain_text("reader-test")
+        expect(other.locator(".my-excerpt")).to_have_text("阅读进度跨设备验证")
+        assert provider.requests == 2
+        tab.locator(".profile").click()
+        expect(tab.locator(".device")).to_have_count(2)
+        tab.once("dialog", lambda dialog: dialog.accept())
+        tab.locator("[data-revoke=others]").click()
+        expect(tab.locator(".device")).to_have_count(1)
+        other.reload()
+        expect(other.locator("h1")).to_have_text("登录阅读站")
+        tab.reload()
+        expect(tab.locator(".profile")).to_contain_text("reader-test")
+        first.close()
+        second.close()
 
 
 if __name__ == "__main__":

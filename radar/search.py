@@ -69,10 +69,10 @@ FIELDS = {
 TOKENS = re.compile(r'(-?)(?:(\w+)[:：](?=[^\s]))?(?:"([^"]+)"|“([^”]+)”|(\S+))')
 PUBLIC_FIELDS = (
     "i.name",
-    "i.title",
-    "(i.original||char(10)||i.publication_title)",
+    "(i.title||char(10)||coalesce(i.curated_title,''))",
+    "(i.original||char(10)||i.publication_title||char(10)||coalesce(i.curated_original,''))",
     "t.zh_title",
-    "(i.authors||char(10)||i.publication_authors)",
+    "(i.authors||char(10)||i.publication_authors||char(10)||coalesce(i.curated_authors,''))",
     "i.method",
     "i.route_title",
     "i.cluster",

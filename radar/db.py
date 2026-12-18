@@ -82,6 +82,14 @@ CREATE TABLE IF NOT EXISTS picks (
     publication TEXT NOT NULL, citation TEXT NOT NULL, author_list TEXT NOT NULL,
     UNIQUE(topic,position)
 );
+CREATE TABLE IF NOT EXISTS catalog_history (
+    version INTEGER PRIMARY KEY AUTOINCREMENT, moment INTEGER NOT NULL, action TEXT NOT NULL,
+    label TEXT NOT NULL, topic TEXT NOT NULL, previous TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS catalog_text (
+    item_id TEXT PRIMARY KEY REFERENCES picks(item_id) ON DELETE CASCADE,
+    title TEXT NOT NULL, original TEXT NOT NULL, authors TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS annotations (
     account TEXT NOT NULL, item_id TEXT NOT NULL, labels TEXT NOT NULL DEFAULT '[]',
     pinned_at INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 0,
@@ -146,12 +154,15 @@ CREATE VIEW personal AS
            p.topic,p.stage,p.position,p.method,p.name,p.guide,p.question,p.venue,p.year,
            p.publication,g.title AS route_title,g.cluster,
            CASE WHEN p.citation NOT IN(i.original,i.title) THEN p.citation ELSE '' END publication_title,
-           coalesce(p.author_list,'[]') publication_authors
+           coalesce(p.author_list,'[]') publication_authors,
+           g.track AS route_track, x.title AS curated_title, x.original AS curated_original,
+           x.authors AS curated_authors
        FROM items i LEFT JOIN reading r ON r.item_id=i.id AND r.account=reader_id()
        LEFT JOIN annotations a ON a.account=r.account AND a.item_id=r.item_id
        LEFT JOIN picks p ON p.item_id=i.id LEFT JOIN guides g ON g.slug=p.topic
+       LEFT JOIN catalog_text x ON x.item_id=i.id
        WHERE i.seen>=0 OR EXISTS(SELECT 1 FROM imported WHERE item_id=i.id AND account=reader_id());
-PRAGMA user_version=3;
+PRAGMA user_version=4;
 """
 
 
@@ -179,7 +190,7 @@ def init(*, include_guides=False):
     DATA.mkdir(parents=True, exist_ok=True, mode=0o700)
     with session() as db:
         db.execute("PRAGMA journal_mode=WAL")
-        if db.execute("PRAGMA user_version").fetchone()[0] > 3:
+        if db.execute("PRAGMA user_version").fetchone()[0] > 4:
             raise RuntimeError("资料库版本较新，请更新程序。")
         db.executescript(SCHEMA)
         owner = bind_reader(db)

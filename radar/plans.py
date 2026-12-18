@@ -13,6 +13,8 @@ from . import library
 EXAMPLES = json.loads(Path(__file__).with_name("programs.json").read_text())
 BY_SLUG = {p["slug"]: p for p in EXAMPLES}
 DEPTHS = {2, 6, 8}
+# Keep the saved value for "完整" compatible with existing eight-paper plans.
+FULL = 8
 COLUMNS = "id,title,topics,depth,active,updated,version,template"
 
 
@@ -134,7 +136,7 @@ def summarize(plan, lookup):
         r
         for slug in plan["topics"]
         for r in lookup.get(slug, [])
-        if r["position"] <= plan["depth"]
+        if plan["depth"] == FULL or r["position"] <= plan["depth"]
     ]
     return {
         **plan,
@@ -180,7 +182,9 @@ def page(conn, args):
             path = next((g for g in guides if g["slug"] == slug), None)
             if path:
                 items = [
-                    i for i in lookup.get(slug, []) if i["position"] <= selected["depth"]
+                    i
+                    for i in lookup.get(slug, [])
+                    if selected["depth"] == FULL or i["position"] <= selected["depth"]
                 ]
                 blocks.append(
                     {
@@ -197,8 +201,8 @@ def plan_items(conn, key):
     plan = find(conn, key)
     rows = conn.execute(
         f"""SELECT {library.FIELDS} FROM {library.VIEW}
-        JOIN json_each(?) j ON i.topic=j.value WHERE i.position<=? AND i.hidden_at=0
+        JOIN json_each(?) j ON i.topic=j.value WHERE (? OR i.position<=?) AND i.hidden_at=0
         ORDER BY j.key,i.position""",
-        (json.dumps(plan["topics"]), plan["depth"]),
+        (json.dumps(plan["topics"]), plan["depth"] == FULL, plan["depth"]),
     )
-    return plan, [library.export(r) for r in rows]
+    return plan, [library.export(r, curated=True) for r in rows]

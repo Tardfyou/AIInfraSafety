@@ -81,6 +81,8 @@ class LoginTests(unittest.TestCase):
     def test_pre_auth_and_owner(self):
         self.assertEqual(self.get("/").location, "/auth/login")
         for route in [
+            "/api/curation",
+            "/api/curation/search",
             "/api/items",
             "/api/status",
             "/api/hot",
@@ -101,6 +103,7 @@ class LoginTests(unittest.TestCase):
         self.assertEqual(self.one.get("/api/items").status_code, 403)
         self.assertEqual(self.one.get("/healthz").status_code, 200)
         self.assertEqual(self.post("/api/sync").status_code, 401)
+        self.assertEqual(self.post("/api/curation", {"version": 0}).status_code, 401)
         result, _ = self.signin(self.setup())
         self.assertEqual(result.location, "/")
         cookie = result.headers.get("Set-Cookie")
@@ -114,6 +117,32 @@ class LoginTests(unittest.TestCase):
         with self.get("/") as homepage:
             self.assertEqual(homepage.status_code, 200)
         self.assertEqual(self.vault.path.stat().st_mode & 0o077, 0)
+
+    def test_catalog_management_uses_owner_auth_and_revision(self):
+        db.init(include_guides=True)
+        self.signin(self.setup())
+        self.assertTrue(self.get("/api/status").json["can_curate"])
+        data = self.get("/api/curation?topic=kv").json
+        p = data["current"]["papers"][0]
+        body = {
+            "version": data["version"],
+            "action": "remove",
+            "topic": "kv",
+            "ids": [p["id"]],
+        }
+        result = self.post("/api/curation", body)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(self.post("/api/curation", body).json["code"], "edition_conflict")
+        self.assertEqual(self.get("/api/items?topic=kv").json["total"], 7)
+        self.assertEqual(
+            self.post(
+                "/api/curation", {"action": "restore", "version": 1, "id": p["id"]}
+            ).status_code,
+            200,
+        )
+        self.assertEqual(self.get("/api/items?topic=kv").json["total"], 8)
+        self.post("/api/account/logout")
+        self.assertEqual(self.get("/api/curation").status_code, 401)
 
     def test_owner_required_on_both_steps(self):
         self.provider.wrong = True

@@ -74,6 +74,7 @@ const hashParams = new Set([
   'plan',
   'program',
   'depth',
+  'pick',
 ]);
 let checkpoint = Number(localStorage.getItem('infra-checkpoint')) || 0;
 const loadOverview = () => request('/api/overview?since=' + checkpoint);
@@ -120,6 +121,7 @@ async function request(path, method = 'GET', data) {
     const body = await res.json().catch(() => ({}));
     const error = new Error(body.error || '读取失败，请稍后重试');
     error.code = body.code;
+    error.duplicate = body.duplicate;
     throw error;
   }
   const marker = res.headers.get('X-Reader-Revision');
@@ -183,6 +185,7 @@ function locationState() {
   if (args.kind && !Object.hasOwn(R.kinds, args.kind)) delete args.kind;
   if (args.days && !/^\d{1,3}$/.test(args.days)) delete args.days;
   if (args.topic && !/^[a-z0-9-]{1,42}$/.test(args.topic)) delete args.topic;
+  if (v !== 'curate' || !/^[a-f0-9]{24}$/.test(args.pick)) delete args.pick;
   if (args.folder && !/^[a-f0-9]{20}$/.test(args.folder)) delete args.folder;
   if (args.follow && !/^[a-f0-9]{20}$/.test(args.follow)) delete args.follow;
   if (args.offset && !/^\d{1,7}$/.test(args.offset)) delete args.offset;
@@ -395,30 +398,40 @@ function mountList(result) {
 
 async function displayPage({ reset = true, keepLimit = false, resume = null } = {}) {
   const seq = ++rendering;
+  const nextStatus = request('/api/status');
   const directory = resume?.directory || (keepLimit ? directoryState() : null);
   const wanted = resume?.limit || (keepLimit ? received : 0);
   const limit = Math.max(20, Math.min(wanted, 80));
   const page =
-    atDirectory() || view === 'atlas'
-      ? null
-      : W.pages.includes(view)
-        ? request(
-            '/api/' +
-              W.endpoints[view] +
-              '?' +
-              new URLSearchParams({
-                ...params,
-                ...(view === 'following' ? { limit: String(limit) } : {}),
-              }),
-          )
-        : view === 'daily'
-          ? request('/api/daily?' + new URLSearchParams(params))
-          : ['sources', 'about'].includes(view)
-            ? request('/api/status?full=1')
-            : apiList(0, limit);
+    view === 'curate'
+      ? nextStatus.then((s) =>
+          s.can_curate
+            ? Promise.all([
+                import('./curation.js'),
+                request('/api/curation?topic=' + encodeURIComponent(params.topic || '')),
+              ])
+            : null,
+        )
+      : atDirectory() || view === 'atlas'
+        ? null
+        : W.pages.includes(view)
+          ? request(
+              '/api/' +
+                W.endpoints[view] +
+                '?' +
+                new URLSearchParams({
+                  ...params,
+                  ...(view === 'following' ? { limit: String(limit) } : {}),
+                }),
+            )
+          : view === 'daily'
+            ? request('/api/daily?' + new URLSearchParams(params))
+            : ['sources', 'about'].includes(view)
+              ? request('/api/status?full=1')
+              : apiList(0, limit);
   const response = await Promise.all([
     loadOverview(),
-    request('/api/status'),
+    nextStatus,
     page,
     ['library', 'saved', 'atlas'].includes(view)
       ? request('/api/library?' + new URLSearchParams({ topic: params.topic || '' }))
@@ -445,7 +458,39 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
   drawNav();
   document.title = R.views[view][1] + ' · AIInfraSafety';
   if (document.activeElement !== $('#query')) $('#query').value = params.q || '';
-  if (view === 'atlas') {
+  if (view === 'curate') {
+    if (!result) {
+      $('#content').innerHTML = R.empty(
+        '精选管理仅对站点所有者开放',
+        '此功能需使用已绑定的 GitHub 站点所有者登录。',
+        false,
+      );
+    } else {
+      const [module, data] = result;
+      const pick = params.pick;
+      function identify(topic) {
+        params = { topic };
+        displayedKey = link('curate', params);
+        history.replaceState({ page: displayedKey }, '', displayedKey);
+      }
+      identify(data.current.slug);
+      stopped = module.mount($('#content'), data, {
+        request,
+        toast,
+        pick,
+        open(html) {
+          if (!dialog.open) focusTarget = document.activeElement;
+          openModal(html);
+        },
+        async refresh(topic, reset = false) {
+          if (view !== 'curate') return;
+          await dismiss();
+          identify(topic);
+          await displayPage({ reset, keepLimit: !reset });
+        },
+      });
+    }
+  } else if (view === 'atlas') {
     activeMap = createMap(
       $('#content'),
       book.paths,
@@ -453,6 +498,8 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
       (slug) => {
         params = { topic: slug };
         displayedKey = link('atlas', params);
+        const manage = $('.curation-link');
+        if (manage) manage.href = link('curate', params);
         history.replaceState({ page: displayedKey }, '', displayedKey);
       },
       mapPosition,
@@ -479,6 +526,12 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
     $('#filter-sources').value = term;
     filterSources();
   } else mountList(result);
+  if (status.can_curate && $('.reading-tabs')) {
+    $('.reading-tabs').insertAdjacentHTML(
+      'beforeend',
+      `<a class="curation-link" href="${h(link('curate', { topic: params.topic }))}" ${view === 'curate' ? 'aria-current="page"' : ''}>${icon('note', 15)}精选管理</a>`,
+    );
+  }
   if (['home', 'hot', 'about', 'daily'].includes(view)) {
     const clean = stopped;
     const stopFlow = currents(view);
@@ -557,6 +610,7 @@ async function editItem(id, payload) {
   if (
     'hidden' in payload ||
     W.pages.includes(view) ||
+    view === 'curate' ||
     view === 'atlas' ||
     view === 'saved' ||
     view === 'library' ||
@@ -647,7 +701,10 @@ async function showItem(id) {
       row,
       W.detailTools(row, book.shelf.labels) +
         library.folderSelect(row, book.shelf.folders) +
-        library.pathDetail(row),
+        library.pathDetail(row) +
+        (status?.can_curate && row.kind === 'paper'
+          ? `<a class="border-btn owner-edit" href="${h(link('curate', { topic: row.topic || params.topic, pick: row.id }))}">${icon(row.topic ? 'note' : 'plus', 15)}${row.topic ? '编辑精选论文' : '加入精选路线'}${icon('next', 15)}</a>`
+          : ''),
     ),
   );
   work.afterDetail(row);
@@ -774,6 +831,7 @@ async function checkStatus(force = false) {
         !$('#list.select-mode') &&
         !$('#review-one .answer-face:not([hidden])') &&
         !$('#path-filter')?.value &&
+        !$('#curator [data-paper-check]:checked, #curator.is-dragging') &&
         !loadingMore &&
         !openFilter &&
         ((view === 'atlas'

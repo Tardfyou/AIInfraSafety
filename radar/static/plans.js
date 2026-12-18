@@ -8,6 +8,7 @@ const depths = [
   [8, '完整'],
 ];
 const label = (n) => depths.find(([d]) => d === n)?.[1] || '';
+const depthText = (n) => (n === 8 ? '全部论文' : `前 ${n} 篇`);
 const progress = (p) =>
   `<progress aria-label="计划阅读进度" max="${p.n || 1}" value="${p.done}"></progress>${p.done} / ${p.n} 篇`;
 function goalText(p, goal) {
@@ -86,7 +87,7 @@ function chapter(block, index, next) {
       <button data-open="${row.id}"><strong>${h(row.name)}</strong><span>${h(row.method)}</span>${row.id === next?.id ? '<b>下一篇</b>' : ''}<small>${h(row.venue)} · ${row.year}</small>${icon('right', 14)}</button>
      </div>`,
         )
-        .join('') || '<p class="fine">该阶段的资料已隐藏，可从已隐藏列表恢复。</p>'
+        .join('') || '<p class="fine">这部分暂时没有可读论文，可检查已隐藏列表或路线内容。</p>'
     }
      <details class="self-test"><summary>读后自测</summary><p>${h(block.exercise)}</p></details>
    </section>`;
@@ -100,9 +101,9 @@ function detailPage(data, p) {
     ${p.id && available ? `<a href="/api/notebook.md?plan=${p.id}" class="border-btn" download>${icon('download', 15)}计划手记</a>${bib({ plan: p.id }, '引用')}` : ''}
     <button class="border-btn" data-plan="edit">${icon('note', 15)}${p.id ? '编辑计划' : '调整路线'}</button></div>
   <section class="plan-intro panel ${track}">
-    <div class="intro-copy"><div class="study-kicker">${dot(track)}${p.id ? (p.active ? '当前计划' : '已保存') : '精选专题'}　/　${p.topics.length} 条路线　/　每条 ${p.depth} 篇</div>
+    <div class="intro-copy"><div class="study-kicker">${dot(track)}${p.id ? (p.active ? '当前计划' : '已保存') : '精选专题'}　/　${p.topics.length} 条路线　/　每条 ${depthText(p.depth)}</div>
      <h2>${h(p.title)}</h2>${sample ? `<p>${h(sample.question)}</p><p>${h(sample.outcome)}</p>` : '<p>从第一篇未读论文继续。隐藏条目不计入进度，归档会保留已读状态。</p>'}
-     ${!p.id ? `<nav class="depths" aria-label="阅读深度">${depths.map(([v, name]) => `<a href="${href('plans', { program: p.slug, depth: v })}" ${v === p.depth ? 'aria-current="page"' : ''}>${name} <small>${v} 篇</small></a>`).join('')}</nav>` : ''}
+     ${!p.id ? `<nav class="depths" aria-label="阅读深度">${depths.map(([v, name]) => `<a href="${href('plans', { program: p.slug, depth: v })}" ${v === p.depth ? 'aria-current="page"' : ''}>${name} <small>${depthText(v)}</small></a>`).join('')}</nav>` : ''}
     </div>
     <div class="intro-progress"><div>${progress(p)}</div>
     <p>${goalText(p, data.goal)}</p>
@@ -130,7 +131,7 @@ function form(initial) {
   <h2 id="drawer-title">${initial.id ? '编辑计划' : '自定义计划'}</h2>
   <form id="plan-form" class="work-form">
    <label>计划名称<input name="title" maxlength="60" value="${h(initial.title)}" placeholder="例如，读懂多租户安全" required autocomplete="off" autofocus></label>
-   <label>每条路线的阅读深度<select name="depth">${depths.map(([v, label]) => `<option value="${v}" ${initial.depth === v ? 'selected' : ''}>${label} · 前 ${v} 篇</option>`).join('')}</select></label>
+   <label>每条路线的阅读深度<select name="depth">${depths.map(([v, label]) => `<option value="${v}" ${initial.depth === v ? 'selected' : ''}>${label} · ${depthText(v)}</option>`).join('')}</select></label>
    <div class="plan-picks"><div class="plan-form-line"><h3>阅读顺序</h3><small id="plan-count"></small></div><div id="ordered"></div></div>
    <div class="plan-picker"><label>添加路线<input type="search" placeholder="搜索两个方向的路线" aria-label="搜索路线" autocomplete="off" id="plan-query"></label>
    <div id="select-topics"></div></div>

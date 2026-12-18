@@ -16,6 +16,7 @@ export const views = {
   news: ['bolt', '实时动态'],
   library: ['star', '论文精选'],
   atlas: ['orbit', '路线地图'],
+  curate: ['note', '精选管理'],
   papers: ['paper', '实时论文'],
   advisories: ['shield', '修复公告'],
   daily: ['daily', '安全日报'],
@@ -81,7 +82,7 @@ export function empty(titleText, detail = '', reset = true) {
 export function navigation(view, params, o, status) {
   const c = o.counts;
   const navItem = (v, count) =>
-    `<a href="#${v}" ${view === v || (view === 'atlas' && v === 'library') ? 'aria-current="page"' : ''}>${icon(views[v][0], 18)}<span>${v === 'about' ? '致谢' : views[v][1]}</span>${count !== undefined ? '<b>' + num(count) + '</b>' : ''}</a>`;
+    `<a href="#${v}" ${view === v || (['atlas', 'curate'].includes(view) && v === 'library') ? 'aria-current="page"' : ''}>${icon(views[v][0], 18)}<span>${v === 'about' ? '致谢' : views[v][1]}</span>${count !== undefined ? '<b>' + num(count) + '</b>' : ''}</a>`;
   const w = o.workspace;
   const nav = `<div class="navset"><p>探索</p>${['home', 'hot', 'news', 'library', 'papers', 'advisories', 'daily'].map((v) => navItem(v)).join('')}</div>
     <div class="navset research"><p>我的研究</p>${navItem('desk')}${navItem('plans')}${navItem('following', w.new || undefined)}${navItem('saved', c.saved || undefined)}
@@ -91,7 +92,7 @@ export function navigation(view, params, o, status) {
       <button data-work="settings">${icon('filter', 17)}阅读偏好与快捷键</button></div>`;
   const scheme = localStorage.getItem('infra-theme') || 'system';
   const account = status.account
-    ? `<button data-do="devices" class="profile" aria-label="${h(status.account.login)} · 站点所有者，管理登录设备"><b aria-hidden="true">${h(status.account.login[0])}</b><span>${h(status.account.login)}<small>站点所有者</small></span>${icon('right', 15)}</button>`
+    ? `<button data-do="devices" class="profile" title="管理登录设备"><b aria-hidden="true">${h(status.account.login[0])}</b><span>${h(status.account.login)}<small>站点所有者</small></span><i class="for-reader">管理登录设备</i>${icon('right', 15)}</button>`
     : '';
   const bottom = `${account}<div class="sync-stamp"><button id="updated" data-do="sources">${dot('agent')}信源状态</button>
     <a href="#sources" class="sync-grid" title="${status.healthy} 个信源可用，${status.errors} 个等待重试">${Array.from({ length: status.sources }, (_, i) => `<i class="${i < status.healthy ? 'ready' : i < status.healthy + status.errors ? 'pending' : ''}"></i>`).join('')}</a></div>
@@ -113,7 +114,7 @@ export function navigation(view, params, o, status) {
   ]
     .map(
       ([key, label]) =>
-        `<a href="#${key}" ${view === key || (view === 'atlas' && key === 'library') ? 'aria-current="page"' : ''}>${icon(views[key][0], 19)}${label}</a>`,
+        `<a href="#${key}" ${view === key || (['atlas', 'curate'].includes(view) && key === 'library') ? 'aria-current="page"' : ''}>${icon(views[key][0], 19)}${label}</a>`,
     )
     .join('');
   return [nav, bottom, mobile];
@@ -131,6 +132,7 @@ export function heading(view, params, o) {
     daily: '按北京时间归档，随新资料更新',
     library: '按子方向读经典论文与近期代表作',
     atlas: '沿着延伸阅读关系发现下一个研究方向',
+    curate: '维护路线、论文与阅读顺序',
     saved: `<b>${num(c.saved)}</b> 条收藏 · 进度与笔记随账号保存`,
     hidden: '已从阅读列表移除，可随时恢复',
     sources: '本机采集记录 · 北京时间',
@@ -609,7 +611,7 @@ export function detail(r, readingTools = '') {
     <section id="note-history" hidden></section>
     ${relatedList('同一事件的其他报道', grouped)}${relatedList('相关内容', related)}
     <p class="fine">${r.seen < 0 ? '个人导入 · 仅本人可见' : r.seen ? '本机首次收录于 ' + new Date((r.seen + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ') + '（北京时间）' : '本地精选题录 · 请以原论文为准'}</p>
-    ${r.seen < 0 ? '<button class="link-btn danger" data-work="remove-import">删除这条个人文献</button>' : ''}
+    ${r.seen < 0 && !r.topic ? '<button class="link-btn danger" data-work="remove-import">删除这条个人文献</button>' : ''}
   </div>`;
 }
 export function officialPDF(url) {
@@ -639,6 +641,7 @@ export function subscriptions(p) {
 export function devices(data, account) {
   return `${drawerHeader('登录与设备')}<div class="drawer-body">
     <h2 id="drawer-title">${h(account.login)} · 站点所有者</h2>
+    <a href="#curate" class="border-btn owner-edit">${icon('note', 16)}精选管理 ${icon('next', 16)}</a>
     <p class="fine">GitHub 已验证 · 此设备使用独立会话，活跃时自动续期，连续 ${data.days} 天未使用后需要重新登录。</p>
     <section class="devices">${data.devices
       .map(

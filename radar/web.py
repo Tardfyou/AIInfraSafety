@@ -10,6 +10,7 @@ from flask import Flask, Response, abort, g, jsonify, request
 from . import (
     batches,
     catalog,
+    curation,
     db,
     exports,
     library,
@@ -102,6 +103,7 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     translator = translator or translate.Translator()
     login.configure(app, auth_settings, provider)
     app.register_blueprint(workspace.api)
+    app.register_blueprint(curation.api)
     app.extensions["reading_transfers"] = transfer.Transfers()
     # This single-reader process exposes an opaque change marker to its own tabs
     # and devices. No record IDs, notes or preferences travel in the marker.
@@ -186,6 +188,7 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
         with db.session() as conn:
             result = status(conn, sync, translator, request.args.get("full") == "1")
             result["reader_revision"] = app.extensions["reader_revision"]
+            result["can_curate"] = curation.allowed()
             if g.get("device"):
                 result["account"] = {"login": g.device["login"], "role": "owner"}
             return jsonify(result)

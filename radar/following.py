@@ -11,8 +11,9 @@ from .config import KINDS, SOURCES, TRACKS
 
 
 def rules(conn):
-    rows = conn.execute("""SELECT id,filters,label,created,cutoff FROM follows
-        WHERE account=reader_id() ORDER BY created DESC,rowid DESC""")
+    rows = conn.execute("""SELECT f.id,f.filters,coalesce(g.title,f.label) label,f.created,f.cutoff
+        FROM follows f LEFT JOIN guides g ON g.slug=json_extract(f.filters,'$.topic')
+        WHERE f.account=reader_id() ORDER BY f.created DESC,f.rowid DESC""")
     return [{**dict(row), "filters": json.loads(row["filters"])} for row in rows]
 
 
@@ -112,9 +113,9 @@ def acknowledge(conn, keys, until):
     return {"until": stamp}
 
 
-def matches(fil, row, paths, fields, channels):
+def matches(fil, row, paths, fields, channels, matchers):
     if topic := fil.get("topic"):
-        regex = subjects.RULES.get(topic)
+        regex = matchers.get(topic)
         return (
             regex
             and row["track"] in (paths.get(topic), "both")
@@ -151,6 +152,7 @@ def inbox(conn, args=None, *, count_only=False):
     if not follows:
         return output
     paths = dict(conn.execute("SELECT slug,track FROM guides"))
+    matchers = subjects.local_rules(conn)
     for rule in follows:
         rule.update(total=0, new=0)
     cutoff = min(f["cutoff"] for f in follows) if count_only else 0
@@ -174,7 +176,9 @@ def inbox(conn, args=None, *, count_only=False):
         hits = []
         fresh = False
         for rule in follows:
-            if not matches(rule["filters"], row, paths, fields, channels.get(row["id"], ())):
+            if not matches(
+                rule["filters"], row, paths, fields, channels.get(row["id"], ()), matchers
+            ):
                 continue
             rule["total"] += 1
             unseen = row["seen"] > rule["cutoff"]

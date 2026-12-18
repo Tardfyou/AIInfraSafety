@@ -177,6 +177,12 @@ def batch(conn, payload):
 
 
 def remove(conn, key):
+    if conn.execute(
+        """SELECT 1 FROM picks JOIN imported USING(item_id)
+        WHERE item_id=? AND account=reader_id()""",
+        (key,),
+    ).fetchone():
+        raise ValueError("此文献仍在精选中，请先从路线移出")
     return bool(
         conn.execute(
             """DELETE FROM items WHERE seen<0 AND id=? AND EXISTS
@@ -196,8 +202,8 @@ def citations(conn, args):
         rows = conn.execute(
             """SELECT p.*,i.url FROM picks p JOIN personal i ON p.item_id=i.id
          JOIN json_each(?) j ON p.topic=j.value
-         WHERE p.position<=? AND i.hidden_at=0 ORDER BY j.key,p.position""",
-            (json.dumps(plan["topics"]), plan["depth"]),
+         WHERE (? OR p.position<=?) AND i.hidden_at=0 ORDER BY j.key,p.position""",
+            (json.dumps(plan["topics"]), plan["depth"] == plans.FULL, plan["depth"]),
         )
         return "\n".join(catalog.cite(r) for r in rows)
 

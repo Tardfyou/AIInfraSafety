@@ -31,7 +31,7 @@ RADAR_SUBNET=10.230.70.0/28
 
 ## 更新与数据
 
-1.1 版会把阅读库升级到 SQLite `user_version=3`，增加个人标签、笔记历史、复习、对比、关注和导入记录。升级前请备份并另存副本，避免当天手动备份覆盖旧版快照。新版本可读取第 1、2、3 版快照并在启动时按需升级。旧程序不能直接打开第 3 版阅读库。登录数据库独立存放，恢复阅读库不改变登录状态。
+1.6 版会把阅读库升级到 SQLite `user_version=4`，增加精选目录的本机编辑记录、版本历史和独立的精选题录显示字段。升级前请备份并另存副本，避免当天手动备份覆盖旧版快照。新版本可读取第 1 至 4 版快照并在启动时按需升级。降级到旧程序时需要恢复对应的旧版快照。登录数据库独立存放，恢复阅读库不改变登录状态。
 
 从 1.3 版起，启动时还会补建学习计划表。1.4 版的[个人 JSON 合并](workspace.md#合并以前的备份)只用于补入缺失记录。合并预览采用事务回滚，当前上传保留在服务进程内，10 分钟无操作后失效。替换整库仍需使用已校验的 SQLite 快照。
 
@@ -53,7 +53,9 @@ ls -lh data/backups/
 
 默认共 41 个信源，含 11 个 arXiv 分类、AI Safety HOT 的两种公开来源、18 个机构和项目订阅，以及 10 个项目的维护者公告。跨分类的 arXiv 投稿按论文编号去重，保留每个来源的归属。信源页可按名称、域名、类型、已关注或待重试状态筛选。
 
-精选论文独立于实时抓取。题录分为 `radar/reading/infra.json` 和 `radar/reading/agent.json`，按路线组织。更新时保留原有论文主链接以保留条目标识。选读专题位于 `radar/programs.json`，新增路线时也要让读者能从对应专题进入。编辑后执行 `python3 scripts/reading_index.py` 重新生成阅读地图与整库 BibTeX，再运行 `python3 scripts/reading_index.py --check` 校验编号、题名、来源链接、相邻方向、专题覆盖和导出一致性。执行 `./manage start` 后新数据会在同一事务中更新，原有笔记不随目录更新清除。近期相关论文的匹配规则位于 `radar/subjects.py`。
+日常维护自己的论文和路线，请在[精选管理](curation.md)编辑。站内改动、移出记录和最近 80 次发布记录会进入 SQLite 快照。站点升级时保留本机修改，账号与阅读记录继续按原论文标识关联。
+
+公共仓库内置书目独立于实时抓取。题录分为 `radar/reading/infra.json` 和 `radar/reading/agent.json`，按路线组织。更新时保留原有论文主链接以保留条目标识。选读专题位于 `radar/programs.json`，新增内置路线时也要让读者能从对应专题进入。修改内置文件后执行 `python3 scripts/reading_index.py` 重新生成阅读地图与整库 BibTeX，再运行 `python3 scripts/reading_index.py --check` 校验编号、题名、来源链接、相邻方向、专题覆盖和导出一致性。执行 `./manage start` 后新数据会在同一事务中更新。近期相关论文的内置匹配规则位于 `radar/subjects.py`。
 
 修改 `sources.toml`，然后运行 `./manage restart`。新增标准 RSS 或 Atom 订阅时，在 `[advisories]` 前添加条目，确保 `id` 唯一，URL 为可信 HTTPS 地址。
 

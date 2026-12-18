@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import date, timedelta
 
+from . import db
 from .config import localday
 
 MATCH = {
@@ -92,8 +94,21 @@ MATCH = {
 RULES = {k: re.compile(v, re.IGNORECASE) for k, v in MATCH.items()}
 
 
+def local_rules(conn):
+    """Extend built-in subject matchers with literal phrases, scoped to this site."""
+    rules = RULES.copy()
+    for slug, terms in json.loads(db.get(conn, "reading_terms", "{}")).items():
+        terms = [re.escape(t) for t in terms if t]
+        if slug in MATCH:
+            terms.append(MATCH[slug])
+        if terms:
+            rules[slug] = re.compile("|".join(terms), re.IGNORECASE)
+    return rules
+
+
 def recent(conn, slug, track, limit=3):
-    if slug not in RULES:
+    matcher = local_rules(conn).get(slug)
+    if not matcher:
         return []
     cutoff = (date.fromisoformat(localday()) - timedelta(days=89)).isoformat()
     rows = conn.execute(
@@ -106,7 +121,7 @@ def recent(conn, slug, track, limit=3):
     found = []
     for r in rows:
         text = " ".join((r["title"], r["original"], r["zh_title"] or ""))
-        if RULES[slug].search(text):
+        if matcher.search(text):
             found.append(
                 {
                     "id": r["id"],

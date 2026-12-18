@@ -15,100 +15,175 @@ from .items import identity, valid_url
 ROOT = Path(__file__).parent / "reading"
 
 
-def install(conn):
-    files = sorted(ROOT.glob("*.json"))
-    contents = {file.stem: file.read_bytes() for file in files}
-    key = hashlib.sha256(b"v2" + b"".join(contents.values())).hexdigest()
-    if db.get(conn, "guide_version") == key:
-        return
-    conn.execute("DELETE FROM guides")
-    edges = {}
-    # Seen=0 distinguishes the reference library from the live inbox. If a live
-    # source picks the same paper later, db.store promotes it, preserving its ID.
-    for track, blob in contents.items():
+def overrides(conn):
+    """Only site edits live in the reader database. The shipped files stay read-only."""
+    return json.loads(
+        db.get(conn, "catalog_overrides", '{"routes":{},"papers":{},"orders":{}}')
+    )
+
+
+def resolve(changes):
+    """Merge the local edition with the shipped one, keeping each publication's stable ID."""
+    routes, papers, orders = {}, {}, {}
+    for file in sorted(ROOT.glob("*.json")):
+        track = file.stem
         if track not in {"agent", "infra"}:
             raise ValueError("不支持的论文方向")
-        for order, guide in enumerate(json.loads(blob)):
+        for guide in json.loads(file.read_bytes()):
             slug = guide["slug"]
-            edges[slug] = guide.get("next_topics", [])
-            if not re.fullmatch(r"[a-z0-9-]{1,42}", slug):
-                raise ValueError(f"方向名无效 {slug}")
-            conn.execute(
-                """INSERT INTO guides VALUES(?,?,?,?,?,?,?,?,?)""",
-                (
-                    slug,
-                    track,
-                    guide["title"],
-                    guide["group"],
-                    guide["question"],
-                    guide["sequence"],
-                    guide["current"],
-                    guide["exercise"],
-                    order,
-                ),
-            )
-            for no, p in enumerate(guide["papers"], 1):
-                if not valid_url(p["url"]) or (
-                    p.get("publication") and not valid_url(p["publication"])
-                ):
+            batch = guide.pop("papers")
+            routes[slug] = {**guide, "track": track}
+            orders[slug] = []
+            for no, p in enumerate(batch, 1):
+                if not valid_url(p["url"]):
                     raise ValueError(f"论文链接错误 {slug} {no}")
                 pid = identity(p["url"])
-                stage = 1 if no <= 2 else 3 if no > len(guide["papers"]) - 2 else 2
-                year = p["year"]
-                if not 1900 <= year <= datetime.now(TZ).year:
-                    raise ValueError("年份错误")
-                # Sorting only. The displayed precision is a year, not a date.
-                stamp = int(datetime(year, 1, 1, tzinfo=TZ).timestamp())
-                conn.execute(
-                    """INSERT INTO items
-                    (id,title,original,summary,authors,url,credit,source,track,kind,
-                     published,precision,day,story,severity,priority,tags,quality,seen,updated)
-                    VALUES(?,?,?,?,?,?, '',?,?,'paper',?,'year',?,'','',0,?,-1,0,0)
-                    ON CONFLICT(id) DO UPDATE SET title=excluded.title,original=excluded.original,
-                    summary=excluded.summary,authors=excluded.authors,source=excluded.source,track=excluded.track,
-                    url=excluded.url,published=excluded.published,day=excluded.day,tags=excluded.tags
-                    WHERE items.seen=0""",
-                    (
-                        pid,
-                        p["name"] + " · " + p["zh"],
-                        p["title"],
-                        p["guide"],
-                        " · ".join(p["authors"]),
-                        p["url"],
-                        p["venue"],
-                        track,
-                        stamp,
-                        str(year),
-                        json.dumps([guide["title"], p["method"]], ensure_ascii=False),
+                if pid in papers:
+                    raise ValueError(f"重复的论文链接 {slug} {no}")
+                orders[slug].append(pid)
+                stage = 1 if no <= 2 else 3 if no > len(batch) - 2 else 2
+                papers[pid] = {**p, "id": pid, "topic": slug, "stage": stage}
+    # A user-edited paper is a complete record. New upstream papers keep appearing
+    # even on routes that the owner has reordered or supplemented.
+    routes.update(changes["routes"])
+    papers.update(changes["papers"])
+    for slug, guide in routes.items():
+        sequence = dict.fromkeys([*changes["orders"].get(slug, []), *orders.get(slug, [])])
+        guide["papers"] = [
+            pid
+            for pid in sequence
+            if pid in papers
+            and papers[pid]["topic"] == slug
+            and not papers[pid].get("removed")
+        ]
+    for pid, paper in papers.items():
+        topic = paper["topic"]
+        if (
+            not paper.get("removed")
+            and topic in routes
+            and pid not in routes[topic]["papers"]
+        ):
+            routes[topic]["papers"].append(pid)
+    return routes, papers
+
+
+def install(conn, *, edition=None):
+    changes = db.get(conn, "catalog_overrides")
+    key = hashlib.sha256(
+        b"v3"
+        + b"".join(f.read_bytes() for f in sorted(ROOT.glob("*.json")))
+        + changes.encode()
+    ).hexdigest()
+    if db.get(conn, "guide_version") == key:
+        return
+    routes, papers = edition or resolve(overrides(conn))
+    conn.execute("DELETE FROM guides")
+    edges = {}
+    positions = {"agent": 0, "infra": 0}
+    # Seen=0 distinguishes the reference library from the live inbox. If a live
+    # source picks the same paper later, db.store promotes it, preserving its ID.
+    for slug, guide in routes.items():
+        track = guide["track"]
+        edges[slug] = [t for t in guide.get("next_topics", []) if t in routes and t != slug]
+        if not re.fullmatch(r"[a-z0-9-]{1,42}", slug):
+            raise ValueError(f"方向名无效 {slug}")
+        conn.execute(
+            """INSERT INTO guides VALUES(?,?,?,?,?,?,?,?,?)""",
+            (
+                slug,
+                track,
+                guide["title"],
+                guide["group"],
+                guide["question"],
+                guide["sequence"],
+                guide["current"],
+                guide["exercise"],
+                positions[track],
+            ),
+        )
+        positions[track] += 1
+        for no, pid in enumerate(guide["papers"], 1):
+            p = papers[pid]
+            if not valid_url(p["url"]) or (
+                p.get("publication") and not valid_url(p["publication"])
+            ):
+                raise ValueError(f"论文链接错误 {slug} {no}")
+            stage = p["stage"]
+            year = p["year"]
+            if not 1900 <= year <= datetime.now(TZ).year:
+                raise ValueError("年份错误")
+            # Sorting only. The displayed precision is a year, not a date.
+            stamp = int(datetime(year, 1, 1, tzinfo=TZ).timestamp())
+            title = p["name"] + (" · " + p["zh"] if p.get("zh") else "")
+            authors = " · ".join(p["authors"])
+            # Private imports must never be recreated as public articles if the
+            # original has since been deleted from the reader's shelf.
+            if (
+                p.get("private")
+                and not conn.execute(
+                    "SELECT 1 FROM imported WHERE item_id=?", (pid,)
+                ).fetchone()
+            ):
+                raise ValueError("对应的个人导入文献已删除，请重新导入后再收录")
+            conn.execute(
+                """INSERT INTO items
+                (id,title,original,summary,authors,url,credit,source,track,kind,
+                 published,precision,day,story,severity,priority,tags,quality,seen,updated)
+                VALUES(?,?,?,?,?,?, '',?,?,'paper',?,'year',?,'','',0,?,-1,0,0)
+                ON CONFLICT(id) DO UPDATE SET title=excluded.title,original=excluded.original,
+                summary=excluded.summary,authors=excluded.authors,source=excluded.source,track=excluded.track,
+                url=excluded.url,published=excluded.published,day=excluded.day,tags=excluded.tags
+                WHERE items.seen=0""",
+                (
+                    pid,
+                    title,
+                    p["title"],
+                    p["guide"],
+                    authors,
+                    p["url"],
+                    p["venue"],
+                    track,
+                    stamp,
+                    str(year),
+                    json.dumps([guide["title"], p["method"]], ensure_ascii=False),
+                ),
+            )
+            conn.execute(
+                """INSERT INTO picks VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    pid,
+                    slug,
+                    no,
+                    stage,
+                    p["name"],
+                    p["method"],
+                    p["guide"],
+                    p["question"],
+                    p["venue"],
+                    year,
+                    p.get("publication", ""),
+                    p.get("publication_title", p["title"]),
+                    json.dumps(
+                        p.get("publication_authors", p["authors"]), ensure_ascii=False
                     ),
-                )
-                conn.execute(
-                    """INSERT INTO picks VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (
-                        pid,
-                        slug,
-                        no,
-                        stage,
-                        p["name"],
-                        p["method"],
-                        p["guide"],
-                        p["question"],
-                        p["venue"],
-                        year,
-                        p.get("publication", ""),
-                        p.get("publication_title", p["title"]),
-                        json.dumps(
-                            p.get("publication_authors", p["authors"]), ensure_ascii=False
-                        ),
-                    ),
-                )
+                ),
+            )
+            # Live and imported records retain their original sources. The curated
+            # presentation is a separate layer and disappears when a pick is removed.
+            conn.execute(
+                "INSERT INTO catalog_text VALUES(?,?,?,?)", (pid, title, p["title"], authors)
+            )
     conn.execute("""DELETE FROM items WHERE seen=0 AND id NOT IN (SELECT item_id FROM picks)
                AND id NOT IN (SELECT item_id FROM reading)
                AND id NOT IN (SELECT item_id FROM cards)
                AND id NOT IN (SELECT item_id FROM comparison)""")
-    if any(t == slug or t not in edges for slug, targets in edges.items() for t in targets):
-        raise ValueError("相邻路线不存在或指向了自身")
     db.put(conn, "reading_edges", json.dumps(edges))
+    terms = {
+        slug: g.get("terms") or [g["title"]]
+        for slug, g in routes.items()
+        if g.get("terms") or slug.startswith("custom-")
+    }
+    db.put(conn, "reading_terms", json.dumps(terms, ensure_ascii=False))
     db.put(conn, "guide_version", key)
 
 

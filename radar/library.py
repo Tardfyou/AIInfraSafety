@@ -39,8 +39,16 @@ def day(value):
     return value
 
 
-def export(row, private=True):
+def export(row, private=True, *, curated=False):
     r = dict(row)
+    local = {k: r.pop("curated_" + k, None) for k in ("title", "original", "authors")}
+    track = r.pop("route_track", None)
+    if curated and local["title"]:
+        r.update(local)
+        r["track"] = track
+        r["zh_title"] = ""
+        if r.get("publication_title") == r["original"]:
+            r["publication_title"] = ""
     r["tags"] = json.loads(r["tags"])
     names = " · ".join(json.loads(r.get("publication_authors", "[]")))
     r["publication_authors"] = names if names != r.get("authors") else ""
@@ -110,7 +118,7 @@ def where(args, private=True):
     if track := args.get("track"):
         if track not in TRACKS:
             raise ValueError("方向无效")
-        filters.append("track IN (?, 'both')")
+        filters.append("route_track=?" if mode == "curated" else "track IN (?, 'both')")
         values.append(track)
     if kind := args.get("kind"):
         if kind not in KINDS:
@@ -170,7 +178,12 @@ def listing(conn, args, private=True, cap=80):
         f"SELECT {FIELDS} FROM {VIEW} WHERE {sql} ORDER BY {order} LIMIT ? OFFSET ?",
         [*params, limit, offset],
     )
-    items = [export(r, private) for r in rows]
+    items = [
+        export(
+            r, private, curated=args.get("catalog") == "curated" or bool(args.get("topic"))
+        )
+        for r in rows
+    ]
     if private and (query := args.get("q", "").strip()):
         for row in items:
             row["hits"] = search.highlights(row, query)
@@ -181,7 +194,7 @@ def detail(conn, item_id):
     row = conn.execute(f"SELECT {FIELDS} FROM {VIEW} WHERE i.id=?", (item_id,)).fetchone()
     if not row:
         return None
-    data = export(row)
+    data = export(row, curated=bool(row["topic"]))
     data["history_size"] = conn.execute(
         "SELECT count(*) FROM revisions WHERE account=reader_id() AND item_id=?", (item_id,)
     ).fetchone()[0]
@@ -235,7 +248,7 @@ def change(conn, item_id, payload):
     if not shelf.edit(conn, item_id, payload):
         return None
     row = conn.execute(f"SELECT {FIELDS} FROM {VIEW} WHERE i.id=?", (item_id,)).fetchone()
-    return export(row)
+    return export(row, curated=bool(row["topic"]))
 
 
 def hotspots(conn, args, private=True):
