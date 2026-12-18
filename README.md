@@ -12,7 +12,16 @@
 
 ![AIInfraSafety 桌面版，用示例数据展示热点、主题星图和阅读列表](docs/overview.png)
 
-截图使用测试数据演示界面。[手机布局](docs/mobile.png) · [深色模式](docs/dark.png) · [日报版面](docs/daily.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
+**[观看 41 秒操作演示](https://raw.githubusercontent.com/Tardfyou/AIInfraSafety/main/docs/visual-tour.mp4)** · [手机布局](docs/mobile.png) · [深色模式](docs/dark.png) · [日报版面](docs/daily.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
+
+<details>
+<summary>展开 12 秒动图预览</summary>
+
+![模型切换、主题星图、热点流线、路线地图和精选管理](docs/motion.webp)
+
+</details>
+
+截图和演示在独立测试站录制，使用模拟登录、示例新闻和公开论文题录。视频略有加速，包含星图变形、逐日回放、路线选读、精选排序和主题切换。
 
 ## 探索最近一周和经典论文
 
