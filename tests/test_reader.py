@@ -135,6 +135,22 @@ class Database(unittest.TestCase):
         self.assertEqual(len(groups), 8)
         self.assertEqual(len({g["source"] for g in groups[:3]}), 3)
 
+    def test_replay_matches_visible_timeline_and_limits_previews(self):
+        self.patch(self.agent.id, note="private rehearsal notes", saved=True)
+        self.patch(self.other.id, hidden=True)
+        for i in range(9):
+            self.add(f"智能体权限与审批示例 {i}", f"replay-{i}", summary="公开内容" * 60)
+        stats = self.client.get("/api/overview").json
+        self.assertEqual(sorted(stats["editions"]), [row["day"] for row in stats["week"]])
+        for date, previews in stats["editions"].items():
+            same_day = [n["id"] for n in stats["nodes"] if n["day"] == date]
+            self.assertEqual([p["id"] for p in previews], same_day[:5])
+            self.assertNotIn(self.other.id, same_day)
+            for p in previews:
+                self.assertEqual(set(p), {"id", "summary"})
+                self.assertLessEqual(len(p["summary"]), 130)
+                self.assertNotIn("private rehearsal notes", p["summary"])
+
     def test_machine_translation_provenance(self):
         with db.session() as conn:
             conn.execute(

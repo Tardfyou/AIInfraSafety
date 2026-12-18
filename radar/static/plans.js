@@ -31,6 +31,7 @@ function cover(p, index, guides, goal) {
   return `<a class="plan-tile panel ${track}" href="${href('plans', url)}">
   <div class="plan-meta">${dot(track)}${code}<span class="push"></span>${p.id ? label(p.depth) : n} ${icon('external', 15)}</div>
   <h3>${h(p.title)}</h3><p>${p.question ? h(p.question) : pathLine(p, guides)}</p>
+  ${p.id ? '' : `<div class="plan-strip" aria-hidden="true">${p.topics.map((topic, j) => `<span class="${guides.get(topic)?.track || track}" title="${h(guides.get(topic)?.title)}"><i></i>${j === p.topics.length - 1 ? '' : `<u></u>`}</span>`).join('')}</div>`}
   <div class="plan-foot">${p.id ? progress(p) : `<span>${p.topics.length} 条路线 · 入门 ${p.n} 篇</span><span class="push"></span>${goalText(p, goal)}`}</div>
  </a>`;
 }

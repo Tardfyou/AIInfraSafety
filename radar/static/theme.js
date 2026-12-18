@@ -1,5 +1,34 @@
 (() => {
   const system = matchMedia('(prefers-color-scheme: dark)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function motion() {
+    const pref = localStorage.getItem('infra-motion') || 'auto';
+    const limited =
+      navigator.connection?.saveData || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+    const mode =
+      reduced.matches || pref === 'still'
+        ? 'still'
+        : pref === 'light' || (pref === 'auto' && limited)
+          ? 'light'
+          : 'full';
+    const root = document.documentElement;
+    if (root.dataset.motion === mode) return;
+    root.dataset.motion = mode;
+    if (mode === 'still') {
+      document.getAnimations?.().forEach((a) => a.cancel());
+    }
+    window.dispatchEvent(new CustomEvent('reader-motion', { detail: mode }));
+  }
+  motion();
+  reduced.addEventListener('change', motion);
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'infra-motion') motion();
+  });
+  window.setMotion = (value) => {
+    if (!['auto', 'full', 'light', 'still'].includes(value)) return;
+    localStorage.setItem('infra-motion', value);
+    motion();
+  };
   // Keep a local fragment through a login round trip. Never pass it to the provider.
   const key = 'infra-resume';
   if (

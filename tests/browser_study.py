@@ -69,6 +69,9 @@ def run_pages(url, screens):
             if screens:
                 desktop.mouse.move(1, 1)
                 expect(loc("#toast")).not_to_be_visible()
+                desktop.wait_for_timeout(
+                    760
+                )  # Let the entry motion settle before capturing the demo.
                 desktop.screenshot(path=screens / (name + ".png"))
 
         go("desk", ".work-lead")
@@ -374,6 +377,9 @@ def run_pages(url, screens):
                 mobile.goto(url + "/#" + dest)
                 expect(mobile.locator(sel).first).to_be_visible()
                 if dest == "desk" and width == 390 and screens:
+                    mobile.wait_for_timeout(
+                        760
+                    )  # Let the entry motion settle before capturing the demo.
                     mobile.screenshot(path=screens / "desk-mobile.png")
                 gap = mobile.evaluate(
                     "document.documentElement.scrollWidth-window.innerWidth"

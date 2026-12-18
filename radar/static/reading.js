@@ -38,6 +38,7 @@ export function bib(p, label = '导出 BibTeX') {
 export function tabs(view) {
   return `<nav class="reading-tabs" aria-label="阅读方式">${[
     ['library', '精选路线'],
+    ['atlas', '路线地图'],
     ['plans', '学习计划'],
     ['papers', '实时论文'],
     ['saved', '我的书架'],
@@ -45,15 +46,6 @@ export function tabs(view) {
     .map(([v, n]) => `<a href="#${v}" ${view === v ? 'aria-current="page"' : ''}>${n}</a>`)
     .join('')}</nav>`;
 }
-function glyph(n) {
-  const slope = (n % 5) * 0.4;
-  const paths = Array.from({ length: 7 }, (_, i) => {
-    const rad = i * 3.3 + 5;
-    return `<ellipse cx="36" cy="34" rx="${rad}" ry="${rad * (0.29 + 0.15 * (n % 4))}" transform="rotate(${(n % 6) * 15 - i * (2 + 4 * slope)}, 36,34)" opacity="${0.35 + 0.08 * i}"/>`;
-  }).join('');
-  return `<svg viewBox="0 0 72 68" aria-hidden="true" class="book-art">${paths}<circle cx="36" cy="34" r="2.5"/></svg>`;
-}
-
 function progress(done, count) {
   return `<div class="study-meter"><progress max="${count || 1}" value="${done || 0}" aria-label="阅读进度"></progress><span>${done || 0} / ${count} 已读</span></div>`;
 }
@@ -92,11 +84,14 @@ export function overview(book, p, subscriptions = []) {
     </div>
     ${
       paths.length
-        ? `<section class="study-lead panel ${track}">
-        <div><div class="study-kicker">${current.done && current.next ? '继续上次的路线' : '从这里开始'} <i></i> ${h(current.cluster)}</div>
+        ? `<section class="study-lead panel ${track}" data-studio>
+        <div class="lead-reading"><div class="study-kicker">${current.last_change && current.next ? '继续上次的路线' : '从这里开始'} <i></i> ${h(current.cluster)}</div>
           <h2><a href="#library?topic=${current.slug}">${h(current.question)} ${icon('external', 20)}</a></h2>
-          <p>${h(current.sequence)}</p></div>
-        <div class="progress-card"><small>${tracks[track]} · 阅读进度</small><b>${seen} <em>/ ${readings}</em></b><progress value="${seen}" max="${readings}" aria-label="方向阅读进度"></progress></div>
+          <p>${h(current.sequence)}</p>
+          <div class="progress-card"><a class="primary" href="#library?topic=${current.slug}">${current.last_change && current.next ? '继续阅读' : '进入路线'} ${icon('next', 15)}</a>
+            <div><small>${tracks[track]} · 已读 ${seen} / ${readings} 篇</small><progress value="${seen}" max="${readings}" aria-label="方向阅读进度"></progress></div>
+          </div></div>
+          <canvas class="study-object" data-model="${track}" aria-hidden="true"></canvas>
       </section>
       <div class="path-toc">${groups.map((group, i) => `<button data-section="study-${i}">${idx(i + 1)}　${h(group)}</button>`).join('')}<span class="push"></span><a href="#library?catalog=curated&amp;track=${track}">按论文浏览 ${icon('next', 15)}</a></div>
       <div class="directory-tools"><label>${icon('search', 15)}<input id="path-filter" type="search" placeholder="快速定位路线、方法或代表作" aria-label="快速定位路线" autocomplete="off"></label>
@@ -119,7 +114,8 @@ export function overview(book, p, subscriptions = []) {
                 ) => `<a class="path-card panel ${track}" data-path="${a.slug}" data-watch="${watching.has(a.slug)}" href="#library?topic=${a.slug}">
         <div class="study-kicker">${a.first_year}–${a.last_year} <i></i> ${a.n} 篇 ${watching.has(a.slug) ? '<b>已关注</b>' : ''} ${icon('external', 17)}</div>
         <h3>${h(a.title)}</h3><p>${h(a.question)}</p>
-        <div class="anchors">${glyph(paths.indexOf(a))}<span>${a.anchors.map(h).join('　·　')}</span></div>
+        <canvas class="book-art" data-diagram="${a.slug}" aria-hidden="true"></canvas>
+        <div class="anchors"><span>${a.anchors.map(h).join('　·　')}</span></div>
         ${progress(a.done, a.n)}${segments(a)}</a>`,
               )
               .join('')}</div></section>`,
@@ -147,7 +143,7 @@ export function guideTop(g, p, follow = '') {
       stages.map((txt, i) => [i ? String(i) : '', txt]),
       'stage',
     )}
-    <span class="push"></span><a class="link-btn" href="#plans?topic=${g.slug}">${icon('route', 15)}相关计划</a><a class="link-btn" href="${href('library', { ...filter, shelf: p.shelf ? '' : 'unread' })}">${p.shelf ? '显示全部' : '只看未读'}</a>
+    <span class="push"></span><a class="link-btn" href="#atlas?topic=${g.slug}">${icon('orbit', 15)}地图定位</a><a class="link-btn" href="#plans?topic=${g.slug}">${icon('route', 15)}相关计划</a><a class="link-btn" href="${href('library', { ...filter, shelf: p.shelf ? '' : 'unread' })}">${p.shelf ? '显示全部' : '只看未读'}</a>
     <button class="border-btn" data-do="queue-route">未读加入稍后读</button>
     <button class="border-btn" data-do="select">批量整理</button></div>`;
 }

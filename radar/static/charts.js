@@ -7,49 +7,6 @@ const lanes = [
 ];
 const calendarDate = (d) => d.slice(5).replace('-', '/');
 
-// Each column is a calendar day. Area follows the smoothed daily counts. Markers
-// are spread inside that day's cell for legibility, not to invent a release time.
-export function river(o) {
-  const dates = o.week.map((d) => d.day);
-  const rows = lanes
-    .map(([kind, name]) => {
-      const cells = dates.map((d) => o.nodes.filter((n) => n.kind === kind && n.day === d));
-      const max = Math.max(1, ...cells.map((g) => g.length));
-      const amp = (x) =>
-        cells.reduce(
-          (a, g, i) => a + Math.sqrt(g.length / max) * Math.exp(-(((x - i - 0.5) * 1.86) ** 2)),
-          0,
-        );
-      const xy = Array.from({ length: 141 }, (_, j) => [j * 5, Math.min(14, amp(j / 20) * 11.9 + 1.25)]);
-      const edge = (dir) => xy.map(([x, dy]) => x + ',' + (16 + dy * dir).toFixed(1));
-      const sum = cells.reduce((n, g) => n + g.length, 0);
-      const band = `<svg class="density" viewBox="0 0 700 32" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M${edge(-1).join(' L')} L${edge(1).reverse().join(' L')}Z" fill="currentColor" fill-opacity=".11" stroke="currentColor" stroke-opacity=".31" stroke-width=".75"/>
-      <path d="M0 16H700" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="2 3"/></svg>`;
-      const groups = cells
-        .map((group, i) => {
-          const label = dates[i] + ' · ' + group.length + ' 条' + name;
-          return `<a class="day-cell" href="#feed?kind=${kind}&amp;day=${dates[i]}" title="${label}" aria-label="${label}">
-       <svg aria-hidden="true" width="100%" height="32">${group
-         .map((node, n) => {
-           const id = parseInt(node.id.slice(-4), 16);
-           const x = 7 + 86 * ((n + 0.5) / group.length);
-           const y = 16 + Math.sin(id * 0.33) * Math.min(10, Math.sqrt(group.length) * 2.1);
-           const radius = group.length > 10 ? 2.6 : 3.25;
-           return `<circle cx="${x.toFixed(2)}%" cy="${y.toFixed(1)}" r="${radius}" fill="currentColor" opacity="${(0.52 + (id % 37) / 100).toFixed(2)}"/>`;
-         })
-         .join('')}</svg><span>${group.length} 条</span></a>`;
-        })
-        .join('');
-      return `<div class="lane ${kind}"><a class="lane-name" href="#feed?days=7&amp;kind=${kind}"><i class="dot"></i>${name}<b>${sum}</b></a><div class="lane-band">${band}${groups}</div></div>`;
-    })
-    .join('');
-  return `<section class="flow panel">
-    <div class="panel-head"><h2>一周动态</h2><span>近 7 天 · ${o.nodes.length} 条</span><a class="more" href="#feed?days=7">全部内容 ${icon('external', 15)}</a></div>
-    ${rows}<div class="axis">${dates.map((d) => `<a href="#daily?day=${d}">${d === o.day ? '今天' : calendarDate(d)}</a>`).join('')}</div>
-  </section>`;
-}
-
 export function paperTrend(o) {
   const dates = Array.from({ length: 14 }, (_, i) =>
     new Date(Date.parse(o.day + 'T12:00Z') - (13 - i) * 86400000).toISOString().slice(0, 10),
@@ -64,7 +21,8 @@ export function paperTrend(o) {
       const label = `${day} · ${n} 篇论文 | Agent ${agent} · AI Infra ${infra}`;
       const bar = (num, key, x) =>
         `<rect x="${x}" width="11" height="${(num / height) * 72}" y="${74 - (num / height) * 72}" rx="2" class="${key}"/>`;
-      return `<a href="#papers?day=${day}" title="${label}" aria-label="${label}"><b>${n || ''}</b><svg viewBox="0 0 32 74" aria-hidden="true">${bar(agent, 'agent', 4)}${bar(infra, 'infra', 17)}</svg><span>${i % 2 === 0 || i === 13 ? calendarDate(day) : ''}</span></a>`;
+      const short = i % 2 === 0 || i === 13 ? calendarDate(day) : '';
+      return `<a href="#papers?day=${day}" title="${label}"><b>${n || ''}</b><svg viewBox="0 0 32 74" aria-hidden="true">${bar(agent, 'agent', 4)}${bar(infra, 'infra', 17)}</svg><span>${short}</span><i class="for-reader">，${label}</i></a>`;
     })
     .join('');
   const legend = [
@@ -111,4 +69,41 @@ export function sourcesArt() {
     )
     .join('');
   return `<svg class="source-art" viewBox="0 0 860 182" aria-hidden="true">${routes}<circle cx="485" cy="86" r="34"/><circle cx="485" cy="86" r="42"/></svg>`;
+}
+// This decorative guilloche varies with the issue date. The quantities are
+// printed separately, so its silhouette never implies an hourly distribution.
+export function editionArt(when) {
+  const phase = Number(when.slice(8)) * 0.17;
+  const paths = Array.from({ length: 34 }, (_, i) => {
+    const f = i / 33;
+    const a = 34 + 17 * Math.sin(phase),
+      b = 51 + 16 * Math.cos(phase * 0.6);
+    const points = Array.from({ length: 104 }, (_, j) => {
+      const t = j / 103;
+      const x = 375 * t;
+      const y =
+        63 +
+        ((a * Math.sin(9 * t - 0.6 + f * 2) + b * Math.cos(6 * t + f * 3.1 + phase * 0.2)) * 0.44 +
+          Math.cos(f * 4.8 + phase) * 14 +
+          Math.cos(13 * t + f * 3.1) * 11) *
+          Math.sin(0.08 + 3 * t);
+      return (j ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    return `<path d="${points}" pathLength="1" stroke="url(#folio-ink)" opacity="${0.46 + 0.25 * Math.sin(i * 0.46)}"/>`;
+  }).join('');
+  return `<svg class="edition-art" viewBox="0 0 375 126" aria-hidden="true" fill="none" stroke-width=".9" preserveAspectRatio="none">
+ <defs><linearGradient id="folio-ink"><stop stop-color="var(--blue)" stop-opacity=".08"/><stop offset=".26" stop-color="var(--blue)"/><stop offset=".66" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--orange)" stop-opacity="0"/></linearGradient></defs>
+ ${paths}</svg>`;
+}
+
+export function miniBars(days, items) {
+  const values = days.map((day) => items.filter((r) => r.day === day.day).length);
+  const max = Math.max(1, ...values);
+  return `<svg viewBox="0 0 55 22" class="week-strip" role="img" aria-label="最近七天各日收录 ${values.join('、')} 条">
+    ${values
+      .map((v, j) => {
+        const size = v ? 2 + (v / max) * 18 : 1;
+        return `<rect x="${j * 8}" y="${21 - size}" width="5" height="${size}" rx="1.4" opacity="${j === 6 ? 1 : v ? 0.5 : 0.25}"/>`;
+      })
+      .join('')}</svg>`;
 }

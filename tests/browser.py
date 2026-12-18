@@ -101,14 +101,19 @@ def run(url, screens, channel):
         expect(desktop.locator("#list article")).to_have_count(20)
         expect(desktop.locator(".topic-node")).to_have_count(6)
         expect(desktop.locator(".day-cell")).to_have_count(21)
+        assert desktop.evaluate("scrollY") == 0
+        if screens:
+            desktop.wait_for_timeout(760)
+            desktop.screenshot(path=screens / "overview.png")
         headline = desktop.locator(".hot-link").nth(2)
-        headline.hover()
+        # Playwright's hover() can auto-scroll while a row is entering the page.
+        box = headline.bounding_box()
+        desktop.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
         expect(desktop.locator("#scan-title")).to_have_attribute(
             "data-open", headline.get_attribute("data-open")
         )
         desktop.mouse.move(1, 1)
-        if screens:
-            desktop.screenshot(path=screens / "overview.png")
+        assert desktop.evaluate("scrollY") == 0
         desktop.locator('[data-do="pause"]').click()
         expect(desktop.locator('[data-do="pause"]')).to_have_attribute(
             "aria-label", "播放星图动效"
@@ -164,6 +169,9 @@ def run(url, screens, channel):
         if screens:
             desktop.mouse.move(0, 0)
             expect(desktop.locator("#toast")).not_to_be_visible()
+            desktop.wait_for_timeout(
+                760
+            )  # Let the entry motion settle before capturing the demo.
             desktop.screenshot(path=screens / "daily.png")
         selected = desktop.locator(".date-steps select").input_value()
         desktop.locator('button[aria-label="上一期"]').click()
@@ -187,6 +195,9 @@ def run(url, screens, channel):
         expect(desktop.locator(".hot-link")).to_have_count(5)
         if screens:
             desktop.mouse.move(0, 0)
+            desktop.wait_for_timeout(
+                760
+            )  # Let the entry motion settle before capturing the demo.
             desktop.screenshot(path=screens / "dark.png")
         for w in [320, 390, 820, 1024, 1366]:
             page = browser.new_page(
@@ -197,6 +208,9 @@ def run(url, screens, channel):
             assert page.evaluate("document.documentElement.scrollWidth") <= w
             if w < 760:
                 if screens and w == 390:
+                    page.wait_for_timeout(
+                        760
+                    )  # Let the entry motion settle before capturing the demo.
                     page.screenshot(path=screens / "mobile.png")
                 page.locator('[data-do="search-open"]').tap()
                 page.locator("#query").fill("MCP")

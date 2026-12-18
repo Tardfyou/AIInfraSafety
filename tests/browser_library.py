@@ -25,11 +25,17 @@ def run_pages(url, screens=None):
         page.goto(url + "/#library", wait_until="networkidle")
         assert page.locator(".path-card").count() >= 12
         if screens:
+            page.wait_for_timeout(
+                760
+            )  # Let the entry motion settle before capturing the demo.
             page.screenshot(path=screens / "library.png")
         page.locator('.path-card[href="#library?topic=kv"]').click()
         expect(page.locator(".path-intro")).to_be_visible()
         if screens:
             page.mouse.move(0, 0)
+            page.wait_for_timeout(
+                760
+            )  # Let the entry motion settle before capturing the demo.
             page.screenshot(path=screens / "path.png")
         with page.expect_download() as download:
             page.locator(".bib").first.click()

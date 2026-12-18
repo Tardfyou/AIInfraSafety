@@ -146,6 +146,7 @@ export function setupSearch({ request, state, fail, open, save }) {
     if (e.isComposing || e.defaultPrevented || e.altKey) return;
     const key = e.key.toLowerCase();
     const dialog = $('#drawer').open;
+    if (!dialog && ($('#skybox').open || document.body.classList.contains('big-map'))) return;
     if (e.ctrlKey || e.metaKey) {
       if (key === 'k' && !dialog) {
         e.preventDefault();

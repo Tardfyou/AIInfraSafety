@@ -38,15 +38,7 @@ export function tabs(view, w) {
   return `<nav class="work-tabs" aria-label="研究工具">${[...pages.slice(0, 2), 'plans', 'saved', 'review', 'compare'].map((k) => `<a href="#${k}" ${view === k ? 'aria-current="page"' : ''}>${{ following: '关注', plans: '计划', compare: '对比', saved: '书架', review: '复习' }[k] || views[k][1]}${(k === 'following' && w.new) || (k === 'review' && w.due) ? '<i></i>' : ''}</a>`).join('')}</nav>`;
 }
 function folio() {
-  const leaves = Array.from({ length: 19 }, (_, i) => {
-    const x = 24 + i * 3.2,
-      y = 74 - i * 2.9;
-    return `<path d="M155 153 Q${86 - i} ${119 - i * 4} ${x} ${y} L${x + 20} ${y + 56} Q${111 - i} ${132 - i * 2.6} 155 162 M155 153 Q${224 + i} ${119 - i * 4} ${310 - x} ${y} L${290 - x} ${y + 56} Q${199 + i} ${132 - i * 2.6} 155 162" opacity="${(0.3 + i * 0.029).toFixed(2)}"/>`;
-  }).join('');
-  return `<svg class="folio-art" aria-hidden="true" viewBox="0 0 310 180" fill="none" stroke="currentColor" stroke-width=".92">
-    <circle cx="155" cy="98" r="76" opacity=".15" stroke-dasharray="2 5"/><circle cx="155" cy="48" r="24" opacity=".2"/>
-    <path d="M155 12v72M119 48h72" stroke-dasharray="2 4" opacity=".55"/>
-    <circle cx="155" cy="48" r="5" fill="currentColor"/>${leaves}</svg>`;
+  return '<canvas aria-hidden="true" class="study-volume" data-model="book"></canvas>';
 }
 
 function lead(data) {
@@ -101,7 +93,7 @@ function activity(d) {
       const attrs = `data-tone="${tone}" aria-label="${label}" title="${label}" ${c.day === today() ? 'aria-current="date"' : ''}`;
       return c.papers
         ? `<a href="#saved?shelf=finished&amp;kind=paper&amp;finished=${c.day}" ${attrs}></a>`
-        : `<i ${attrs}></i>`;
+        : `<i role="img" ${attrs}></i>`;
     })
     .join('');
   return `<section class="panel activity">${sub('本周阅读', '', '', button('filter', '调整每周目标', 'data-work="goal"'))}
@@ -392,6 +384,13 @@ export function shortcuts() {
     ['zh', '中文'],
     ['source', '原文'],
   ])}
+  ${choice('motion', '界面动效', [
+    ['auto', '自动'],
+    ['full', '完整'],
+    ['light', '轻量'],
+    ['still', '静止'],
+  ])}
+  <p class="fine">自动模式会根据设备调整画面。开启系统的减少动态效果后，自动播放和过渡将暂停，拖动与点选仍可使用。</p>
   <p class="fine">外观和阅读偏好只保存在这台设备。阅读进度、关注、笔记与复习卡跟随账号。</p>
  </div>
  <h3>键盘快捷键</h3>

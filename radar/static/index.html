@@ -8,11 +8,15 @@
     <title>AIInfraSafety · 安全总览</title>
     <script src="/assets/theme.js"></script>
     <link rel="icon" href="/assets/mark.svg" />
+    <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="alternate" type="application/rss+xml" title="AIInfraSafety" href="/feed.xml" />
     <link rel="stylesheet" href="/assets/ui.css" />
     <link rel="stylesheet" href="/assets/reading.css" />
     <link rel="stylesheet" href="/assets/workspace.css" />
     <link rel="stylesheet" href="/assets/plans.css" />
+    <link rel="stylesheet" href="/assets/visual.css" />
+    <link rel="stylesheet" href="/assets/atlas.css" />
+    <link rel="stylesheet" href="/assets/map.css" />
     <script src="/assets/app.js" type="module"></script>
   </head>
   <body>
@@ -21,7 +25,7 @@
       <aside id="side" aria-label="侧边栏">
         <div class="brandline">
           <a href="#home" class="brand"
-            ><img src="/assets/mark.svg" width="30" height="30" alt="" />AIInfraSafety</a
+            ><img src="/assets/mark.svg" width="30" height="30" alt="" /><span>AIInfraSafety</span></a
           >
           <button data-do="close-menu" class="plain mobile" aria-label="关闭导航" data-icon="x"></button>
         </div>
@@ -69,6 +73,13 @@
             <div id="suggestions" role="listbox" aria-label="搜索建议" hidden></div>
           </form>
           <div class="toptools">
+            <button
+              class="border-btn"
+              id="motion"
+              data-do="motion"
+              aria-label="关闭全站动效"
+              title="关闭全站动效"
+            ></button>
             <button
               class="mobile plain"
               data-do="search-open"
@@ -123,6 +134,10 @@
       </div>
     </div>
     <nav class="mobile" id="dock" aria-label="快捷导航"></nav>
+    <dialog id="skybox" aria-labelledby="sky-heading">
+      <div id="sky-stage"></div>
+      <aside id="sky-index" aria-label="星图收录列表"></aside>
+    </dialog>
     <dialog id="drawer" aria-labelledby="drawer-title"></dialog>
     <div id="float-tools"></div>
     <div id="toast" role="status" aria-live="polite" hidden></div>

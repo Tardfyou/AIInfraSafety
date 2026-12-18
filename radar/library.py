@@ -300,8 +300,10 @@ def overview(conn, since=0):
     topics = Counter()
     tracks = {k: Counter() for k in TRACKS}
     nodes = []
+    editions = {d: [] for d in dates}
     for r in conn.execute(
-        f"""SELECT i.id,i.title,t.zh_title,day,track,tags,kind,published,precision,source,priority
+        f"""SELECT i.id,i.title,t.zh_title,day,track,tags,kind,published,precision,source,priority,
+            substr(coalesce(nullif(t.zh_summary,''),i.summary),1,130) AS excerpt
             FROM {VIEW} WHERE hidden_at=0 AND seen>0 AND day BETWEEN ? AND ?
             ORDER BY published DESC,priority DESC,i.id""",
         (dates[0], dates[-1]),
@@ -309,6 +311,8 @@ def overview(conn, since=0):
         bucket = weekly[r["day"]]
         bucket["total"] += 1
         tags = json.loads(r["tags"])
+        if len(editions[r["day"]]) < 5:
+            editions[r["day"]].append({"id": r["id"], "summary": r["excerpt"]})
         nodes.append(
             {
                 "id": r["id"],
@@ -334,6 +338,7 @@ def overview(conn, since=0):
     return {
         "day": dates[-1],
         "nodes": nodes,
+        "editions": editions,
         "paper_week": [
             dict(r)
             for r in conn.execute(

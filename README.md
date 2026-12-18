@@ -14,6 +14,16 @@
 
 截图使用测试数据演示界面。[手机布局](docs/mobile.png) · [深色模式](docs/dark.png) · [日报版面](docs/daily.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
 
+## 探索最近一周和经典论文
+
+在[总览](http://127.0.0.1:8765/#home)点「七天回放」，看每天的标题和星图一起变化。展开[主题星图](docs/constellation.png)可按日期、方向和类型筛选，选中标记直接阅读。在[热点](docs/topics.png)中选择流线，可以查看特定主题下的动态、论文或公告。
+
+在[路线地图](http://127.0.0.1:8765/#atlas)上从 11 个分组找到 80 条研究路线。试试搜索 `GQA`，定位到 [KV 缓存](http://127.0.0.1:8765/#atlas?topic=kv)，阅读下一篇未读论文，或者顺着连线找到延伸阅读。
+
+![路线地图显示已读进度和相邻路线](docs/atlas.png)
+
+[登录页](docs/login.png)和阅读页的图形由浏览器在本地实时绘制。星图支持 WebGL 和 Canvas 2D，可在「阅读偏好」中调整动效。详细说明见[图表与交互指南](docs/reading.md#首页和时间轴)。
+
 ## 个人研究台
 
 打开「研究台」即可接着上次的进度阅读，查看本周论文目标、阅读日历、新收录和待复习卡片。可以关注路线、作者、来源或组合关键词，跨路线并排比较 2–4 篇论文。从书架导入自己的 BibTeX / RIS 文献，批量整理收藏夹与标签，导出 Markdown 手记、周报、引用或 Anki 卡片。阅读数据可以备份为 JSON，在另一套部署中预览和合并。
@@ -105,6 +115,7 @@ python3 -m venv .venv
 .venv/bin/python -m tests.browser_library
 .venv/bin/python -m tests.browser_study
 .venv/bin/python -m tests.browser_login
+.venv/bin/python -m tests.browser_visual
 ```
 
 测试使用临时数据库。登录测试需要 `openssl`，使用两套独立的临时浏览器配置和本地模拟身份服务，验证关闭浏览器后仍能登录、跨设备书架同步和单设备撤销，无需真实 GitHub 凭据。应用没有前端构建步骤，浏览器直接加载 `radar/static/` 中的本地资源。更多内容见 [运维说明](docs/operations.md)。

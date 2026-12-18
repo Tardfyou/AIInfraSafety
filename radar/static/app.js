@@ -2,10 +2,17 @@ import * as R from './render.js';
 import * as library from './reading.js';
 import { icon } from './icons.js';
 import { orbit } from './orbit.js';
-import { river, paperTrend } from './charts.js';
+import { paperTrend } from './charts.js';
+import { river, replay } from './week.js';
 import * as W from './workviews.js';
 import { workspace } from './workspace.js';
 import { setupSearch } from './search.js';
+import { mode, reduced, tween } from './motion.js';
+import * as effects from './experience.js';
+import { illustrations } from './models.js';
+import { diagrams } from './diagrams.js';
+import { createMap } from './map-view.js';
+import { topicFlow, activateFlow } from './topics-flow.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -30,6 +37,7 @@ let displayedKey = '',
   nextReload = false,
   lastTranslation = 0;
 const allRows = new Map();
+let activeMap = null;
 const positions = new Map();
 history.scrollRestoration = 'manual';
 let book = { paths: [], shelf: { folders: [], counts: {} } };
@@ -136,6 +144,14 @@ function toast(text, undo = '', batch = '') {
         ? ` <button data-restore="${h(undo)}">撤销</button>`
         : '');
   box.hidden = false;
+  tween(
+    box,
+    [
+      { opacity: 0.15, translate: '0 8px' },
+      { opacity: 1, translate: '0 0' },
+    ],
+    210,
+  );
   clearTimeout(notices);
   notices = setTimeout(
     () => {
@@ -231,11 +247,13 @@ function setFilter(k, v) {
 }
 function drawNav() {
   if (!overview || !status) return;
+  const previous = effects.rememberNavigation();
   const [nav, bottom, mobile] = R.navigation(view, params, overview, status);
   $('#nav').innerHTML = nav;
   $('#bottom').innerHTML = bottom;
   $('#dock').innerHTML = mobile;
   document.body.dataset.page = view;
+  effects.navigation(previous);
   $('#theme-mobile').innerHTML = icon(document.documentElement.dataset.theme === 'light' ? 'sun' : 'moon');
   $('#heading').innerHTML = R.heading(view, params, overview);
   $('#mobile-heading').innerHTML = $('#heading').innerHTML;
@@ -247,8 +265,20 @@ function drawNav() {
       ? `<div class="arrival">${icon('inbox', 17)}<a href="${h(link('feed', { since: checkpoint, sort: 'seen' }))}">上次访问后新收录 ${num(arrivals)} 条 ${icon('next', 14)}</a>${R.button('x', '关闭提示', 'data-do="ack"')}</div>`
       : '';
   syncIndicator();
+  drawMotion();
   work.paint();
 }
+function drawMotion() {
+  const el = $('#motion');
+  const off = reduced(),
+    system = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.innerHTML = icon(off ? 'play' : 'pause', 15) + '<span>' + (off ? '动效已关' : '动效') + '</span>';
+  el.title = system ? '已按系统偏好减少动效' : off ? '开启全站动效' : '关闭全站动效';
+  el.setAttribute('aria-label', (off ? '动效已关' : '动效') + '，' + el.title);
+  el.setAttribute('aria-pressed', String(!off));
+  el.dataset.motion = mode();
+}
+window.addEventListener('reader-motion', drawMotion);
 function syncIndicator() {
   if (!status || !$('#updated')) return;
   const running = status.running;
@@ -283,6 +313,7 @@ function libraryBody(result, append = false) {
   const container = $('#list');
   if (!append) container.innerHTML = '';
   container.insertAdjacentHTML('beforeend', html);
+  if (append) effects.appear(received - result.items.length);
   if (append && container.classList.contains('select-mode')) recount();
   $('#hits').textContent = `${num(received)} / ${num(total)} 条`;
   if (!total) {
@@ -339,7 +370,9 @@ function mountList(result) {
     ? `<div class="hero">${R.hotList(overview.hot, overview)}${R.sky(overview)}</div>${river(overview)}`
     : view === 'papers'
       ? library.tabs(view) + paperTrend(overview)
-      : '';
+      : view === 'hot'
+        ? topicFlow(result.items, params)
+        : '';
   const hasSidebar = !['saved', 'hidden'].includes(view);
   const timeline = !['hot', 'saved', 'hidden'].includes(view);
   $('#content').innerHTML =
@@ -348,7 +381,15 @@ function mountList(result) {
     <div class="paging"><span id="hits"></span><div id="pager"></div></div>
     </section>${hasSidebar ? R.week(overview, view) : ''}</div>`;
   libraryBody(result);
-  if (home) stopped = orbit($('#orbit'), R.skyTopics(overview), overview.nodes.slice(0, 500));
+  if (view === 'hot') activateFlow();
+  if (home) {
+    const stopOrbit = orbit($('#orbit'), R.skyTopics(overview), overview.nodes);
+    const stopReplay = replay(overview);
+    stopped = () => {
+      stopReplay();
+      stopOrbit();
+    };
+  }
 }
 
 async function displayPage({ reset = true, keepLimit = false, resume = null } = {}) {
@@ -356,28 +397,29 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
   const directory = resume?.directory || (keepLimit ? directoryState() : null);
   const wanted = resume?.limit || (keepLimit ? received : 0);
   const limit = Math.max(20, Math.min(wanted, 80));
-  const page = atDirectory()
-    ? null
-    : W.pages.includes(view)
-      ? request(
-          '/api/' +
-            W.endpoints[view] +
-            '?' +
-            new URLSearchParams({
-              ...params,
-              ...(view === 'following' ? { limit: String(limit) } : {}),
-            }),
-        )
-      : view === 'daily'
-        ? request('/api/daily?' + new URLSearchParams(params))
-        : ['sources', 'about'].includes(view)
-          ? request('/api/status?full=1')
-          : apiList(0, limit);
+  const page =
+    atDirectory() || view === 'atlas'
+      ? null
+      : W.pages.includes(view)
+        ? request(
+            '/api/' +
+              W.endpoints[view] +
+              '?' +
+              new URLSearchParams({
+                ...params,
+                ...(view === 'following' ? { limit: String(limit) } : {}),
+              }),
+          )
+        : view === 'daily'
+          ? request('/api/daily?' + new URLSearchParams(params))
+          : ['sources', 'about'].includes(view)
+            ? request('/api/status?full=1')
+            : apiList(0, limit);
   const response = await Promise.all([
     loadOverview(),
     request('/api/status'),
     page,
-    ['library', 'saved'].includes(view)
+    ['library', 'saved', 'atlas'].includes(view)
       ? request('/api/library?' + new URLSearchParams({ topic: params.topic || '' }))
       : null,
   ]);
@@ -394,6 +436,7 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
   overview = response[0];
   status = response[1];
   if (response[3]) book = response[3];
+  const mapPosition = view === 'atlas' && keepLimit ? activeMap?.snapshot?.() : null;
   stopped();
   stopped = () => {};
   allRows.clear();
@@ -401,7 +444,23 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
   drawNav();
   document.title = R.views[view][1] + ' · AIInfraSafety';
   if (document.activeElement !== $('#query')) $('#query').value = params.q || '';
-  if (W.pages.includes(view)) {
+  if (view === 'atlas') {
+    activeMap = createMap(
+      $('#content'),
+      book.paths,
+      params,
+      (slug) => {
+        params = { topic: slug };
+        displayedKey = link('atlas', params);
+        history.replaceState({ page: displayedKey }, '', displayedKey);
+      },
+      mapPosition,
+    );
+    stopped = () => {
+      activeMap?.dispose();
+      activeMap = null;
+    };
+  } else if (W.pages.includes(view)) {
     work.mount(result);
     if (view === 'following' && result.follows.length) libraryBody(result);
   } else if (view === 'daily') {
@@ -419,6 +478,17 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
     $('#filter-sources').value = term;
     filterSources();
   } else mountList(result);
+  if (view === 'library' || view === 'desk') {
+    const stage = $('#content');
+    const clean = stopped;
+    const endArt = illustrations(stage);
+    const endCards = diagrams(stage);
+    stopped = () => {
+      clean();
+      endArt();
+      endCards();
+    };
+  }
   work.paint();
   if (directory && $('#path-status')) {
     $('#path-status').value = directory.scope;
@@ -426,6 +496,7 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
     work.filterDirectory();
   }
   if (reset || resume) window.scrollTo({ top: resume?.top || 0, behavior: 'instant' });
+  if (!keepLimit && !resume) effects.enterPage(view);
   lastTranslation = status.translation.count;
   nextReload = false;
 }
@@ -435,7 +506,7 @@ async function updateOverview() {
   drawNav();
   if (view === 'home') {
     const panel = $('.hot-panel');
-    if (panel) panel.outerHTML = R.hotList(overview.hot, overview);
+    if (panel && !$('.hero[data-replay]')) panel.outerHTML = R.hotList(overview.hot, overview);
   }
 }
 function updateRow(item) {
@@ -477,6 +548,7 @@ async function editItem(id, payload) {
   if (
     'hidden' in payload ||
     W.pages.includes(view) ||
+    view === 'atlas' ||
     view === 'saved' ||
     view === 'library' ||
     params.unread ||
@@ -534,11 +606,19 @@ function persistNote(msg = false) {
   return scheduled;
 }
 function openModal(html) {
+  const replaced = dialog.open;
   dialog.classList.remove('focus-reading');
   if (dialog.contains($('#toast'))) document.body.append($('#toast'));
   dialog.innerHTML = html;
+  if (dialog.querySelector('#notes')) {
+    const heading = dialog.querySelector('#drawer-title');
+    heading.tabIndex = -1;
+    heading.autofocus = true;
+  }
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
+  effects.readingProgress(dialog);
+  effects.showPanel(dialog, replaced);
   document.body.classList.add('has-dialog');
 }
 async function showItem(id) {
@@ -569,6 +649,10 @@ async function dismiss() {
   if (!dialog.open) return;
   await persistNote();
   if (work.unsavedCard() && !confirm('放弃还没有保存的复习卡？')) throw new Error('已保留当前卡片，请先保存');
+  const seq = itemSeq;
+  await effects.hidePanel(dialog);
+  if (seq !== itemSeq || !dialog.open) return;
+  if ($('#notes')?.dataset.dirty === '1') await persistNote();
   if (dialog.contains($('#toast'))) document.body.append($('#toast'));
   active = null;
   work.resetTransfers();
@@ -651,9 +735,11 @@ async function copy(text, success = '链接已复制') {
     toast(ok ? success : '请选中内容手动复制');
   }
 }
-function applyTheme(pref) {
-  window.setAppearance(pref);
-  drawNav();
+function applyTheme(pref, button) {
+  effects.switchTheme(() => {
+    window.setAppearance(pref);
+    drawNav();
+  }, button);
 }
 async function checkStatus(force = false) {
   clearTimeout(timer);
@@ -673,13 +759,18 @@ async function checkStatus(force = false) {
       const translated = status.translation.count !== lastTranslation;
       if (
         !dialog.open &&
+        !$('#skybox').open &&
+        !$('.hero[data-replay]') &&
         !document.activeElement?.matches('input,textarea,select') &&
         !$('#list.select-mode') &&
         !$('#review-one .answer-face:not([hidden])') &&
         !$('#path-filter')?.value &&
         !loadingMore &&
         !openFilter &&
-        (changed || (translated && scrollY < 500) || nextReload)
+        ((view === 'atlas'
+          ? prev && status.reader_revision !== prev.reader_revision
+          : changed || (translated && scrollY < 500)) ||
+          nextReload)
       ) {
         await displayPage({ reset: false, keepLimit: true });
       } else if (changed) nextReload = true;
@@ -724,6 +815,7 @@ async function click(e) {
     if (folders.has(d.place)) folders.delete(d.place);
     else folders.add(d.place);
     await editItem(id, { folders: [...folders] });
+    effects.feedback($(`[data-place="${d.place}"]`));
     toast('收藏夹已更新');
     return;
   }
@@ -787,6 +879,7 @@ async function click(e) {
     el.disabled = true;
     try {
       const r = await editItem(d.save, { saved: el.getAttribute('aria-pressed') !== 'true' });
+      if (r.saved_at) effects.feedback($(dialog.open ? '#drawer [data-save]' : `[data-save="${d.save}"]`));
       toast(r.saved_at ? '已加入收藏' : '已取消收藏');
     } finally {
       el.disabled = false;
@@ -963,10 +1056,21 @@ async function click(e) {
       await close();
       break;
     case 'theme':
-      applyTheme(d.mode);
+      applyTheme(d.mode, el);
       break;
+    case 'motion': {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        toast('已遵循系统的减少动态效果设置');
+        break;
+      }
+      const was = localStorage.getItem('infra-motion') || 'auto';
+      if (was !== 'still') localStorage.setItem('infra-motion-last', was);
+      window.setMotion(was === 'still' ? localStorage.getItem('infra-motion-last') || 'auto' : 'still');
+      toast(reduced() ? '已关闭自动动效，仍可手动操作' : '已开启动效');
+      break;
+    }
     case 'theme-next':
-      applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+      applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', el);
       break;
     case 'rss':
       focusTarget = el;
@@ -981,6 +1085,15 @@ async function click(e) {
     case 'filter':
       openFilter = !openFilter;
       $('.filter-options').hidden = !openFilter;
+      if (openFilter)
+        tween(
+          $('.filter-options'),
+          [
+            { opacity: 0.2, transform: 'translateY(-6px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          230,
+        );
       el.setAttribute('aria-expanded', openFilter);
       break;
     case 'more': {
@@ -1041,6 +1154,7 @@ function filterSources() {
 }
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 document.addEventListener('click', (e) => click(e).catch(failed));
+dialog.addEventListener('scroll', () => effects.readingProgress(dialog), { passive: true });
 dialog.addEventListener('cancel', (e) => {
   e.preventDefault();
   close().catch(failed);
@@ -1115,7 +1229,15 @@ function recount() {
   $('#choose-all').indeterminate = n > 0 && !$('#choose-all').checked;
 }
 document.addEventListener('keydown', (e) => {
-  if (dialog.open || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (
+    dialog.open ||
+    $('#skybox').open ||
+    document.body.classList.contains('big-map') ||
+    e.ctrlKey ||
+    e.altKey ||
+    e.metaKey
+  )
+    return;
   if (e.key === 'Escape') {
     menu(false);
     $('#query').blur();

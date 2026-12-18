@@ -1,4 +1,4 @@
-import { miniCalendar, sourcesArt } from './charts.js';
+import { miniCalendar, sourcesArt, editionArt, miniBars } from './charts.js';
 import { icon } from './icons.js';
 
 export const h = (val) =>
@@ -15,6 +15,7 @@ export const views = {
   hot: ['hot', '热点追踪'],
   news: ['bolt', '实时动态'],
   library: ['star', '论文精选'],
+  atlas: ['orbit', '路线地图'],
   papers: ['paper', '实时论文'],
   advisories: ['shield', '修复公告'],
   daily: ['daily', '安全日报'],
@@ -80,7 +81,7 @@ export function empty(titleText, detail = '', reset = true) {
 export function navigation(view, params, o, status) {
   const c = o.counts;
   const navItem = (v, count) =>
-    `<a href="#${v}" ${view === v ? 'aria-current="page"' : ''}>${icon(views[v][0], 18)}<span>${v === 'about' ? '致谢' : views[v][1]}</span>${count !== undefined ? '<b>' + num(count) + '</b>' : ''}</a>`;
+    `<a href="#${v}" ${view === v || (view === 'atlas' && v === 'library') ? 'aria-current="page"' : ''}>${icon(views[v][0], 18)}<span>${v === 'about' ? '致谢' : views[v][1]}</span>${count !== undefined ? '<b>' + num(count) + '</b>' : ''}</a>`;
   const w = o.workspace;
   const nav = `<div class="navset"><p>探索</p>${['home', 'hot', 'news', 'library', 'papers', 'advisories', 'daily'].map((v) => navItem(v)).join('')}</div>
     <div class="navset research"><p>我的研究</p>${navItem('desk')}${navItem('plans')}${navItem('following', w.new || undefined)}${navItem('saved', c.saved || undefined)}
@@ -112,7 +113,7 @@ export function navigation(view, params, o, status) {
   ]
     .map(
       ([key, label]) =>
-        `<a href="#${key}" ${view === key ? 'aria-current="page"' : ''}>${icon(views[key][0], 19)}${label}</a>`,
+        `<a href="#${key}" ${view === key || (view === 'atlas' && key === 'library') ? 'aria-current="page"' : ''}>${icon(views[key][0], 19)}${label}</a>`,
     )
     .join('');
   return [nav, bottom, mobile];
@@ -122,13 +123,14 @@ export function heading(view, params, o) {
   let caption = views[view][1];
   const c = o.counts;
   const subtitles = {
-    home: `今天 <b>${num(c.today)}</b> 条<span> · </span>累计 <b>${num(c.total)}</b> 条<span> · </span><a href="#sources"><b>${num(c.publishers)}</b> 个来源 ${icon('external', 13)}</a>`,
+    home: `<a class="today-count" href="#daily">今日 <b>${num(c.today)}</b> 条</a><span> · </span>累计 <b>${num(c.total)}</b> 条<span> · </span><a href="#sources"><b>${num(c.publishers)}</b> 个来源 ${icon('external', 13)}</a>`,
     hot: '近 72 小时 · 综合来源、时效和相关性',
     news: `共 <b>${num(c.news)}</b> 条 · 按原发或收录时间排列`,
     papers: `已收录 <b>${num(c.paper)}</b> 篇研究`,
     advisories: `共 <b>${num(c.advisory)}</b> 条 · 修复信息以维护者发布为准`,
     daily: '按北京时间归档，随新资料更新',
     library: '按子方向读经典论文与近期代表作',
+    atlas: '沿着延伸阅读关系发现下一个研究方向',
     saved: `<b>${num(c.saved)}</b> 条收藏 · 进度与笔记随账号保存`,
     hidden: '已从阅读列表移除，可随时恢复',
     sources: '本机采集记录 · 北京时间',
@@ -160,21 +162,28 @@ function spark(r, o) {
       .map(([x, y], i) => (i === 0 ? `${x},${y}` : `C${x - 5},${pts[i - 1][1]} ${x - 5},${y} ${x},${y}`))
       .join('');
   return `<span class="spark ${r.track}" title="${h(tag)} · 近 7 天逐日条数　${values.join(' / ')}">
-    <svg viewBox="0 0 66 27" role="img" aria-label="${h(tag)}近一周走势"><path d="${path}L62,26L2,26Z" fill="currentColor" opacity=".1"/><path d="${path}" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="62" cy="${pts[6][1]}" r="2.5" fill="currentColor"/></svg>
+    <svg viewBox="0 0 66 27" role="img" aria-label="${h(tag)}近一周走势">
+      <defs><linearGradient id="trend-${r.id}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      <path d="${path}L62,26L2,26Z" fill="url(#trend-${r.id})" />
+      <path class="spark-stroke" pathLength="1" d="${path}" stroke="currentColor" stroke-width="1.55" fill="none" stroke-linecap="round"/><circle class="spark-echo" cx="62" cy="${pts[6][1]}" r="3" fill="currentColor"/><circle cx="62" cy="${pts[6][1]}" r="2.25" fill="currentColor"/></svg>
     <span>${h(tag)}</span>
   </span>`;
 }
-export function hotList(rows, o) {
-  return `<article class="panel hot-panel"><div class="panel-head"><h2>今日焦点</h2><span>近 72 小时</span><a class="more" href="#hot">全部热点 ${icon('external', 15)}</a></div>
+export function hotList(rows, o, day = '') {
+  const date = day ? day.slice(5).replace('-', ' / ') : '';
+  const caption = day
+    ? `<h2>${icon('calendar', 20)}${date} 收录</h2><span>按时间排序</span><a href="#daily?day=${day}" class="more">当日日报 ${icon('next', 15)}</a>`
+    : `<h2>${icon('hot', 20)}今日焦点</h2><span>近 72 小时</span><a class="more" href="#hot">全部热点 ${icon('next', 15)}</a>`;
+  return `<article class="panel hot-panel"><div class="panel-head">${caption}</div>
     <ol>${rows
       .map(
         (r, i) => `<li><button class="hot-link" title="${title(r)}" data-open="${r.id}">
-      <b class="rank">${i + 1}</b>
+      <b class="rank">${String(i + 1).padStart(2, '0')}</b>
       <span class="headline"><strong>${title(r)}</strong><span class="short-brief">${brief(r) || h(r.original) || h(r.source)}</span><small>${dot(r.track)}${tracks[r.track]}<i></i>${r.publishers > 1 ? num(r.publishers) + ' 个来源 · ' + num(r.reports) + ' 篇报道' : h(r.source)}<i></i>${dateText(r)}</small></span>
       ${spark(r, o)}</button></li>`,
       )
       .join('')}</ol>
-      ${rows.length ? '' : empty('近 72 小时暂无热点', '有新资料后这里会自动更新。')}</article>`;
+      ${rows.length ? '' : empty(day ? '这一天暂无收录' : '近 72 小时暂无热点', day ? '在时间图中选择其他日期。' : '有新资料后这里会自动更新。', !day)}</article>`;
 }
 
 export function skyTopics(o) {
@@ -195,16 +204,24 @@ export function sky(o) {
   const points = skyTopics(o);
   const count = (k) => o.week.reduce((a, b) => a + b[k], 0);
   return `<article class="panel orbit-panel">
-    <div class="panel-head"><h2>主题星图</h2><span>近 7 天</span><button class="plain control" data-do="pause" aria-label="暂停星图动效">${icon('pause', 15)}${icon('play', 15)}</button></div>
+    <div class="panel-head"><h2 id="sky-heading">${icon('orbit', 20)}主题星图</h2><span>近 7 天</span><span class="push"></span>
+      ${button('loops', '切换到环面', 'data-sky="shape"')}
+      <button class="plain control" data-do="pause" aria-label="暂停星图动效">${icon('pause', 15)}${icon('play', 15)}</button>
+      ${button('expand', '展开星图', 'data-sky="expand"')}
+    </div>
     <div class="legend">${['agent', 'infra'].map((k) => `<a href="#feed?track=${k}&amp;days=7">${dot(k)}${tracks[k]} <strong>${count(k)}</strong></a>`).join('')}</div>
-    <div id="orbit"><canvas aria-label="拖动旋转，选择节点阅读对应条目"></canvas>
-      ${points.map((t, i) => `<a class="topic-node ${t.agent > t.infra ? 'agent' : 'infra'} node-${i}" data-node="${i}" href="${h(link('feed', { tag: t.label, days: 7 }))}" title="查看近 7 天的${h(t.label)}内容">${h(t.label)}<b>${t.count}</b></a>`).join('')}
+    <div id="orbit"><canvas class="sky-front" tabindex="0" role="img" aria-label="可交互主题星图。拖动旋转，左右键切换条目，回车阅读。"></canvas>
+      ${points.map((t, i) => `<a class="topic-node ${t.agent > t.infra ? 'agent' : 'infra'} node-${i}" data-node="${i}" href="${h(link('feed', { tag: t.label, days: 7 }))}" title="查看近 7 天的${h(t.label)}内容"><span>${h(t.label)}</span><b>${t.count}</b></a>`).join('')}
+      <span class="sky-readout" hidden></span>
+      <div class="sky-zoom">${button('minus', '缩小星图', 'data-sky="out"')}${button('reset', '复位星图', 'data-sky="reset"')}${button('plus', '放大星图', 'data-sky="in"')}</div>
     </div>
     <div class="scan" ${o.nodes.length ? '' : 'hidden'}>
-      <div class="scan-line"><span class="scan-label">选读</span><span id="scan-meta"></span><span class="push"></span>
+      <div class="scan-line"><span class="scan-label">选读</span><span id="scan-meta"></span><span class="push"></span><span class="scan-number"></span>
        ${button('left', '上一条', 'data-scan="-1"')}${button('right', '下一条', 'data-scan="1"')}</div>
       <button id="scan-title"></button>
+      <div class="scan-progress" aria-hidden="true"><i></i></div>
     </div>
+    ${o.nodes.length ? '' : '<p class="sky-blank">近 7 天暂无资料 · 等待信源更新</p>'}
   </article>`;
 }
 
@@ -305,7 +322,7 @@ export function week(o, view) {
   const publishers = popular((row) => row.source).slice(0, 5);
   const v = fixedKinds[view] ? view : 'feed';
   const cleanDate = o.day.split('-');
-  const issue = `<a class="issue-card panel" href="#daily" aria-label="打开今天的安全日报">
+  const issue = `<a class="issue-card panel" href="#daily" title="打开今天的安全日报">
     <div class="issue-head"><span>今日日报</span>${icon('external', 16)}</div>
     <div class="issue-date"><strong>${cleanDate[2]}</strong><div><b>${cleanDate[0]} / ${cleanDate[1]}</b><span>${prettyDay(o.day).split('，')[0]}</span></div></div>
     <div class="issue-stats">${Object.entries(kinds)
@@ -319,7 +336,15 @@ export function week(o, view) {
   ${
     topics.length
       ? `<section class="panel"><div class="panel-head"><h2>热门主题</h2><span>近 7 天</span></div>
-    <div class="topic-list">${topics.map(([k, n]) => `<a href="${h(link(v, { tag: k, days: 7 }))}"><span>#</span>${h(k)}<b>${n}</b></a>`).join('')}</div>
+    <div class="topic-list tag-history">${topics
+      .map(
+        ([k, n]) =>
+          `<a href="${h(link(v, { tag: k, days: 7 }))}"><span>#</span>${h(k)}${miniBars(
+            o.week,
+            pool.filter((row) => row.tags.includes(k)),
+          )}<b>${n}</b></a>`,
+      )
+      .join('')}</div>
   </section>`
       : ''
   }
@@ -470,7 +495,7 @@ export function report(data, p) {
       </aside>
       <article class="report">
        <div class="folio"><span>${yy} 年 ${Number(mm)} 月 ${Number(dd)} 日 · ${prettyDay(date).split('，')[0]}</span><span>${tracks[p.track] || 'AGENT & INFRA'}</span></div>
-       <div class="masthead"><div><h2>安全日报</h2><small>AI INFRA SAFETY &nbsp; / &nbsp; DAILY</small></div><div class="dateline">${dd}</div></div>
+       <div class="masthead"><div><h2>安全日报</h2><small>AI INFRA SAFETY &nbsp; / &nbsp; DAILY</small></div>${editionArt(data.day)}<div class="dateline">${dd}</div></div>
        <div class="edition-index"><a href="#daily?day=${date}"><b>${data.items.length}</b> 条资料</a><span><b>${sources}</b> 个来源</span>
          <span class="push"></span>${sections.map(([k, label]) => `<button data-jump="${k}" class="${k}">${label} ${data.counts[k]} ${icon('down', 13)}</button>`).join('')}</div>
        <div class="report-tags">${data.topics.map(([k]) => tagLink(k, { day: date })).join('')}</div>
@@ -546,6 +571,7 @@ export function sources(s, watch) {
 }
 export function drawerHeader(what, id = '') {
   return `<div class="drawer-head"><span>${what}</span><span class="push"></span>
+    <i class="reading-position" aria-hidden="true"></i>
     ${id ? button('copy', '复制本地链接', `data-do="copy-current"`) : ''}
     ${button('x', '关闭', 'data-do="close"')}</div>`;
 }

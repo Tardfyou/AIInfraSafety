@@ -4,6 +4,7 @@ import { link } from './render.js';
 import * as imports from './imports.js';
 import * as plans from './plans.js';
 import { transfer, backupPanel } from './transfer.js';
+import { revealAnswer, turnCard, feedback } from './experience.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -238,7 +239,9 @@ export function workspace({
         version: Number(version),
       });
       undo = rating === 'undo' ? null : updated;
+      if (rating !== 'undo') await turnCard(rating);
       await reload();
+      if (state().view === 'review') turnCard('undo');
       if (undo) toast('下次复习 · ' + W.dueDate(undo.due));
       else toast('已撤销上次评分');
     } catch (err) {
@@ -270,8 +273,11 @@ export function workspace({
       return;
     }
     if (d.pref) {
-      localStorage.setItem('infra-' + d.pref, d.value);
-      if (d.pref !== 'landing') document.documentElement.dataset[d.pref] = d.value;
+      if (d.pref === 'motion') window.setMotion(d.value);
+      else {
+        localStorage.setItem('infra-' + d.pref, d.value);
+        if (d.pref !== 'landing') document.documentElement.dataset[d.pref] = d.value;
+      }
       el.closest('fieldset')
         .querySelectorAll('button')
         .forEach((b) => b.setAttribute('aria-pressed', b === el));
@@ -376,6 +382,7 @@ export function workspace({
       }
       case 'pin': {
         const row = await edit(active.id, { pinned: !active.pinned_at });
+        feedback(el);
         el.setAttribute('aria-pressed', !!row.pinned_at);
         el.querySelector('span').textContent = row.pinned_at ? '已置顶' : '置顶';
         toast(row.pinned_at ? '已置顶到研究台' : '已取消置顶');
@@ -393,6 +400,7 @@ export function workspace({
       case 'reveal': {
         $('#review-one .answer-face').hidden = false;
         el.hidden = true;
+        revealAnswer();
         $('#review-one .ratings').scrollIntoView({ block: 'nearest' });
         break;
       }
