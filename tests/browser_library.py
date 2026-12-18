@@ -89,6 +89,23 @@ def run_pages(url, screens=None):
         page.locator(".library-top #library-query input").fill("Orca")
         page.locator("#library-query button").click()
         expect(page.locator("#list h3").first).to_contain_text("Orca")
+        page.goto(url + "/#library?catalog=curated")
+        expect(page.locator(".pick")).to_have_count(20)
+        for j in range(2, 6):
+            page.locator("[data-do=more]").click()
+            expect(page.locator(".pick")).to_have_count(20 * j)
+        page.locator(".pick").nth(95).scroll_into_view_if_needed()
+        y = page.evaluate("scrollY")
+        page.locator(".pick h3 button").nth(95).click()
+        expect(page.locator("#drawer")).to_be_visible()
+        page.keyboard.press("Escape")
+        page.wait_for_function("() => !location.hash.includes('item=')")
+        expect(page.locator(".pick")).to_have_count(100)
+        page.locator(".pick .method").nth(95).click()
+        expect(page.locator(".path-intro")).to_be_visible()
+        page.go_back()
+        expect(page.locator(".pick")).to_have_count(100)
+        page.wait_for_function("top => Math.abs(window.scrollY-top)<8", arg=y)
         for size in (320, 390, 768, 1024, 1366):
             mobile = b.new_page(
                 viewport={"width": size, "height": 940},

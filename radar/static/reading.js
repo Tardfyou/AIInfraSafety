@@ -7,11 +7,12 @@ import {
   tracks,
   num,
   select,
-  title,
   alternate,
   drawerHeader,
   button,
   compareButton,
+  rowTitle,
+  evidence,
   personalTags,
 } from './render.js';
 
@@ -135,7 +136,8 @@ export function guideTop(g, p, follow = '') {
       'stage',
     )}
     <span class="push"></span><a class="link-btn" href="#plans?topic=${g.slug}">${icon('route', 15)}相关计划</a><a class="link-btn" href="${href('library', { ...filter, shelf: p.shelf ? '' : 'unread' })}">${p.shelf ? '显示全部' : '只看未读'}</a>
-    <button class="border-btn" data-do="queue-route">未读加入稍后读</button></div>`;
+    <button class="border-btn" data-do="queue-route">未读加入稍后读</button>
+    <button class="border-btn" data-do="select">批量整理</button></div>`;
 }
 
 export function adjacent(g, paths) {
@@ -144,7 +146,7 @@ export function adjacent(g, paths) {
 }
 export function finder(p, result, venues = []) {
   return `<div class="route-line"><a href="${href('library', { track: p.track })}">${icon('left', 15)}方向目录</a><span>${num(result.total)} 篇精选</span><span class="push"></span>
-    ${result.total ? bib(p, '导出筛选结果') : ''}</div><div class="finder panel">${linkedSearch(p, '搜索全部精选')}
+    ${result.total ? bib(p, '导出筛选结果') + '<button class="border-btn" data-do="select">批量整理</button>' : ''}</div><div class="finder panel">${linkedSearch(p, '搜索全部精选')}
       ${select('track', '所有方向', Object.entries(tracks).slice(0, 2), p)}
       ${select(
         'stage',
@@ -183,11 +185,12 @@ export function actions(r) {
 export function pick(r, route = false) {
   return `<article class="pick panel ${r.track} ${r.read_at ? 'finished' : ''}" data-row="${r.id}">
     <div class="pick-kicker">
+      <input type="checkbox" aria-label="选择 ${h(r.name)}" class="batch-box" value="${r.id}">
       <span>${route ? idx(r.position) + '　' : ''}${stages[r.stage]}</span>
       <a class="method" href="#library?topic=${r.topic}">${h(route ? r.method : r.route_title)}</a>
       <span class="push"></span><span class="paper-venue">${h(r.venue)} · ${r.year}</span>
       ${button('save', r.saved_at ? '取消收藏' : '收藏', `data-save="${r.id}" aria-pressed="${!!r.saved_at}"`, 'plain bookmark')}
-    </div><h3><button data-open="${r.id}">${title(r)}</button></h3>
+    </div><h3><button data-open="${r.id}">${rowTitle(r)}</button></h3>${evidence(r)}
     <p class="paper-original">${alternate(r)}</p>
     <p class="paper-authors">${h(r.authors)}</p>
     <p class="reason">${h(r.guide)}</p>
@@ -246,7 +249,7 @@ export function shelfPanel(p, data, result) {
     ${data.folders.length ? '' : '<button class="link-btn create-first" data-do="new-folder">＋ 新建第一个收藏夹</button>'}
     ${data.labels.length ? `<h3>我的标签</h3>${data.labels.map((t) => `<a href="${href('saved', { label: t.name })}" ${p.label === t.name ? 'aria-current="page"' : ''}><span># ${h(t.name)}</span><b>${t.n}</b></a>`).join('')}` : ''}
     <button class="link-btn create-first" data-work="import">${icon('import', 15)}导入文献</button>
-    <a class="personal-export" href="/api/reading.json" download>${icon('download', 15)}导出个人数据</a>
+    <button class="link-btn create-first personal-export" data-work="backup">${icon('download', 15)}备份与合并</button>
   </aside>`;
   return `<div class="shelf-frame">${menu}<div class="shelf-main panel">
     <div class="shelf-heading"><h2>${h(sectionName)} <span>${result.total} 条</span></h2>
@@ -278,7 +281,11 @@ export function shelfPanel(p, data, result) {
       ],
       p,
     )}</div>
-    <div class="bulk-tools" hidden><label><input type="checkbox" id="choose-all"> 全选已加载</label>
+    ${bulkTools(data, folder)}
+    <div id="list"></div>${pager}</div></div>`;
+}
+export function bulkTools(data, folder, papers = false) {
+  return `<div class="bulk-tools" hidden><label><input type="checkbox" id="choose-all"> 全选已加载</label>
     <span id="selection-size">0 项</span>
     <select aria-label="整理方式" id="bulk-action">
        <option value="read">标为已读</option><option value="saved">加入收藏</option>
@@ -287,10 +294,13 @@ export function shelfPanel(p, data, result) {
        ${folder ? `<option value="remove-folder:${folder.id}">移出当前收藏夹</option>` : ''}
        <option value="label">添加标签</option><option value="pinned">置顶</option>
        <option value="unread">标为未读</option><option value="unqueue">移出稍后读</option>
+       <option value="new-folder">加入新收藏夹</option>
+       <option value="citations">导出选中论文 BibTeX</option>
     </select>
     <input type="text" id="bulk-label" aria-label="要添加的标签" maxlength="28" placeholder="输入标签" hidden>
-    <button class="primary" data-do="apply-bulk">应用</button></div>
-    <div id="list"></div>${pager}</div></div>`;
+    <button class="primary" data-do="apply-bulk">应用</button>
+    ${papers ? '<span class="bulk-tip">点击论文标题即可勾选</span>' : ''}
+    ${button('x', '退出批量整理', 'data-do="select-close"')}</div>`;
 }
 export const pager = '<div class="paging"><span id="hits"></span><div id="pager"></div></div>';
 export function recent(g) {

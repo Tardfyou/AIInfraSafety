@@ -16,6 +16,7 @@ FLAGS = {
     "opened": "opened_at",
 }
 PRIVATE = set(FLAGS.values()) | {
+    "hits",
     "folders",
     "changed_at",
     "note",

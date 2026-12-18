@@ -1,5 +1,7 @@
 """Research desk tests use disposable catalogs and synthetic reader IDs."""
 
+import csv
+import io
 import tempfile
 import time
 import unittest
@@ -128,6 +130,24 @@ class Workspace(unittest.TestCase):
         )
         self.assertIn("GQA", self.client.get("/api/items?q=GQA").json["items"][0]["title"])
 
+    def test_search_highlights_and_private_sharing(self):
+        self.add(2, int(time.time()), "Storage and average latency in shared models")
+        self.add(3, int(time.time()), "Secure RAG storage")
+        found = self.client.get("/api/items?q=rag&catalog=live").json
+        self.assertEqual(found["total"], 1)
+        self.assertEqual(found["items"][0]["hits"][0]["match"], "RAG")
+        before = self.client.get("/api/status").json["reader_revision"]
+        self.edit(note="笔记内容用于测试搜索片段")
+        after = self.client.get("/api/status").json["reader_revision"]
+        self.assertNotEqual(before, after)
+        hit = self.client.get("/api/items?q=note:测试搜索").json["items"][0]["hits"][0]
+        self.assertEqual((hit["label"], hit["match"]), ("笔记", "测试搜索"))
+        with db.session() as c:
+            rows = library.listing(c, {"q": "RAG"}, private=False)["items"]
+            self.assertTrue(rows)
+            self.assertTrue(all("hits" not in r for r in rows))
+        self.assertNotIn("笔记内容", self.client.get("/feed.xml?q=RAG").text)
+
     def test_follow_separate_from_read_and_race(self):
         now = int(time.time()) - 360
         self.add(1, now)
@@ -195,6 +215,24 @@ class Workspace(unittest.TestCase):
         self.assertEqual(len(data["items"][0]["matches"]), 2)
         self.assertEqual(data["new"], 0)
 
+    def test_export_review_to_anki(self):
+        self.edit(note="笔记原文不导出", labels=["实验 1"])
+        item = self.submit(
+            "cards", {**self.card, "front": "选择\t候选", "back": '换行\n<特殊字符> "确认"'}
+        )
+        result = self.client.get("/api/cards.tsv")
+        self.assertIn("attachment", result.headers["Content-Disposition"])
+        self.assertNotIn("笔记原文不导出", result.text)
+        self.assertNotIn("<特殊字符>", result.text)
+        data = list(csv.reader(io.StringIO(result.text), delimiter="\t"))
+        self.assertEqual(len(data), 5)
+        self.assertEqual(len(data[-1]), 3)
+        self.assertIn("&lt;特殊字符&gt;", data[-1][1])
+        self.assertIn("实验_1", data[-1][2])
+        self.assertIn(self.papers[0]["url"], data[-1][1])
+        self.submit("cards/" + item["id"], {"version": 1, "paused": True}, method="PATCH")
+        self.assertNotIn("候选", self.client.get("/api/cards.tsv").text)
+
     def test_compare_and_exports(self):
         for i, item in enumerate(self.papers[:5]):
             self.submit(
@@ -212,6 +250,49 @@ class Workspace(unittest.TestCase):
         self.edit(hidden=True)
         self.assertEqual(len(self.client.get("/api/comparison").json["items"]), 3)
         self.assertEqual(len(self.client.get("/api/reading.json").json["comparison"]), 3)
+
+    def test_bulk_undo_avoids_clobbering_changes(self):
+        ids = [paper["id"] for paper in self.papers[:3]]
+        folder = self.submit("folders", {"name": "测试"})["id"]
+        prior = self.edit(queued=True, note="保留", folders=[folder], labels=["读书会"])
+        result = self.submit("bulk", {"ids": ids, "action": "archived"})
+        self.submit("items/" + ids[1], {"note": "后续编辑"}, method="PATCH")
+        undo = {"action": "undo", "undo": result["undo"]}
+        self.assertEqual(self.submit("bulk", undo), {"restored": 2, "skipped": 1})
+        item = self.client.get(self.link).json
+        for k in (
+            "note",
+            "queued_at",
+            "read_at",
+            "archived_at",
+            "folders",
+            "labels",
+            "changed_at",
+        ):
+            self.assertEqual(item[k], prior[k], k)
+        self.assertEqual(self.client.get("/api/items/" + ids[1]).json["note"], "后续编辑")
+        self.assertTrue(self.submit("bulk", undo)["expired"])
+        result = self.submit("bulk", {"ids": ids, "action": "label", "label": "第二个"})
+        self.assertEqual(self.client.get(self.link).json["labels"], ["读书会", "第二个"])
+        self.submit("bulk", {"action": "undo", "undo": result["undo"]})
+        self.assertEqual(self.client.get(self.link).json["labels"], ["读书会"])
+
+    def test_selection_to_new_folder_and_citations(self):
+        selected = [p["id"] for p in self.papers[:4]]
+        result = self.submit(
+            "bulk", {"ids": selected, "action": "new-folder", "label": "快速精选"}
+        )
+        folder = result["folders"][0]
+        self.assertEqual(folder["n"], 4)
+        self.assertEqual(folder["name"], "快速精选")
+        out = self.client.get(
+            "/api/citations.bib",
+            query_string={"ids": ",".join(selected[1:]), "scope": "papers"},
+        )
+        self.assertEqual(out.text.count("  title = "), 3)
+        self.submit("bulk", {"action": "undo", "undo": result["undo"]})
+        self.assertEqual(self.client.get("/api/shelf").json["folders"], [])
+        self.assertFalse(self.client.get(self.link).json["saved_at"])
 
     def test_personal_reference_preview(self):
         entry = self.entry

@@ -224,12 +224,13 @@ export function itemRow(r, { rank, hidden = false, compact = false, view = '' } 
   const label = `<a class="track ${r.track}" href="#feed?track=${r.track === 'both' ? '' : r.track}">${dot(r.track)}${tracks[r.track]}</a>`;
   const save = button('save', name, `data-save="${r.id}" aria-pressed="${!!r.saved_at}"`, 'plain bookmark');
   return `<article class="item ${r.read_at ? 'read' : ''} ${compact ? 'compact' : ''}" data-row="${r.id}">
-    ${view === 'saved' ? `<input type="checkbox" aria-label="选择论文" class="batch-box" value="${r.id}">` : ''}
+    ${['saved', 'papers', 'feed'].includes(view) ? `<input type="checkbox" aria-label="选择资料" class="batch-box" value="${r.id}">` : ''}
     ${rank ? `<b class="rank">${String(rank).padStart(2, '0')}</b>` : ''}
     <div class="time-rail"><strong>${r.day === today() ? '今天' : r.precision === 'year' ? r.day : r.day.slice(5).replace('-', ' / ')}</strong><span>${r.precision === 'time' ? time(r.published).slice(-5) : r.precision === 'announcement' ? '公告' : r.precision === 'digest' ? '收录' : r.precision === 'added' ? '导入' : '发布'}</span>${dot(r.track)}</div>
     <div class="item-body">
       <div class="meta">${type}${label}<i></i><span class="origin">${secondary}</span><i></i><time title="${dateText(r, true)}">${dateText(r)}</time>${r.zh_title ? '<small class="mt">机译</small>' : ''}</div>
-      <h3><button data-open="${r.id}">${title(r)}</button></h3>
+      <h3><button data-open="${r.id}">${rowTitle(r)}</button></h3>
+      ${evidence(r)}
       ${r.topic ? `<a class="route-badge" href="#library?topic=${r.topic}">精选 · ${h(r.route_title)} ↗</a>` : ''}
       ${view === 'saved' && r.note ? `<div class="my-excerpt">${h(r.note)}</div>` : ''}
       ${view === 'papers' && (r.original || r.zh_title) ? '<p class="paper-original">' + alternate(r) + '</p>' : ''}
@@ -247,6 +248,39 @@ export function itemRow(r, { rank, hidden = false, compact = false, view = '' } 
     </div>
     <div class="row-action">${hidden ? button('refresh', '恢复', `data-restore="${r.id}"`, 'soft-btn', '恢复') : save}</div>
     </article>`;
+}
+const visibleTitle = (row) =>
+  sourceFirst() ? (row.original ? 'original' : 'title') : row.zh_title ? 'zh_title' : 'title';
+export function rowTitle(row) {
+  const key = visibleTitle(row);
+  const match = row.hits?.find((x) => x.field === key && x.match);
+  if (!match) return title(row);
+  const text = row[key];
+  const index = text.indexOf(match.match);
+  if (index < 0) return title(row);
+  return (
+    h(text.slice(0, index)) +
+    '<mark>' +
+    h(match.match) +
+    '</mark>' +
+    h(text.slice(index + match.match.length))
+  );
+}
+export function evidence(row) {
+  const hit = row.hits?.find((x) => x.field !== visibleTitle(row) && x.match);
+  if (!hit) return '';
+  return `<div class="found-in"><b>${h(hit.label)}</b><span>${h(hit.before)}<mark>${h(hit.match)}</mark>${h(hit.after)}</span></div>`;
+}
+export function searchScope(p, total) {
+  if (!p.q) return '';
+  const key = p.noted ? 'notes' : p.catalog || '';
+  const labels = [
+    ['', '全部资料'],
+    ['curated', '精选论文'],
+    ['live', '实时收录'],
+    ['notes', '我的笔记'],
+  ];
+  return `<div class="search-scopes">${labels.map(([scope, caption]) => `<a href="${h(link('feed', { ...p, catalog: scope === 'notes' ? '' : scope, noted: scope === 'notes' ? '1' : '' }))}" ${scope === key ? 'aria-current="page"' : ''}>${caption}</a>`).join('')}<span>共 ${num(total)} 条</span></div>`;
 }
 export function personalTags(r) {
   return (
@@ -325,6 +359,7 @@ export function filters(view, p, o, open) {
     }
     <span class="push"></span><button class="toggle" data-choose="unread" data-value="${p.unread ? '' : '1'}" aria-pressed="${!!p.unread}">仅未读<span></span></button>
     <button class="plain filter-trigger ${show ? 'selected' : ''}" data-do="filter" aria-expanded="${open}" title="更多筛选" aria-label="更多筛选">${icon('filter', 17)}<span>筛选</span></button>
+    ${['papers', 'feed'].includes(view) ? button('checks', '批量整理', 'data-do="select"') : ''}
     </div>
     <form class="filter-options" ${open ? '' : 'hidden'}>
     ${fixedKinds[view] ? '' : select('track', '全部方向', Object.entries(tracks).slice(0, 2), p)}
@@ -386,6 +421,8 @@ export function filters(view, p, o, open) {
     <div class="query-tags">
     ${Object.entries({
       q: p.q,
+      catalog: !p.q && p.catalog === 'curated' ? '仅精选' : !p.q && p.catalog === 'live' ? '仅实时' : '',
+      noted: !p.q && p.noted ? '有笔记' : '',
       track: tracks[p.track],
       tag: p.tag,
       days: p.days ? '近 ' + p.days + ' 天' : '',
@@ -514,6 +551,7 @@ export function drawerHeader(what, id = '') {
 }
 export function detail(r, readingTools = '') {
   const original = alternate(r);
+  const pdf = r.kind === 'paper' ? officialPDF(r.url) : '';
   const save = r.saved_at ? '已收藏' : '收藏';
   const isStory = (a) => a.story && a.story === r.story;
   const grouped = r.related.filter(isStory);
@@ -527,13 +565,13 @@ export function detail(r, readingTools = '') {
     <div class="meta"><span class="track ${r.track}">${dot(r.track)}${tracks[r.track]}</span><i></i>${dateText(r, true)}</div>
     <h2 id="drawer-title">${title(r)}</h2>
     ${original ? `<p class="original">${original}</p>` : ''}
-    <div class="byline">${h(r.source)}${r.authors ? ' · ' + h(r.authors) : ''}</div>
+    ${r.authors?.length > 170 ? `<details class="byline full-byline"><summary>${h(r.source)} · ${h(r.authors.split(' · ').slice(0, 2).join(' · ').slice(0, 56))} 等　展开作者</summary><p>${h(r.authors)}</p></details>` : `<div class="byline">${h(r.source)}${r.authors ? ' · ' + h(r.authors) : ''}</div>`}
     <div class="tail">${r.tags.map((t) => tagLink(t)).join('')}</div>
     ${brief(r) ? `<div class="abstract"><h3>${r.kind === 'advisory' ? '公告摘要' : r.zh_summary ? '本机导读' : r.topic ? '精选导读' : r.kind === 'paper' ? '研究摘要' : '内容摘要'}</h3><p>${brief(r)}</p></div>` : ''}
     ${r.zh_title ? `<p class="fine">标题${r.zh_summary ? '及导读' : ''}由本机模型翻译整理，关键结论请核对原文。</p>` : ''}
     ${r.zh_summary && r.summary ? `<details><summary>查看英文摘要</summary><p lang="en">${h(r.summary)}</p></details>` : ''}
     ${r.credit ? `<p class="credit">题录或摘要来自 ${ext(r.credit, 'AI Safety HOT')} · ${ext('https://creativecommons.org/licenses/by-nc/4.0/', 'CC BY-NC 4.0')}</p>` : ''}
-    <div class="item-actions">${ext(r.url, '打开原文', 'primary')}
+    <div class="item-actions">${ext(r.url, '打开原文', 'primary')}${pdf ? ext(pdf, 'PDF', 'border-btn') : ''}
       ${button('save', save, `data-save="${r.id}" aria-pressed="${!!r.saved_at}"`, 'border-btn bookmark', save)}
       <button class="link-btn" data-read="${r.id}" data-value="${r.read_at ? '0' : '1'}">${r.read_at ? '标为未读' : '标为已读'}</button>
       <button class="link-btn" ${r.hidden_at ? 'data-restore' : 'data-hide'}="${r.id}">${r.hidden_at ? '恢复' : '隐藏'}</button>
@@ -547,6 +585,14 @@ export function detail(r, readingTools = '') {
     <p class="fine">${r.seen < 0 ? '个人导入 · 仅本人可见' : r.seen ? '本机首次收录于 ' + new Date((r.seen + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ') + '（北京时间）' : '本地精选题录 · 请以原论文为准'}</p>
     ${r.seen < 0 ? '<button class="link-btn danger" data-work="remove-import">删除这条个人文献</button>' : ''}
   </div>`;
+}
+export function officialPDF(url) {
+  const arxiv =
+    /^https?:\/\/(?:www\.|export\.)?arxiv\.org\/(?:abs|html)\/(\d{4}\.\d{4,5}(?:v\d+)?)\/?$/i.exec(url);
+  if (arxiv) return 'https://arxiv.org/pdf/' + arxiv[1];
+  const acl = /^https:\/\/aclanthology\.org\/([a-z0-9.-]+)\/?$/i.exec(url);
+  if (acl && !acl[1].endsWith('.pdf')) return 'https://aclanthology.org/' + acl[1] + '.pdf';
+  return '';
 }
 export function subscriptions(p) {
   const feed = location.origin + '/feed.xml';

@@ -126,7 +126,7 @@ def index(conn):
     for g in guides:
         choices = pills[g["slug"]]
         g["anchors"] = [x["name"] for x in choices[:3]]
-        g["keywords"] = [x["name"]+" "+x["method"] for x in choices]
+        g["keywords"] = [x["name"] + " " + x["method"] for x in choices]
         g["next_topics"] = edges.get(g["slug"], [])
         g["next"] = next((x for x in choices if not x["read_at"]), None)
     return guides

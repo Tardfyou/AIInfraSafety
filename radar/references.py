@@ -212,6 +212,12 @@ def citations(conn, args):
     if key := args.get("id"):
         sql += " AND i.id=?"
         parameters.append(key)
+    if selection := args.get("ids"):
+        ids = selection.split(",")
+        if len(ids) > 200 or not all(re.fullmatch(r"[a-f0-9]{24}", s) for s in ids):
+            raise ValueError("文献选择无效")
+        sql += " AND i.id IN (SELECT value FROM json_each(?))"
+        parameters.append(json.dumps(ids))
     rows = conn.execute(
         f"""SELECT i.id,i.title,i.original,i.authors,i.source,i.url,i.precision,i.seen,i.day,
             b.item_id,b.name,b.venue,b.year,b.citation,b.publication,b.author_list

@@ -121,7 +121,9 @@ def save(conn, method, key, payload):
 
 def materials(conn):
     lookup = defaultdict(list)
-    for r in conn.execute("""SELECT id,topic,name,position,read_at,year,venue,method,stage,track
+    for (
+        r
+    ) in conn.execute("""SELECT id,topic,name,position,read_at,year,venue,method,stage,track
         FROM personal WHERE topic IS NOT NULL AND hidden_at=0 ORDER BY topic,position"""):
         lookup[r["topic"]].append(dict(r))
     return lookup

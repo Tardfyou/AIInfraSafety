@@ -1,6 +1,8 @@
 // Original 24 px line symbols. No webfont or third-party assets.
 const paths = {
-  route: 'M6 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5ZM18 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5ZM9 5.5h7a3.25 3.25 0 0 1 0 6.5H8a3.25 3.25 0 0 0 0 6.5h7',
+  checks: 'M3 7l2 2 4-5 M12 7h9 M3 17l2 2 4-5 M12 17h9',
+  route:
+    'M6 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5ZM18 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5ZM9 5.5h7a3.25 3.25 0 0 1 0 6.5H8a3.25 3.25 0 0 0 0 6.5h7',
   desk: 'M3 4h18v14H3z M3 9h18 M10 9v9 M8 21h8',
   bell: 'M18 10a6 6 0 1 0-12 0c0 6-2.5 6-2.5 7h17c0-1-2.5-1-2.5-7 M10 20a2.5 2.5 0 0 0 4 0 M12 2v2',
   compare: 'M3 4h7v16H3z M14 4h7v16h-7z M5.5 8h2M5.5 12h2M16.5 8h2M16.5 12h2',

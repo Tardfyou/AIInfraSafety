@@ -167,7 +167,7 @@ export function desk(data) {
       ${(suggested ? data.suggestions : paths).slice(0, 4).map(recommend).join('')}
       ${paths.length > 4 ? `<details><summary>还有 ${paths.length - 4} 条</summary>${paths.slice(4).map(recommend).join('')}</details>` : ''}</section>
     <div class="panel desk-tools"><button data-work="import">${icon('import', 16)}导入文献</button><a href="#compare">${icon('compare', 16)}论文对比</a>
-      <a href="/api/reading.json" download>${icon('download', 16)}个人备份</a><button data-work="settings">${icon('filter', 16)}阅读偏好</button></div>
+      <button data-work="backup">${icon('download', 16)}备份与合并</button><button data-work="settings">${icon('filter', 16)}阅读偏好</button></div>
   </div></div>`;
 }
 
@@ -313,6 +313,7 @@ export function review(data, p, undo) {
     ['paused', '已暂停', c.paused],
   ];
   const tip = `<div class="review-summary"><span>今天已复习 <b>${num(c.today)}</b> 次</span>
+  ${c.total > c.paused ? `<a class="link-btn" href="/api/cards.tsv" title="下载所有未暂停卡片，供 Anki 导入" download>${icon('download', 14)}导出 Anki</a>` : ''}
  ${undo ? `<button data-undo-card="${undo.id}" data-version="${undo.version}" class="link-btn">${icon('refresh', 14)}撤销上次评分</button>` : ''}</div>`;
   const filters = `<div class="deck-tabs"><div class="watch-filters">${tabs.map(([id, k, n]) => `<a href="${href('review', { mode: id === 'due' ? '' : id })}" ${mode === id ? 'aria-current="page"' : ''}>${k} <b>${n}</b></a>`).join('')}</div>${tip}</div>`;
   const section =

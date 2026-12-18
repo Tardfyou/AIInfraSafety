@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from flask import Flask, Response, abort, g, jsonify, request
 
 from . import (
+    batches,
     catalog,
     db,
     exports,
@@ -19,6 +20,7 @@ from . import (
     shelf,
     study,
     subjects,
+    transfer,
     translate,
     workspace,
 )
@@ -100,6 +102,11 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     translator = translator or translate.Translator()
     login.configure(app, auth_settings, provider)
     app.register_blueprint(workspace.api)
+    app.extensions["reading_transfers"] = transfer.Transfers()
+    # This single-reader process exposes an opaque change marker to its own tabs
+    # and devices. No record IDs, notes or preferences travel in the marker.
+    app.extensions["reader_revision"] = str(time.time_ns())
+    undo = batches.UndoBuffer()
 
     @app.before_request
     def local():
@@ -116,6 +123,20 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
 
     @app.after_request
     def protections(response):
+        if (
+            request.method in ("POST", "PATCH", "DELETE")
+            and request.path.startswith("/api/")
+            and request.path != "/api/sync"
+            and not request.path.startswith("/api/account/")
+            and 200 <= response.status_code < 300
+            and (
+                request.path != "/api/reading/transfer"
+                or request.get_json().get("action") == "merge"
+            )
+        ):
+            revision = str(time.time_ns())
+            app.extensions["reader_revision"] = revision
+            response.headers["X-Reader-Revision"] = revision
         form_action = "https://github.com" if request.endpoint == "auth.setup" else "'self'"
         response.headers.update(
             {
@@ -164,6 +185,7 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     def sync_status():
         with db.session() as conn:
             result = status(conn, sync, translator, request.args.get("full") == "1")
+            result["reader_revision"] = app.extensions["reader_revision"]
             if g.get("device"):
                 result["account"] = {"login": g.device["login"], "role": "owner"}
             return jsonify(result)
@@ -228,7 +250,7 @@ def create_app(sync=None, translator=None, *, auth_settings=None, provider=None)
     @app.post("/api/bulk")
     def batch():
         with db.session() as conn:
-            return jsonify(shelf.bulk(conn, request.get_json()))
+            return jsonify(undo.apply(conn, request.get_json()))
 
     @app.get("/api/citations.bib")
     def citations():

@@ -3,6 +3,7 @@ import { icon } from './icons.js';
 import { link } from './render.js';
 import * as imports from './imports.js';
 import * as plans from './plans.js';
+import { transfer, backupPanel } from './transfer.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -33,6 +34,7 @@ export function workspace({
     history = [],
     otherDraft;
   const importer = imports.importer({ request, toast, close, reload });
+  const backups = transfer({ request, toast, close, reload, markChanged });
   const planner = plans.controller({ getData: () => current, request, toast, close, reload, open, state });
   function mount(result) {
     current = result;
@@ -311,6 +313,13 @@ export function workspace({
       return;
     }
     switch (d.work) {
+      case 'backup':
+        return open(backupPanel());
+      case 'preview-backup':
+      case 'import-backup':
+      case 'cancel-backup':
+      case 'after-merge':
+        return backups.handle(d.work);
       case 'top':
         window.scrollTo({ top: 0 });
         break;
@@ -501,7 +510,15 @@ export function workspace({
       template(el.value);
       el.value = '';
     }
-    if (el.id === 'bulk-action') $('#bulk-label').hidden = el.value !== 'label';
+    if (el.id === 'bulk-action') {
+      const input = $('#bulk-label');
+      input.hidden = !['label', 'new-folder'].includes(el.value);
+      input.value = '';
+      input.placeholder = el.value === 'label' ? '输入标签' : '输入收藏夹名称';
+      input.setAttribute('aria-label', input.placeholder);
+      input.maxLength = el.value === 'label' ? 28 : 40;
+      if (!input.hidden) input.focus();
+    }
   });
   document.addEventListener('input', (e) => {
     const el = e.target;
@@ -542,6 +559,7 @@ export function workspace({
     announceConflict,
     unsavedCard,
     watches: () => current?.follows || [],
+    resetTransfers: backups.forget,
     formSelector: '#follow-form,#label-form,#goal-form,#import-form,#deck-search,.card-form,#plan-form',
   };
 }

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, Response, jsonify, request
+import sqlite3
+
+from flask import Blueprint, Response, current_app, jsonify, request
 
 from . import db, following, plans, references, review, study
 
@@ -14,6 +16,15 @@ def payload():
     if not isinstance(value, dict):
         raise ValueError("参数无效")
     return value
+
+
+@api.post("/reading/transfer")
+def merge_backup():
+    try:
+        with db.session() as conn:
+            return jsonify(current_app.extensions["reading_transfers"].call(conn, payload()))
+    except (ValueError, sqlite3.IntegrityError, OverflowError):
+        return jsonify(error="备份格式不兼容或传输已失效。请重新选择阅读站导出的 JSON。"), 400
 
 
 @api.get("/desk")
@@ -98,6 +109,16 @@ def compare():
 def review_page():
     with db.session() as conn:
         return jsonify(review.page(conn, request.args))
+
+
+@api.get("/cards.tsv")
+def export_cards():
+    with db.session() as conn:
+        return Response(
+            review.flashcards(conn),
+            mimetype="text/tab-separated-values",
+            headers={"Content-Disposition": 'attachment; filename="AIInfraSafety-Anki.tsv"'},
+        )
 
 
 @api.post("/cards")

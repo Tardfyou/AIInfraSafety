@@ -8,7 +8,7 @@ from functools import lru_cache
 # Whole search terms only. Quoting opts out of expansions.
 SYNONYMS = (
     ("kv缓存", "kv cache", "kv-cache", "kvcache", "kv 缓存", "键值缓存", "kv caches"),
-    ("rag", "检索增强", "retrieval-augmented", "retrieval augmented"),
+    ("rag", "检索增强", "retrieval-augmented", "retrieval augmented", "ragas", "ragtruth"),
     ("llm", "大模型", "大语言模型", "large language model"),
     ("agent", "智能体", "智能代理"),
     ("mcp", "model context protocol", "模型上下文协议"),
@@ -34,6 +34,16 @@ SYNONYMS = (
     ("幻觉", "hallucination"),
     ("供应链", "supply chain"),
     ("指令分层", "instruction hierarchy"),
+    ("长程任务", "长链任务", "长任务", "long horizon", "long-horizon", "task horizon"),
+    ("数据污染", "评测污染", "基准污染", "data contamination", "benchmark contamination"),
+    ("奖励模型", "reward model", "reward modeling"),
+    ("过度拒绝", "误拒", "over-refusal", "overrefusal"),
+    ("上下文窗口", "context window"),
+    ("具身智能", "embodied ai", "embodied agent"),
+    ("故障恢复", "容错", "fault tolerance", "fault-tolerant", "failure recovery"),
+    ("多语言", "多语种", "multilingual", "cross-lingual"),
+    ("结构化输出", "structured generation", "structured output"),
+    ("端侧推理", "端上推理", "on-device inference", "on-device llm"),
     ("分布式训练", "distributed training"),
     ("数据溯源", "data provenance"),
     ("检查点", "checkpoint"),
@@ -128,11 +138,25 @@ def strings(row, private=False):
     )
 
 
+ABBREVIATIONS = {
+    word: re.compile(r"(?<![a-z])" + word + r"(?![a-z])", re.I)
+    for word in ("rag", "moe", "lora", "dp", "ppo", "dpo", "ood", "fp8", "mcp", "tee", "rl")
+}
+
+
+def position(word, field):
+    i = field.find(word)
+    if i < 0 or word not in ABBREVIATIONS:
+        return i
+    match = ABBREVIATIONS[word].search(field)
+    return match.start() if match else -1
+
+
 def rank(fields, compiled):
     score = 1
     for exclude, field, words in compiled:
         if field is not None:
-            weight = 8 if any(w in fields[field] for w in words) else 0
+            weight = 8 if any(position(w, fields[field]) >= 0 for w in words) else 0
         elif fields[0] in words:
             weight = 36
         else:
@@ -148,13 +172,69 @@ def rank(fields, compiled):
                 (8, 7),
                 (9, 1),
             ):
-                if any(w in fields[idx] for w in words):
+                if any(position(w, fields[idx]) >= 0 for w in words):
                     weight = value
                     break
         if exclude == bool(weight):
             return 0
         score += weight
     return score
+
+
+def highlights(row, query):
+    """Return plain text fragments, never HTML, to the authenticated search view."""
+    hits = []
+    choices = (
+        (1, "标题", "zh_title"),
+        (1, "标题", "title"),
+        (1, "原题", "original"),
+        (2, "作者", "authors"),
+        (3, "方法", "method"),
+        (3, "路线", "route_title"),
+        (3, "方向", "cluster"),
+        (4, "出版", "venue"),
+        (4, "来源", "source"),
+        (5, "年份", "day"),
+        (6, "主题", "tags"),
+        (6, "标签", "labels"),
+        (7, "笔记", "note"),
+        (8, "链接", "url"),
+        (8, "题录", "publication"),
+        (9, "译文", "zh_summary"),
+        (9, "导读", "guide"),
+        (9, "问题", "question"),
+        (9, "摘要", "summary"),
+    )
+    for excluded, field, words in terms(query):
+        if excluded:
+            continue
+        for category, label, key in choices:
+            if field is not None and category != field:
+                continue
+            text = row.get(key)
+            if not text:
+                continue
+            if isinstance(text, list):
+                text = " · ".join(text)
+            folded = text.casefold()
+            result = next(
+                ((idx, w) for w in words if (idx := position(w, folded)) >= 0), None
+            )
+            if result:
+                i, word = result
+                last = i + len(word)
+                hits.append(
+                    {
+                        "field": key,
+                        "label": label,
+                        "match": text[i:last],
+                        "before": ("…" if i > 34 else "") + text[max(0, i - 34) : i],
+                        "after": text[last : last + 56]
+                        + ("…" if last + 56 < len(text) else ""),
+                    }
+                )
+                break
+    return hits
 
 
 def match(query, *columns):

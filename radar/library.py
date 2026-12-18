@@ -168,7 +168,11 @@ def listing(conn, args, private=True, cap=80):
         f"SELECT {FIELDS} FROM {VIEW} WHERE {sql} ORDER BY {order} LIMIT ? OFFSET ?",
         [*params, limit, offset],
     )
-    return {"total": count, "items": [export(r, private) for r in rows], "offset": offset}
+    items = [export(r, private) for r in rows]
+    if private and (query := args.get("q", "").strip()):
+        for row in items:
+            row["hits"] = search.highlights(row, query)
+    return {"total": count, "items": items, "offset": offset}
 
 
 def detail(conn, item_id):

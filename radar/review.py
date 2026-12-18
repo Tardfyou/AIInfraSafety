@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import re
 import secrets
 import time
 from datetime import datetime, timedelta
+from html import escape
 
 from .config import TZ, localday
 
@@ -170,6 +173,41 @@ def counts(conn):
         (localday(now),),
     ).fetchone()[0]
     return totals
+
+
+def flashcards(conn):
+    """Anki-compatible UTF-8 text. Escape all user text before adding trusted formatting."""
+
+    def field(text):
+        return escape(
+            text.replace("\t", " ").replace("\r\n", "\n").replace("\r", "\n")
+        ).replace("\n", "<br>")
+
+    rows = conn.execute(f"""SELECT c.front,c.back,i.title,i.name,i.track,i.topic,i.url,i.labels
+                  FROM {VISIBLE} AND c.paused=0 ORDER BY c.created,c.id""")
+    lines = ["#separator:Tab", "#html:true", "#tags column:3", "#columns:Front\tBack\tTags"]
+    for row in rows:
+        taglist = [
+            "AIInfraSafety",
+            row["track"],
+            row["topic"] or "",
+            *json.loads(row["labels"]),
+        ]
+        tags = " ".join(
+            filter(None, (re.sub(r"[^\w-]+", "_", s).strip("_") for s in taglist))
+        )
+        front = "<div>" + field(row["front"]) + "</div>"
+        link = (
+            '<a href="'
+            + escape(row["url"], quote=True)
+            + '">'
+            + field(row["name"] or row["title"])
+            + "</a>"
+        )
+        back = "<div>" + field(row["back"]) + "</div><br>" + link
+        # TSV uses standard double-quote escaping, including quotes in href attributes.
+        lines.append(front + '\t"' + back.replace('"', '""') + '"\t' + tags)
+    return "\n".join(lines) + "\n"
 
 
 def page(conn, args):

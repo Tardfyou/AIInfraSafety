@@ -30,6 +30,8 @@ let displayedKey = '',
   nextReload = false,
   lastTranslation = 0;
 const allRows = new Map();
+const positions = new Map();
+history.scrollRestoration = 'manual';
 let book = { paths: [], shelf: { folders: [], counts: {} } };
 const atDirectory = () => view === 'library' && !params.topic && !params.catalog && !params.q;
 const hashParams = new Set([
@@ -111,20 +113,35 @@ async function request(path, method = 'GET', data) {
     error.code = body.code;
     throw error;
   }
+  const marker = res.headers.get('X-Reader-Revision');
+  if (marker) {
+    if (status) status.reader_revision = marker;
+    try {
+      localStorage.setItem('infra-refresh', marker);
+    } catch {
+      /* The regular status check also syncs open pages. */
+    }
+  }
   return res.json();
 }
-function toast(text, undo = '') {
+function toast(text, undo = '', batch = '') {
   const box = $('#toast');
   if (dialog.open) dialog.append(box);
   else document.body.append(box);
-  box.innerHTML = h(text) + (undo ? ` <button data-restore="${undo}">撤销</button>` : '');
+  box.innerHTML =
+    h(text) +
+    (batch
+      ? ` <button data-undo-batch="${h(batch)}">撤销整理</button>`
+      : undo
+        ? ` <button data-restore="${h(undo)}">撤销</button>`
+        : '');
   box.hidden = false;
   clearTimeout(notices);
   notices = setTimeout(
     () => {
       box.hidden = true;
     },
-    undo ? 5200 : 2600,
+    batch ? 9500 : undo ? 5200 : 2600,
   );
 }
 function failed(error) {
@@ -245,8 +262,8 @@ function syncIndicator() {
   $('#updated').title = `${status.healthy}/${status.sources} 个信源可用，点击查看详情`;
   $('#refresh').disabled = running;
 }
-async function apiList(offset = 0) {
-  const q = new URLSearchParams({ ...query(), limit: '20', offset: String(offset) });
+async function apiList(offset = 0, limit = 20) {
+  const q = new URLSearchParams({ ...query(), limit: String(limit), offset: String(offset) });
   if (view === 'following') return request('/api/following?' + q);
   return request((view === 'hot' ? '/api/hot?' : '/api/items?') + q);
 }
@@ -266,6 +283,7 @@ function libraryBody(result, append = false) {
   const container = $('#list');
   if (!append) container.innerHTML = '';
   container.insertAdjacentHTML('beforeend', html);
+  if (append && container.classList.contains('select-mode')) recount();
   $('#hits').textContent = `${num(received)} / ${num(total)} 条`;
   if (!total) {
     if (view === 'following')
@@ -325,7 +343,7 @@ function mountList(result) {
   const hasSidebar = !['saved', 'hidden'].includes(view);
   const timeline = !['hot', 'saved', 'hidden'].includes(view);
   $('#content').innerHTML =
-    `${highlights}<div class="${hasSidebar ? 'feed-frame' : 'full-frame'}"><section class="panel feed-panel">
+    `${highlights}${view === 'feed' ? R.searchScope(params, result.total) : ''}<div class="${hasSidebar ? 'feed-frame' : 'full-frame'}"><section class="panel feed-panel">
     ${R.filters(view, params, overview, openFilter)}${['feed', 'news', 'papers', 'advisories'].includes(view) && (params.q || params.tag || params.source || params.track || params.channel) ? W.followSearch(query(), overview.workspace) : ''}<div id="list" class="${timeline ? 'timeline' : ''}"></div>
     <div class="paging"><span id="hits"></span><div id="pager"></div></div>
     </section>${hasSidebar ? R.week(overview, view) : ''}</div>`;
@@ -333,8 +351,10 @@ function mountList(result) {
   if (home) stopped = orbit($('#orbit'), R.skyTopics(overview), overview.nodes.slice(0, 500));
 }
 
-async function displayPage({ reset = true, keepLimit = false } = {}) {
+async function displayPage({ reset = true, keepLimit = false, resume = null } = {}) {
   const seq = ++rendering;
+  const wanted = resume?.limit || (keepLimit ? received : 0);
+  const limit = Math.max(20, Math.min(wanted, 80));
   const page = atDirectory()
     ? null
     : W.pages.includes(view)
@@ -344,20 +364,14 @@ async function displayPage({ reset = true, keepLimit = false } = {}) {
             '?' +
             new URLSearchParams({
               ...params,
-              ...(view === 'following'
-                ? { limit: String(keepLimit ? Math.min(80, Math.max(20, received)) : 20) }
-                : {}),
+              ...(view === 'following' ? { limit: String(limit) } : {}),
             }),
         )
       : view === 'daily'
         ? request('/api/daily?' + new URLSearchParams(params))
         : ['sources', 'about'].includes(view)
           ? request('/api/status?full=1')
-          : keepLimit && received > 20 && view !== 'hot'
-            ? request(
-                '/api/items?' + new URLSearchParams({ ...query(), limit: String(Math.min(received, 80)) }),
-              )
-            : apiList();
+          : apiList(0, limit);
   const response = await Promise.all([
     loadOverview(),
     request('/api/status'),
@@ -367,9 +381,17 @@ async function displayPage({ reset = true, keepLimit = false } = {}) {
       : null,
   ]);
   if (seq !== rendering) return;
+  const result = response[2];
+  if (wanted > 80 && !['daily', 'hot', 'compare'].includes(view) && result?.items) {
+    while (result.items.length < Math.min(result.total, wanted)) {
+      const extra = await apiList(result.items.length, Math.min(80, wanted - result.items.length));
+      if (seq !== rendering) return;
+      if (!extra.items.length) break;
+      result.items.push(...extra.items);
+    }
+  }
   overview = response[0];
   status = response[1];
-  const result = response[2];
   if (response[3]) book = response[3];
   stopped();
   stopped = () => {};
@@ -397,7 +419,7 @@ async function displayPage({ reset = true, keepLimit = false } = {}) {
     filterSources();
   } else mountList(result);
   work.paint();
-  if (reset) window.scrollTo({ top: 0, behavior: 'instant' });
+  if (reset || resume) window.scrollTo({ top: resume?.top || 0, behavior: 'instant' });
   lastTranslation = status.translation.count;
   nextReload = false;
 }
@@ -467,7 +489,7 @@ function persistNote(msg = false) {
   if (!form) return saving;
   const id = form.dataset.id;
   const note = $('#note').value.trim();
-  if (!msg && active?.note === note && form.dataset.dirty !== '1') return saving;
+  if (!msg && form.dataset.dirty !== '1') return saving;
   form.dataset.dirty = '0';
   const el = $('#note-status');
   el.textContent = '正在保存…';
@@ -478,6 +500,7 @@ function persistNote(msg = false) {
     return Promise.reject(Object.assign(new Error('请先处理笔记冲突'), { code: 'note_conflict' }));
   }
   const payload = note ? { note, saved: true } : { note };
+  form.dataset.pending = '1';
   saving = saving
     .catch((err) => {
       if (err.code === 'note_conflict' && form.dataset.conflict) throw err;
@@ -494,7 +517,15 @@ function persistNote(msg = false) {
       if (err.code === 'note_conflict') work.announceConflict(await request('/api/items/' + id));
       throw err;
     });
-  return saving;
+  const scheduled = saving;
+  const settled = () => {
+    if (saving === scheduled) {
+      form.dataset.pending = '';
+      saving = Promise.resolve();
+    }
+  };
+  scheduled.then(settled, settled);
+  return scheduled;
 }
 function openModal(html) {
   dialog.classList.remove('focus-reading');
@@ -534,6 +565,7 @@ async function dismiss() {
   if (work.unsavedCard() && !confirm('放弃还没有保存的复习卡？')) throw new Error('已保留当前卡片，请先保存');
   if (dialog.contains($('#toast'))) document.body.append($('#toast'));
   active = null;
+  work.resetTransfers();
   dialog.close();
   dialog.replaceChildren();
   document.body.classList.remove('has-dialog');
@@ -543,7 +575,11 @@ async function dismiss() {
 async function close() {
   const wasActive = !!active;
   await dismiss();
-  if (wasActive) history.replaceState(null, '', link(view, params));
+  if (wasActive && history.state?.parent === displayedKey) {
+    history.back();
+    return;
+  }
+  if (wasActive) history.replaceState({ page: displayedKey }, '', link(view, params));
   if (nextReload) await displayPage({ reset: false, keepLimit: true });
 }
 function menu(open) {
@@ -556,7 +592,15 @@ async function route() {
   const { v, args, id, key } = locationState();
   menu(false);
   const changed = key !== displayedKey;
+  const resume = changed && history.state?.page === key ? positions.get(key) : null;
+  if (changed && displayedKey) {
+    positions.delete(displayedKey);
+    positions.set(displayedKey, { top: scrollY, limit: $('#list') ? received : 0 });
+    if (positions.size > 32) positions.delete(positions.keys().next().value);
+  }
   if (changed || !id) await dismiss();
+  if (!id) history.replaceState({ page: key }, '', location.href);
+  else if (!changed) history.replaceState({ parent: key }, '', location.href);
   const reset =
     view !== v ||
     params.q !== args.q ||
@@ -576,7 +620,7 @@ async function route() {
   params = args;
   if (changed || !overview || (!id && nextReload)) {
     displayedKey = key;
-    await displayPage({ reset, keepLimit: !changed });
+    await displayPage({ reset, keepLimit: !changed, resume });
   }
   if (id && locationState().id === id) await showItem(id);
 }
@@ -610,6 +654,7 @@ async function checkStatus(force = false) {
         prev &&
         ((dueAt && Date.now() >= dueAt * 1000) ||
           status.day !== prev.day ||
+          status.reader_revision !== prev.reader_revision ||
           status.last_run.id !== prev.last_run.id ||
           (prev.running && !status.running));
       const translated = status.translation.count !== lastTranslation;
@@ -646,6 +691,10 @@ async function click(e) {
     return;
   }
   const d = el.dataset;
+  if ((d.open || d.annotate) && el.closest('#list.select-mode')) {
+    el.closest('[data-row]')?.querySelector('.batch-box')?.click();
+    return;
+  }
   if (work.takes(el)) {
     e.preventDefault();
     if (el.closest('#nav')) menu(false);
@@ -686,6 +735,20 @@ async function click(e) {
     return;
   }
   if (el.closest('#nav,#bottom')) menu(false);
+  if (d.undoBatch) {
+    el.disabled = true;
+    const result = await request('/api/bulk', 'POST', { action: 'undo', undo: d.undoBatch });
+    if (result.expired) {
+      toast('这批操作已经失效');
+      return;
+    }
+    if (dialog.open) nextReload = true;
+    else await displayPage({ reset: false, keepLimit: true });
+    toast(
+      `已撤销 ${result.restored} 条${result.skipped ? '，另有 ' + result.skipped + ' 条已变更，保留最新状态' : ''}`,
+    );
+    return;
+  }
   if (d.revoke) {
     if (!confirm(d.revoke === 'others' ? '让其他所有设备退出登录？' : '让这台设备退出登录？')) return;
     await request('/api/account/revoke', 'POST', { id: d.revoke });
@@ -702,7 +765,7 @@ async function click(e) {
   if (d.open) {
     const hash = link(view, { ...params, item: d.open });
     if (dialog.open) {
-      history.replaceState(null, '', hash);
+      history.replaceState(history.state, '', hash);
       await showItem(d.open);
     } else location.hash = hash;
     return;
@@ -765,11 +828,38 @@ async function click(e) {
         toast('收藏夹已删除，资料仍保留');
       }
       break;
+    case 'select-close':
+      $('[data-do=select]').click();
+      break;
     case 'select': {
+      if (!total) {
+        toast('当前列表中没有资料');
+        break;
+      }
+      if (!$('.bulk-tools')) {
+        const list = $('#list');
+        el.disabled = true;
+        let folders;
+        try {
+          folders = view === 'library' ? book.shelf : await request('/api/shelf');
+        } finally {
+          el.disabled = false;
+        }
+        if (!list.isConnected) break;
+        list.insertAdjacentHTML('beforebegin', library.bulkTools(folders, null, true));
+        $('#bulk-action').value = 'saved';
+      }
       const bar = $('.bulk-tools');
       bar.hidden = !bar.hidden;
       $('#list').classList.toggle('select-mode', !bar.hidden);
-      el.textContent = bar.hidden ? '批量整理' : '取消选择';
+      if (!el.classList.contains('plain')) el.textContent = bar.hidden ? '批量整理' : '取消选择';
+      el.setAttribute('aria-expanded', String(!bar.hidden));
+      if (bar.hidden) {
+        $$('.batch-box').forEach((c) => {
+          c.checked = false;
+        });
+        recount();
+      }
       break;
     }
     case 'apply-bulk': {
@@ -781,13 +871,36 @@ async function click(e) {
       const [action, folder] = $('#bulk-action').value.split(':');
       if (action === 'archived' && !confirm(`把选中的 ${ids.length} 条标为已读并归档？`)) break;
       const label = $('#bulk-label').value.trim();
-      if (action === 'label' && !label) {
-        toast('请先输入标签');
+      if (['label', 'new-folder'].includes(action) && !label) {
+        toast(action === 'label' ? '请先输入标签' : '请先输入收藏夹名称');
         break;
       }
-      await request('/api/bulk', 'POST', { ids, action, folder, label });
+      if (ids.length > 200) {
+        toast('一次最多整理 200 条，请减少选择');
+        break;
+      }
+      if (action === 'citations') {
+        const papers = ids.filter((id) => allRows.get(id)?.kind === 'paper');
+        if (!papers.length) {
+          toast('选中项里没有可导出的论文');
+          break;
+        }
+        const a = document.createElement('a');
+        a.href = '/api/citations.bib?' + new URLSearchParams({ ids: papers.join(','), scope: 'papers' });
+        a.download = '';
+        a.click();
+        toast(`正在导出 ${papers.length} 篇论文`);
+        break;
+      }
+      el.disabled = true;
+      let batch;
+      try {
+        batch = await request('/api/bulk', 'POST', { ids, action, folder, label });
+      } finally {
+        el.disabled = false;
+      }
       await displayPage({ reset: false, keepLimit: true });
-      toast('已整理 ' + ids.length + ' 条资料');
+      toast('已整理 ' + ids.length + ' 条资料', '', batch.undo);
       break;
     }
     case 'queue-route': {
@@ -800,9 +913,9 @@ async function click(e) {
         toast('没有需要新加入的未读条目');
         break;
       }
-      await request('/api/bulk', 'POST', { ids, action: 'queued' });
+      const batch = await request('/api/bulk', 'POST', { ids, action: 'queued' });
       await displayPage({ reset: false });
-      toast('已加入稍后读 · ' + ids.length + ' 篇');
+      toast('已加入稍后读 · ' + ids.length + ' 篇', '', batch.undo);
       break;
     }
     case 'devices':
@@ -978,15 +1091,16 @@ document.addEventListener('change', (e) => {
     $$('.batch-box').forEach((c) => {
       c.checked = e.target.checked;
     });
-  if (e.target.matches('#choose-all,.batch-box')) {
-    const n = $$('.batch-box:checked').length;
-    $('#selection-size').textContent = n + ' 项';
-    $('#choose-all').checked = n === $$('.batch-box').length;
-    $('#choose-all').indeterminate = n > 0 && !$('#choose-all').checked;
-  }
+  if (e.target.matches('#choose-all,.batch-box')) recount();
   if (e.target.matches('select[name]') && !e.target.closest('.work-form'))
     setFilter(e.target.name, e.target.value);
 });
+function recount() {
+  const n = $$('.batch-box:checked').length;
+  $('#selection-size').textContent = n + ' 项';
+  $('#choose-all').checked = n === $$('.batch-box').length;
+  $('#choose-all').indeterminate = n > 0 && !$('#choose-all').checked;
+}
 document.addEventListener('keydown', (e) => {
   if (dialog.open || e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.key === 'Escape') {
@@ -1003,9 +1117,20 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkStatus(true);
 });
+window.addEventListener('storage', (event) => {
+  if (event.key === 'infra-refresh' && !document.hidden) {
+    clearTimeout(timer);
+    timer = setTimeout(() => checkStatus(true), 180);
+  }
+});
 window.addEventListener('hashchange', () => route().catch(routeFailure));
 window.addEventListener('beforeunload', (e) => {
-  if (work.unsavedCard() || $('#notes')?.dataset.conflict || $('#notes')?.dataset.dirty === '1') {
+  if (
+    work.unsavedCard() ||
+    $('#notes')?.dataset.pending ||
+    $('#notes')?.dataset.conflict ||
+    $('#notes')?.dataset.dirty === '1'
+  ) {
     e.preventDefault();
     e.returnValue = true;
   }
