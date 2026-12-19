@@ -87,31 +87,57 @@ function landscape() {
   return particles;
 }
 
-const VERTEX = `
+// Draw a refracting surface beneath the points. Adjacent strips share vertices,
+// and the same two surfaces as the markers, including intermediate shapes.
+let shellVertices;
+function shell() {
+  if (shellVertices) return shellVertices;
+  const cols = 128,
+    rows = 72,
+    points = [];
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i <= cols; i++) {
+      // Return precisely to longitude zero at each seam. The two extra triangles
+      // collapse to a line, keeping the front-face winding consistent.
+      const longitude = ((i % cols) * TAU) / cols;
+      for (let t = 0; t < 2; t++) points.push(...surface(longitude, Math.PI * ((j + t) / rows - 0.5)));
+    }
+  }
+  shellVertices = new Float32Array(points);
+  return shellVertices;
+}
+
+const projection = `
 attribute vec3 sphere;
 attribute vec3 torus;
-attribute vec4 light;
 uniform mat3 view;
 uniform vec2 span;
 uniform vec2 center;
 uniform float phase;
-uniform float scale;
+uniform float night;
 uniform float time;
+vec4 position(vec3 p){
+  float inv=1.-.085*p.z;
+  return vec4(center*inv+p.xy*span,-p.z*.5,inv);
+}`;
+
+const VERTEX =
+  projection +
+  `
+attribute vec4 light;
+uniform float scale;
 varying vec3 color;
 varying float energy;
 void main() {
   vec3 v=mix(sphere,torus,phase)*view;
-  float depth=1.0/(1.0-.085*v.z);
-  gl_Position=vec4(center+v.xy*span*depth,0.,1.);
-  float front=smoothstep(-.2,.5,v.z);
-  float flare=.88+.12*sin(2.4*time+v.y*6.+light.a*5.);
-  float side=light.x;
-  vec3 ice=mix(vec3(.04,.40,.78),vec3(.27,.995,.90),light.y*1.3);
-  vec3 amber=mix(vec3(.88,.13,.05),vec3(1.,.60,.24),light.y);
-  float shine=smoothstep(.64,.91,light.y);
-  color=mix(mix(ice,amber,side),vec3(1.),.36*shine);
-  energy=light.y*flare*(.17+front*.86+phase*(.36-.25*front));
-  gl_PointSize=max(1.15,scale*(light.z+.21*shine)*depth);
+  gl_Position=position(v);
+  float front=smoothstep(-.24,.72,v.z);
+  float flare=.89+.11*sin(.76*time+v.y*5.+light.a*6.);
+  vec3 sea=mix(vec3(.04,.41,.55),vec3(.50,1.,.913),night);
+  vec3 sun=mix(vec3(.84,.42,.17),vec3(1.,.77,.52),night);
+  color=mix(sea,sun,light.x);
+  energy=(.04+.43*front)*light.y*flare;
+  gl_PointSize=max(1.12,scale*light.z/(1.-.085*v.z));
 }`;
 
 const FRAGMENT = `
@@ -120,38 +146,91 @@ varying vec3 color;
 varying float energy;
 void main(){
   vec2 p=gl_PointCoord*2.-1.;
-  float a=(1.-smoothstep(.12,1.,dot(p,p)))*energy;
-  gl_FragColor=vec4(color*a,a*.67);
+  float a=(1.-smoothstep(.08,1.,dot(p,p)))*energy;
+  gl_FragColor=vec4(color*a,a);
 }`;
 
-const QUAD = `
-attribute vec2 pos;
-varying vec2 coord;
-uniform vec2 span;
-uniform vec2 center;
+const WATER_VERTEX =
+  projection +
+  `
+varying vec3 eye;
+varying vec3 local;
 void main(){
-  coord=pos*1.56;
-  gl_Position=vec4(center+coord*span,0.,1.);
+  local=mix(sphere,torus,phase);
+  eye=local*view;
+  gl_Position=position(eye);
 }`;
-const HALO = `
-precision mediump float;
-varying vec2 coord;
+
+const WATER_FRAGMENT = `
+#extension GL_OES_standard_derivatives : enable
+precision highp float;
+varying vec3 eye;
+varying vec3 local;
+uniform float night;
+uniform float time;
 uniform float phase;
+uniform vec3 wave;
+
+float veil(float d,float width) {
+  return exp(-abs(d)/width);
+}
+
 void main(){
-  float r=length(coord);
-  float z=sqrt(max(0.,1.-r*r));
-  float fresnel=pow(1.-z,2.);
-  vec3 tint=mix(vec3(1.,.30,.092),vec3(.06,.68,.99),smoothstep(-.74,.2,coord.y-.57*coord.x));
-  vec3 light=mix(tint,vec3(.14,.96,.87),smoothstep(.17,.95,coord.y));
-  float shell=1.-smoothstep(.994,1.009,r);
-  float glow=(exp(-abs(r-1.)*11.)*.135+exp(-abs(r-1.)*2.)*.045)*(1.-smoothstep(1.06,1.16,r));
-  float edge=exp(-abs(r-1.003)*148.)*.31;
-  vec3 base=vec3(.018,.066,.115)+.052*light+.11*vec3(.04,.46,.58)*max(0.,-coord.x);
-  vec3 color=base*shell+light*(fresnel*shell*.29+glow+edge);
-  gl_FragColor=vec4(color*(1.-phase),(shell*.9+glow)*(1.-phase));
+  vec3 direction=normalize(vec3(0.,0.,11.7647)-eye);
+  vec3 n=normalize(cross(dFdx(eye),dFdy(eye)));
+  n*=sign(dot(n,direction));
+  n=normalize(mix(normalize(eye),n,smoothstep(.02,.6,phase)));
+  float f=clamp(dot(n,direction),0.,1.);
+  float grazing=1.-f;
+  float rim=pow(grazing,2.35);
+  float t=.185*time;
+  vec3 reflected=reflect(-direction,n);
+  // Continuous bands of refracted light follow the curvature, like folded silk.
+  vec3 q=mix(eye,local,.32)+n*.32;
+  float ripple=0.;
+  if(wave.z<1.){
+    float d=distance(eye.xy/(1.-.085*eye.z),wave.xy)-.8*(1.-pow(1.-wave.z,2.));
+    ripple=sin(62.*d)*veil(d,.083)*(1.-wave.z);
+    q.xy+=n.xy*.12*ripple;
+  }
+  float u=q.x+.16*q.z;
+  float v=q.y-.22*q.x+.10*sin(1.4*u-t*.54);
+  float drift=v + .235*sin(2.7*u-.6*v+t) + .14*cos(.9*u+2.3*q.z-t*.75);
+  float fold=drift+.11*cos(2.8*u+3.4*v+t*.78);
+  float shore=drift+.235*cos(3.85*u-1.1*v-t*.82)-.27;
+  float silk=sin(fold*15.+.65*sin(u*4.7)+t*.44);
+  float soft=.5+.5*cos(fold*3.45+t*.55);
+  float light=clamp(.58+.44*dot(n,vec3(-.46,.78,.44)),0.,1.);
+  vec3 deep=mix(vec3(.245,.694,.727),vec3(.065,.23,.305),night);
+  vec3 pale=mix(vec3(.88,.982,.975),vec3(.08,.49,.49),night);
+  vec3 water=mix(deep,pale,.55*soft+.45*light);
+  vec3 blue=mix(vec3(.51,.72,.925),vec3(.15,.33,.58),night);
+  vec3 green=mix(vec3(.29,.81,.708),vec3(.12,.60,.52),night);
+  vec3 pink=mix(vec3(1.,.804,.635),vec3(.85,.48,.36),night);
+  vec3 chalk=mix(vec3(.99,1.,.995),vec3(.53,.88,.825),night);
+  water=mix(water,blue, .62*smoothstep(.1,.94,eye.x-eye.y*.24+.17*silk));
+  water=mix(water,green,.62*veil(shore+.32,.29));
+  water=mix(water,pink,.78*smoothstep(.32,1.28,-v-.28*u+.12*sin(u*4.+t)));
+  water=mix(water,chalk, .37*veil(fold-.22,.23)+.40*veil(shore,.15));
+  float gleam=pow(max(0.,sin(fold*60.+sin(fold*11.))),8.)*.17*veil(fold-.05,.48);
+  gleam+=(veil(fold+.27,.014)+veil(shore,.01)+veil(shore-.062,.006))*.32;
+  water=mix(water,chalk,gleam);
+  water=mix(water,deep, .38*grazing);
+  // Reflected skylight, a warm underside and a narrow, clear edge.
+  float sky=dot(reflected,normalize(vec3(-.49,.788,.20)));
+  float glint=pow(max(sky,0.),8.)*.45+pow(max(sky,0.),62.)*.63;
+  float arc=smoothstep(.1,.85,n.y)*veil(f-.55,.068);
+  float below=pow(max(dot(reflected,normalize(vec3(.6,-.7,-.34))),0.),8.);
+  water=mix(water,pink,below*.55);
+  float edge=veil(f-.19,.06)*.41 + rim*.65;
+  water=mix(water,vec3(1.),clamp(glint+arc*.64+edge,0.,1.)*(1.-night*.37));
+  water+=.14*ripple;
+  float a=.885+.11*grazing;
+  gl_FragColor=vec4(water*a,a);
 }`;
 
 function gpu(gl) {
+  if (!gl.getExtension('OES_standard_derivatives')) throw Error('此设备使用二维投影');
   const buffers = [],
     programs = [];
   function program(vertex, frag) {
@@ -172,7 +251,7 @@ function gpu(gl) {
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error('无法加载星图程序');
     const params = {};
-    for (const name of ['phase', 'view', 'time', 'span', 'center', 'scale'])
+    for (const name of ['phase', 'view', 'time', 'night', 'wave', 'span', 'center', 'scale'])
       params[name] = gl.getUniformLocation(p, name);
     return { p, params };
   }
@@ -194,10 +273,16 @@ function gpu(gl) {
         offset += count;
       }
       gl.uniform1f(params.phase, state.bend);
+      gl.uniform1f(params.night, Number(state.dark));
+      if (params.wave) gl.uniform3fv(params.wave, state.wave);
       gl.uniform2f(params.span, (state.radius * 2) / state.width, (state.radius * 2) / state.height);
       gl.uniform2f(params.center, (2 * state.cx) / state.width - 1, 1 - (2 * state.cy) / state.height);
       if (params.view) gl.uniformMatrix3fv(params.view, false, state.matrix);
-      if (params.scale) gl.uniform1f(params.scale, state.pixel * clamp(state.radius / 139, 0.72, 1.58));
+      if (params.scale)
+        gl.uniform1f(
+          params.scale,
+          (gl.drawingBufferWidth / state.width) * clamp(state.radius / 139, 0.72, 1.58),
+        );
       if (params.time) gl.uniform1f(params.time, state.clock);
       gl.drawArrays(type, 0, data.length / stride);
       for (const [loc] of bindings) gl.disableVertexAttribArray(loc);
@@ -208,16 +293,23 @@ function gpu(gl) {
     ['torus', 3],
     ['light', 4],
   ]);
-  const haze = geometry(QUAD, HALO, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [['pos', 2]]);
+  const glass = geometry(WATER_VERTEX, WATER_FRAGMENT, shell(), [
+    ['sphere', 3],
+    ['torus', 3],
+  ]);
   return {
     draw(state) {
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
-      if (state.bend < 0.999) haze(state, gl.TRIANGLE_STRIP);
+      if (state.bend === 0 || state.bend === 1) gl.enable(gl.CULL_FACE);
+      glass(state, gl.TRIANGLE_STRIP);
+      gl.disable(gl.CULL_FACE);
+      gl.disable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       cloud(state, gl.POINTS);
     },
     dispose() {
@@ -233,40 +325,91 @@ function software(ctx) {
   const data = landscape();
   const buckets = [[], [], [], []];
   for (let i = 0; i < data.length; i += 10) {
-    if (data[i + 7] < 0.25 && data[i + 9] < 0.52) continue;
+    if (data[i + 7] < 0.42 && data[i + 9] < 0.79) continue;
     buckets[Math.round(data[i + 6] * 3)].push([data.subarray(i, i + 6), data[i + 7], data[i + 8]]);
   }
+  const ring = Array.from({ length: 152 }, (_, i) => {
+    const a = (i * TAU) / 152;
+    return [
+      0,
+      0,
+      0,
+      0.83 * cos(a) * 1.18,
+      0.27 * sin(2 * a + 0.8) + 0.14 * 0.83 * sin(a),
+      0.83 * sin(a) - 0.1 * cos(2 * a + 0.8),
+    ];
+  });
   return (state) => {
-    const { width, height, cx, cy, radius: r, bend, pixel } = state;
-    ctx.setTransform(pixel, 0, 0, pixel, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+    const { width, height, cx, cy, radius: r, bend, dark, clock } = state;
+    ctx.save();
     if (bend < 1) {
-      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.4);
-      for (const [k, col] of [
-        [0, '#10293a'],
-        [0.5, '#0e3546'],
-        [0.68, '#1d5c70'],
-        [0.714, '#60d9d9'],
-        [0.72, '#349eae55'],
-        [1, '#2279bd00'],
-      ])
-        glow.addColorStop(k, col);
-      ctx.globalAlpha = (1 - bend) * 0.86;
-      ctx.fillStyle = glow;
+      const paint = ctx.createLinearGradient(cx - r * 0.54, cy - r, cx + r * 0.38, cy + r);
+      const colors = dark
+        ? ['#2b7978', '#0d505c', '#184463', '#976454']
+        : ['#abdadc', '#e4fcf6', '#78c6cf', '#ffdbb2'];
+      colors.forEach((c, i) => paint.addColorStop(i / 3, c));
+      ctx.save();
+      ctx.globalAlpha = 1 - bend;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * (1 - 0.23 * bend), 0, TAU);
+      ctx.clip();
+      ctx.fillStyle = paint;
       ctx.fillRect(0, 0, width, height);
+      for (let i = 0; i < 16; i++) {
+        const p = i / 15;
+        const y = cy + (p - 0.57) * r;
+        const d = r * (0.34 + 0.55 * sin(clock * 0.21 + p * 3.5));
+        ctx.beginPath();
+        ctx.moveTo(cx - r, y + d * 0.42);
+        ctx.bezierCurveTo(cx - 0.47 * r, y - d, cx + 0.44 * r, y + d * 1.6, cx + r, y - d * 0.83);
+        ctx.strokeStyle = i < 8 ? '#ffffff50' : '#10ab9140';
+        ctx.lineWidth = i % 4 ? 0.85 : r * 0.043;
+        ctx.stroke();
+      }
+      const light = ctx.createRadialGradient(cx - r * 0.36, cy - r * 0.52, 0, cx, cy, r);
+      for (const [k, col] of [
+        [0, '#ffffffdb'],
+        [0.29, '#ffffff3f'],
+        [0.5, '#f2fbfa00'],
+        [0.89, '#0e777323'],
+        [0.985, '#ffffffb3'],
+        [1, '#46aeab44'],
+      ])
+        light.addColorStop(k, col);
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
     }
-    ctx.globalCompositeOperation = 'lighter';
+    if (bend > 0.001) {
+      // Overlapping cross sections of the projected loop, back to front.
+      const curve = { ...state, bend: 1, radius: r * (0.78 + 0.22 * bend) };
+      const pieces = ring.map((v) => project(v, curve)).sort((a, b) => a[2] - b[2]);
+      for (const [x, y, z] of pieces) {
+        const a = (0.217 + bend * 0.012) * r * (1 + 0.077 * z);
+        const g = ctx.createLinearGradient(x - 0.3 * a, y - a, x + 0.3 * a, y + a);
+        const colors = dark
+          ? ['#83d8cd', '#116675', '#14404f', '#ebaf83']
+          : ['#78d1c3', '#e9fcf7', '#89c8ca', '#e9bd9c'];
+        colors.forEach((c, i) => g.addColorStop(i / 3, c));
+        ctx.globalAlpha = 0.9 * bend * bend;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, a, 0, TAU);
+        ctx.fill();
+      }
+    }
     buckets.forEach((bucket, i) => {
-      ctx.fillStyle = ['#49f0eb', '#81decc', '#ff9860', '#fa582b'][i];
+      ctx.fillStyle = (
+        dark ? ['#87f4eb', '#80eed2', '#ffcd9a', '#ffb797'] : ['#057b86', '#348c8d', '#d88246', '#cb603a']
+      )[i];
       for (const [v, amp, size] of bucket) {
         const [x, y, z] = project(v, state);
-        const s = size * clamp(r / 145, 0.68, 1.5);
-        ctx.globalAlpha = amp * clamp(0.18 + z * 0.72, 0.085, 0.68);
-        ctx.fillRect(x - s * 0.5, y - s * 0.5, s, s);
+        const d = size * clamp(r / 172, 0.62, 1.28);
+        ctx.globalAlpha = amp * clamp(0.11 + z * 0.37, 0.05, 0.53);
+        ctx.fillRect(x - d * 0.5, y - d * 0.5, d, d);
       }
     });
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
   };
 }
 
@@ -276,6 +419,43 @@ export function planet(canvas, requestRedraw) {
     gl = null,
     fallback = null;
   const layer = document.createElement('canvas');
+  // Long frames may be caused by a software WebGL implementation. Measure only
+  // moving frames, then scale the decorative pass. The pin canvas, layout and
+  // picking coordinates never change. A new viewport gets a new measurement.
+  let targetWidth = 0,
+    targetHeight = 0,
+    quality = 1,
+    previousClock = 0,
+    cost = 0,
+    count = 0;
+  function fit(state) {
+    if (targetWidth !== canvas.width || targetHeight !== canvas.height) {
+      targetWidth = canvas.width;
+      targetHeight = canvas.height;
+      quality = Math.min(1, Math.sqrt(1540000 / (targetWidth * targetHeight)));
+      previousClock = state.clock;
+      cost = count = 0;
+    }
+    const span = state.clock - previousClock;
+    previousClock = state.clock;
+    if (state.adaptive && span > 0 && span <= 0.085) {
+      cost += span;
+      if (++count === 18) {
+        const minScale = Math.min(
+          1,
+          Math.max(0.66 / state.pixel, Math.sqrt(218000 / (targetWidth * targetHeight))),
+        );
+        if (cost / count > 0.043 && quality > minScale) quality = Math.max(minScale, quality * 0.81);
+        cost = count = 0;
+      }
+    }
+    const w = Math.round(targetWidth * quality),
+      h = Math.round(targetHeight * quality);
+    if (layer.width !== w || layer.height !== h) {
+      layer.width = w;
+      layer.height = h;
+    }
+  }
   layer.className = 'planet-surface';
   layer.setAttribute('aria-hidden', 'true');
   canvas.before(layer);
@@ -283,7 +463,7 @@ export function planet(canvas, requestRedraw) {
     try {
       gl = layer.getContext('webgl', {
         antialias: false,
-        depth: false,
+        depth: true,
         stencil: false,
         powerPreference: 'low-power',
         alpha: true,
@@ -312,10 +492,7 @@ export function planet(canvas, requestRedraw) {
   return {
     draw(state, ctx) {
       if (renderer) {
-        if (layer.width !== canvas.width || layer.height !== canvas.height) {
-          layer.width = canvas.width;
-          layer.height = canvas.height;
-        }
+        fit(state);
         renderer.draw(state);
       } else {
         fallback ||= software(ctx);

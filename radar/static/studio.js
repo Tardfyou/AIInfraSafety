@@ -64,7 +64,7 @@ export function studio(ctx, { w, h, yaw, pitch, size = 1, dy = 0, focal = 9 }) {
     g.addColorStop(0, tone);
     g.addColorStop(0.4, tone + '66');
     g.addColorStop(1, tone + '00');
-    ctx.globalAlpha = strength;
+    ctx.globalAlpha *= strength;
     ctx.fillStyle = g;
     ctx.fillRect(x - d, y - d, 2 * d, 2 * d);
     ctx.restore();
@@ -93,7 +93,7 @@ export function studio(ctx, { w, h, yaw, pitch, size = 1, dy = 0, focal = 9 }) {
     g.addColorStop(0, tone);
     g.addColorStop(0.55, tone + '9a');
     g.addColorStop(1, tone + '00');
-    ctx.globalAlpha = strength;
+    ctx.globalAlpha *= strength;
     ctx.fillStyle = g;
     ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();

@@ -1,8 +1,10 @@
 import { TAU, planet, project, surface, camera, random } from './constellation.js';
 import { clamp, mix, rich } from './motion.js';
+import { glider, wind, pool, wake } from './breeze.js';
 
 const { sin, cos, PI } = Math;
-export const colors = { agent: '#ff9159', infra: '#47ead5', both: '#c6adff' };
+const day = { agent: '#db6637', infra: '#007e7e', both: '#7556b2' };
+const evening = { agent: '#ffb188', infra: '#83efdc', both: '#d5bcff' };
 
 function pin(record, i) {
   const a = parseInt(record.id.slice(0, 8), 16) / 4294967296;
@@ -19,7 +21,7 @@ function pin(record, i) {
     i,
     record,
     xyz: surface(lon, lat, 0.025 + c * 0.067),
-    color: colors[record.track],
+    color: day[record.track],
     seed: c,
     kind: record.kind,
   };
@@ -100,8 +102,8 @@ function grid(ctx, state) {
     for (const path of [front, back]) {
       if (path.length < 2) continue;
       ctx.lineWidth = 0.62;
-      ctx.strokeStyle = '#8ae9f3';
-      ctx.globalAlpha = path === front ? 0.225 : 0.075;
+      ctx.strokeStyle = state.dark ? '#c6ffff' : '#ffffff';
+      ctx.globalAlpha = path === front ? 0.33 : 0.085;
       let pen = false;
       ctx.beginPath();
       for (const p of path) {
@@ -125,7 +127,7 @@ function belt(ctx, state, side) {
   const angle = side === 1 ? -0.34 + 0.054 * sin(clock * 0.28) : 0.43 - 0.047 * cos(clock * 0.26);
   const inclination = side === 1 ? 0.32 : 0.275;
   const scale = r * (side === 1 ? 1.51 : 1.32);
-  const tone = side === 1 ? '#32decf' : '#ff794a';
+  const tone = side === 1 ? (state.dark ? '#85ebdf' : '#288e9b') : state.dark ? '#ffc399' : '#e48b50';
   const u = cos(angle),
     v = sin(angle);
   function point(a, offset = 0) {
@@ -136,7 +138,7 @@ function belt(ctx, state, side) {
   }
   for (const t of [0, PI]) {
     const path = Array.from({ length: 111 }, (_, i) => point(t + (i * PI) / 110));
-    line(ctx, path, tone, t ? 0.18 : 0.64, 0.78);
+    line(ctx, path, tone, t ? 0.16 : 0.54, 0.84);
     ctx.setLineDash(t ? [2, 5] : [1.4, 3.6]);
     line(
       ctx,
@@ -151,8 +153,8 @@ function belt(ctx, state, side) {
       for (let i = 0; i < path.length; i += 5) spot(ctx, path[i], i % 10 === 0 ? 1.18 : 0.64, tone, 0.69);
     }
   }
-  for (let i = 0; i < 3; i++) {
-    const a = clock * (0.32 + 0.09 * i) * side + (i * TAU) / 3 + (side === 1 ? 1.2 : 2.9);
+  for (let i = 0; i < 2; i++) {
+    const a = clock * (0.205 + 0.044 * i) * side + (i * TAU) / 2 + (side === 1 ? 1.2 : 2.9);
     const pos = point(a);
     const strength = clamp(0.52 + pos[2] * 0.65, 0.09, 0.96);
     for (let k = 0; k < 6; k++) {
@@ -165,7 +167,22 @@ function belt(ctx, state, side) {
         1.55 - k * 0.18,
       );
     }
-    light(ctx, pos, i ? 10 : 17, tone, strength * 0.94);
+    if (side === 1 && !i) {
+      const ahead = point(a + 0.03);
+      const scale = clamp(r / 12, 8.4, 18);
+      glider(
+        ctx,
+        pos[0],
+        pos[1],
+        Math.atan2(ahead[1] - pos[1], ahead[0] - pos[0]),
+        0.68 + 0.38 * sin(clock * 0.43),
+        scale,
+        state.dark,
+        0.44 + strength * 0.56,
+      );
+      continue;
+    }
+    light(ctx, pos, i ? 10 : 17, tone, strength * 0.6);
     spot(ctx, pos, i ? 1.4 : 2.3, '#fff8dc', strength);
     if (!i) spot(ctx, pos, 4.3, tone, strength * 0.85, 0.9);
   }
@@ -230,11 +247,16 @@ export function scene(canvas, records, anchors, requestRedraw) {
   let pins = records.map(pin);
   let connections = links(pins);
   let leaders = [];
+  let impulse = null,
+    last = null;
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
     const pixel = Math.min(devicePixelRatio || 1, rich() ? 2 : 1.4, Math.sqrt(2400000 / (w * h)));
+    state.dark = document.documentElement.dataset.theme === 'dark';
+    const colors = state.dark ? evening : day;
+    for (const p of pins) p.color = colors[p.record.track];
     const big = w > 790;
     Object.assign(state, { width: w, height: h, cx: w / 2, cy: h * 0.515, pixel });
     canvas.width = Math.round(pixel * w);
@@ -252,30 +274,46 @@ export function scene(canvas, records, anchors, requestRedraw) {
       };
     });
   }
-  function draw({
-    yaw,
-    pitch,
-    zoom = 1,
-    bend = 0,
-    clock = 0,
-    selected = -1,
-    highlight = null,
-    track = '',
-    kind = '',
-    day = '',
-    focusTag = '',
-    intro = 1,
-  }) {
+  function draw(
+    {
+      yaw,
+      pitch,
+      zoom = 1,
+      bend = 0,
+      clock = 0,
+      selected = -1,
+      highlight = null,
+      track = '',
+      kind = '',
+      day = '',
+      focusTag = '',
+      intro = 1,
+    },
+    moving,
+  ) {
     const { width: w, height: h, pixel } = state;
     if (!w || !h) return;
     const radius = state.base * zoom * mix(0.9, 1, intro);
     const matrix = camera(yaw, pitch - 0.87 * bend, -0.14 + sin(clock * 0.11) * 0.028);
-    Object.assign(state, { radius, matrix, bend, clock });
+    Object.assign(state, { radius, matrix, bend, clock, adaptive: moving });
+    const active = highlight === null ? selected : highlight;
+    const chosen = pins.find((p) => p.i === active);
+    if (moving && chosen && last !== null && chosen.record.id !== last) {
+      impulse = { point: project(chosen.xyz, state), start: clock, color: chosen.color };
+    }
+    last = chosen?.record.id ?? null;
+    if (!moving || (impulse && clock - impulse.start > 1.38)) impulse = null;
+    const phase = impulse ? (clock - impulse.start) / 1.38 : 1;
+    state.wave = impulse
+      ? [(impulse.point[0] - state.cx) / radius, (state.cy - impulse.point[1]) / radius, phase]
+      : [0, 0, 1];
     ctx.setTransform(pixel, 0, 0, pixel, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
     world.draw(state, ctx);
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = 'source-over';
+    wind(ctx, w, h, clock, state.dark, 0.65, 0.225);
+    pool(ctx, state.cx, state.cy + radius * 1.04, radius * 0.72, clock, state.dark, 0.87 - 0.4 * bend);
     for (const [a, b, d, t] of stars) {
       const x = (a + 0.009 * sin(t + clock * 0.24)) * w,
         y = (b + 0.008 * cos(t + clock * 0.32)) * h;
@@ -291,7 +329,7 @@ export function scene(canvas, records, anchors, requestRedraw) {
     belt(ctx, state, -1);
     ctx.globalCompositeOperation = 'source-over';
     const filtering = !!(day || track || kind || focusTag);
-    const active = highlight === null ? selected : highlight;
+    if (impulse) wake(ctx, impulse.point, phase, radius * 0.8, impulse.color);
     let current;
     for (const p of pins) {
       p.pos = project(p.xyz, state);
@@ -323,8 +361,9 @@ export function scene(canvas, records, anchors, requestRedraw) {
       const pos = p.pos;
       const opacity = p.match ? (filtering ? Math.max(0.73, front) : front) : 0.115;
       const r = factor * (p.match && filtering ? 3.85 : 2.25 + front * 0.8 + p.seed * 0.48);
-      if (opacity > 0.53) light(ctx, pos, r * (filtering ? 4.2 : 3.4), c, opacity * 0.88);
-      spot(ctx, pos, r + 0.86, '#05182b', opacity * 0.92);
+      if (opacity > 0.53)
+        light(ctx, pos, r * (filtering ? 3.7 : 2.7), c, opacity * (state.dark ? 0.62 : 0.28));
+      spot(ctx, pos, r + 0.93, state.dark ? '#102832' : '#ffffff', opacity);
       if (p.kind === 'advisory') {
         const [x, y] = pos;
         const d = r * 1.38;
@@ -336,7 +375,7 @@ export function scene(canvas, records, anchors, requestRedraw) {
           [x, y - d],
         ];
         line(ctx, shape, c, opacity, 1.45);
-        spot(ctx, pos, r * 0.48, '#fff5d7', opacity);
+        spot(ctx, pos, r * 0.48, c, opacity);
       } else {
         spot(ctx, pos, r, c, opacity, p.kind === 'paper' ? 1.4 : 0);
         if (p.kind !== 'paper') spot(ctx, pos, r * 0.42, '#fff5d7', opacity * 0.88);
@@ -381,12 +420,11 @@ export function scene(canvas, records, anchors, requestRedraw) {
     }
     if (current?.match) {
       const pos = current.pos,
-        tone = current.color,
-        phase = (clock * 0.58) % 1;
-      light(ctx, pos, 24 * factor, tone, 1);
-      spot(ctx, pos, (10 + phase * 10) * factor, tone, (1 - phase) * 0.76, 1.18);
+        tone = current.color;
+      light(ctx, pos, 22 * factor, tone, 0.55);
+      spot(ctx, pos, (11.4 + sin(clock * 1.49) * 1.35) * factor, tone, 0.38, 1);
       spot(ctx, pos, 9 * factor, tone, 0.95, 1.2);
-      spot(ctx, pos, 6 * factor, '#0d1b2a', 0.99);
+      spot(ctx, pos, 7 * factor, tone, 0.94);
       spot(ctx, pos, 4.2 * factor, '#ffffff');
     }
     ctx.globalAlpha = 1;
@@ -396,6 +434,9 @@ export function scene(canvas, records, anchors, requestRedraw) {
     draw,
     resize,
     dispose: world.dispose,
+    touch(x, y) {
+      impulse = { point: [x, y], start: state.clock, color: state.dark ? '#abefed' : '#339d94' };
+    },
     setRecords(next) {
       pins = next.map(pin);
       connections = links(pins);

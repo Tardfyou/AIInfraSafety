@@ -1,4 +1,5 @@
 import { clamp, mix } from './motion.js';
+import { wind, wake } from './breeze.js';
 import { tau } from './studio.js';
 
 // The camera looks down on eleven tilted sets of routes. Only the links
@@ -17,9 +18,13 @@ const layouts = [
   [0.778, 0.8],
 ];
 const { sin, cos, sqrt } = Math;
-const tone = {
+const evening = {
   infra: { fine: '#328b94', main: '#50edda', dark: '#066a74', low: '#0e394e', top: '#c3ffff' },
   agent: { fine: '#9f6249', main: '#ff8d58', dark: '#b84c25', low: '#502d33', top: '#ffe8ad' },
+};
+const daylight = {
+  infra: { fine: '#70bcad', main: '#008f83', dark: '#228e92', low: '#b3ece1', top: '#d3f9ee' },
+  agent: { fine: '#e5a27f', main: '#d77347', dark: '#dd7655', low: '#ffdebd', top: '#fff5c7' },
 };
 const shade = (c, a) =>
   c +
@@ -29,6 +34,10 @@ const shade = (c, a) =>
 
 export function buildBoard(canvas, groups) {
   const ctx = canvas.getContext('2d');
+  let tone = daylight,
+    dark = false,
+    lastPoint = null,
+    changed = -2;
   const nodes = groups.flatMap((group) =>
     group.rows.map((data, k) => ({
       data,
@@ -86,6 +95,9 @@ export function buildBoard(canvas, groups) {
     }
   }
   function resize() {
+    dark = document.documentElement.dataset.theme === 'dark';
+    tone = dark ? evening : daylight;
+    for (const p of nodes) p.c = tone[p.group.track];
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     if (!w || !h) return;
@@ -175,7 +187,7 @@ export function buildBoard(canvas, groups) {
   function platform(g, r, state, selected) {
     const { x, y } = g,
       c = tone[g.track];
-    const light = selected ? 0.64 : 0.31;
+    const light = selected ? 0.71 : 0.35;
     const tilt = state.pitch;
     const a = r * tilt;
     const sides = ctx.createLinearGradient(x - r, y, x + r, y);
@@ -185,9 +197,14 @@ export function buildBoard(canvas, groups) {
     sides.addColorStop(0.9, c.dark);
     sides.addColorStop(1, c.fine);
     const top = ctx.createLinearGradient(x, y - a, x, y + a);
-    top.addColorStop(0, c.low + 'eb');
-    top.addColorStop(1, '#0b1e32ef');
-    glow(x, y, r * 1.29, c.dark, selected ? 0.45 : 0.23);
+    top.addColorStop(0, dark ? c.low + 'ec' : '#fffffff9');
+    top.addColorStop(0.6, dark ? c.low + 'ed' : c.top + 'f7');
+    top.addColorStop(1, dark ? '#132e38ec' : c.low + 'ef');
+    if (dark) glow(x, y, r * 1.29, c.dark, selected ? 0.34 : 0.18);
+    else {
+      ell(x, y + r * 0.176, r * 1.022, a * 1.055, null, shade(c.dark, 0.06));
+      ell(x, y + r * 0.108, r * 0.97, a * 1.035, null, shade(c.dark, 0.08));
+    }
     ell(x, y + r * 0.077, r, a, shade(c.main, light * 0.58), sides);
     ell(x, y, r, a, shade(c.main, light), top, selected ? 1.5 : 1);
     ctx.setLineDash([1, 3]);
@@ -198,11 +215,11 @@ export function buildBoard(canvas, groups) {
       const alpha = state.yaw + (j * tau) / 6;
       trace(x, y, x + r * cos(alpha), y + a * sin(alpha), shade(c.main, 0.12), 0.75);
     }
-    const ix = state.yaw + state.time * 0.38 + g.id;
+    const ix = state.yaw + state.time * 0.21 + g.id;
     ell(x, y, r, a, shade(c.main, light + 0.08), null, 1.45, ix, ix + 0.66);
     const bx = x + r * cos(ix + 0.66),
       by = y + a * sin(ix + 0.66);
-    glow(bx, by, 8, c.main, 0.84);
+    glow(bx, by, 8, c.main, 0.54);
     dot(bx, by, 1.36, c.top);
     const total = g.rows.reduce((n, r) => n + r.n, 0);
     const done = g.rows.reduce((n, r) => n + r.done, 0);
@@ -230,9 +247,9 @@ export function buildBoard(canvas, groups) {
         );
       }
     }
-    const radius = r * (selected ? 1.28 : 1);
+    const radius = r * (selected ? 1.27 : 1);
     const hot = selected || isRead;
-    glow(x, y, radius * (hot ? 3.7 : 2.8), c.main, selected ? 0.86 : isRead ? 0.52 : 0.24);
+    glow(x, y, radius * (hot ? 3.7 : 2.8), c.main, selected ? 0.56 : isRead ? 0.4 : 0.16);
     const g = ctx.createRadialGradient(
       x - 0.32 * radius,
       y - 0.4 * radius,
@@ -241,10 +258,10 @@ export function buildBoard(canvas, groups) {
       y,
       radius * 1.05,
     );
-    g.addColorStop(0, selected ? '#ffffff' : c.top);
-    g.addColorStop(0.32, hot ? c.top : c.main);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.3, dark ? (hot ? c.top : c.main) : c.low);
     g.addColorStop(0.74, c.dark);
-    g.addColorStop(1, c.low);
+    g.addColorStop(1, dark ? c.low : c.fine);
     ell(x, y, radius, radius, shade(c.main, opacity), g, selected ? 1.55 : 0.92);
     if (isRead)
       ell(
@@ -252,15 +269,15 @@ export function buildBoard(canvas, groups) {
         y,
         radius + 2.35,
         radius + 2.35,
-        c.top,
+        dark ? c.top : c.dark,
         null,
         1.52,
         -tau / 4,
         -tau / 4 + (tau * p.data.done) / p.data.n,
       );
     if (selected) {
-      const size = radius + 5 + Math.cos(state.time * 2.8);
-      ell(x, y, size, size, c.top + 'c8', null, 1.23);
+      const size = radius + 5 + Math.cos(state.time * 1.65);
+      ell(x, y, size, size, (dark ? c.top : c.main) + 'd9', null, 1.23);
       ell(x, y, size + 3, size + 3, c.main + '62', null, 0.75);
     }
   }
@@ -283,7 +300,7 @@ export function buildBoard(canvas, groups) {
       const z = sin(angle);
       const r = arm / (1 - z * 0.085);
       const count = p.data.done / p.data.n;
-      const level = (0.31 + 0.28 * count + 0.066 * cos(s.time * 1.16 + p.k + g.id)) * (1 - 0.08 * d);
+      const level = (0.31 + 0.28 * count + 0.04 * cos(s.time * 0.83 + p.k + g.id)) * (1 - 0.08 * d);
       const energy = g.rad * mix(0.092, 0.059, d);
       p.r = clamp(energy * (1 + z * 0.115), small ? 3 : 4, 13);
       p.x = g.x + r * cos(angle);
@@ -297,13 +314,16 @@ export function buildBoard(canvas, groups) {
     if (!w || !h || !ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    wind(ctx, w, h, s.time, dark, 0.62, 0.31);
     placeNodes(s);
     const picked = lookup.get(s.highlight) || lookup.get(s.selected);
+    if (lastPoint && lastPoint !== picked) changed = s.time;
+    lastPoint = picked;
     const focused = groups[s.group];
     const rest = clamp(1 - s.depth * 1.35);
     ctx.globalAlpha = rest;
     for (const [a, b] of lines) {
-      const hue = a.track === b.track ? tone[a.track].main : '#a0c8fb';
+      const hue = a.track === b.track ? tone[a.track].main : dark ? '#aacaff' : '#687f89';
       link(a.cx, a.cy, b.cx, b.cy, hue + '29', false, 0);
     }
     for (const g of groups) if (g !== focused) platform(g, g.rad, s, g === picked?.group);
@@ -324,7 +344,7 @@ export function buildBoard(canvas, groups) {
           b.y,
           shade(a.c.main, alpha * (from ? 0.93 : 0.42)),
           a.c.main,
-          s.time * 0.34 + 0.13 * a.k,
+          s.time * 0.202 + 0.13 * a.k,
         );
       } else {
         trace(a.x, a.y, b.x, b.y, shade(a.c.main, 0.23 * alpha), 0.76);
@@ -336,7 +356,10 @@ export function buildBoard(canvas, groups) {
       if (p !== picked) pin(p, s, false, p.group === focused);
     }
     ctx.globalAlpha = 1;
-    if (picked?.visible) pin(picked, s, true, picked.group === focused);
+    if (picked?.visible) {
+      wake(ctx, [picked.x, picked.y], (s.time - changed) / 1.13, picked.r * 6.1, picked.c.main);
+      pin(picked, s, true, picked.group === focused);
+    }
     if (focus >= 0 && s.depth > 0.65) {
       const points = list.filter((n) => n.group === focused);
       for (const [i, label] of [...root.children].entries()) {

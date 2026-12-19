@@ -12,10 +12,10 @@
 
 ![AIInfraSafety 桌面版，用示例数据展示热点、主题星图和阅读列表](docs/overview.png)
 
-**[观看 41 秒操作演示](https://raw.githubusercontent.com/Tardfyou/AIInfraSafety/main/docs/visual-tour.mp4)** · [手机布局](docs/mobile.png) · [深色模式](docs/dark.png) · [日报版面](docs/daily.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
+**[下载 50 秒操作演示](https://raw.githubusercontent.com/Tardfyou/AIInfraSafety/main/docs/visual-tour.mp4)** · [手机布局](docs/mobile.png) · [深色模式](docs/dark.png) · [日报版面](docs/daily.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
 
 <details>
-<summary>展开 12 秒动图预览</summary>
+<summary>展开 15 秒动图预览</summary>
 
 ![模型切换、主题星图、热点流线、路线地图和精选管理](docs/motion.webp)
 
@@ -31,7 +31,7 @@
 
 ![路线地图显示已读进度和相邻路线](docs/atlas.png)
 
-[登录页](docs/login.png)和阅读页的图形由浏览器在本地实时绘制。星图支持 WebGL 和 Canvas 2D，可在「阅读偏好」中调整动效。详细说明见[图表与交互指南](docs/reading.md#首页和时间轴)。
+[登录页](docs/login.png)和阅读页的图形由浏览器在本地实时绘制。星图的光影、纸飞机和涟漪跟随视角变化，支持 WebGL 和 Canvas 2D。可在「阅读偏好」中调整动效，打开阅读面板后背景场景暂停。详细说明见[图表与交互指南](docs/reading.md#首页和时间轴)。
 
 ## 个人研究台
 

@@ -75,6 +75,11 @@ def exercise(url, screens):
         loc(".auth-theme").click()
         expect(loc("html")).to_have_attribute("data-theme", "dark")
         loc(".auth-theme").click()
+        expect(loc("html")).to_have_attribute("data-theme", "light")
+        page.wait_for_timeout(780)
+        assert page.evaluate(
+            "!document.documentElement.style.getPropertyValue('--wash-source')"
+        )
         page.goto(url + "/#home", wait_until="networkidle")
         expect(loc(".sky-front")).to_be_visible()
         assert loc(".sky-front").get_attribute("data-renderer") in ("webgl", "canvas")
@@ -91,6 +96,24 @@ def exercise(url, screens):
         loc("[data-do=pause]").click()
         stable(page, "window.skyPaints")
         active(page)  # Seven-day chart keeps moving when only the sky is paused.
+        # A background update on another device preserves the reader's chosen point
+        # and camera. Compare the same paused overlay in one browser session.
+        loc(".sky-front").press("ArrowRight")
+        selected = loc("#scan-title").get_attribute("data-open")
+        assert selected != initial
+        old = loc(".sky-front").element_handle()
+        overlay = loc(".sky-front").evaluate("el=>el.toDataURL()")
+        response = page.request.patch(
+            url + "/api/items/" + initial, headers={"X-Reader": "local"}, data={"read": True}
+        )
+        assert response.ok
+        page.evaluate(
+            "window.dispatchEvent(new StorageEvent('storage',{key:'infra-refresh'}))"
+        )
+        old.wait_for_element_state("hidden")
+        expect(loc("#scan-title")).to_have_attribute("data-open", selected)
+        stable(page, "window.skyPaints")
+        assert overlay == loc(".sky-front").evaluate("el=>el.toDataURL()")
         page.locator("[data-do=pause]").click()
         loc("[data-sky=expand]").click()
         expect(loc("#skybox")).to_be_visible()

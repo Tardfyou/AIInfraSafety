@@ -2,7 +2,7 @@
 export const mode = () => document.documentElement.dataset.motion || 'full';
 export const reduced = () => mode() === 'still';
 export const rich = () => mode() === 'full';
-export const ease = 'cubic-bezier(.18,.8,.18,1)';
+export const ease = 'cubic-bezier(.22,.72,.22,1)';
 export const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
 export const mix = (a, b, t) => a + (b - a) * t;
 export function tween(node, frames, duration = 300, delay = 0) {
@@ -104,4 +104,46 @@ export function viewport(host, render, { fps = 30, active = () => true, resize, 
       document.removeEventListener('visibilitychange', wake);
     },
   };
+}
+
+// A soft-edged daylight transition. The new theme is applied in a single step;
+// unsupported browsers, lightweight mode and reduced motion need no animation.
+let curtain;
+export function switchTheme(change, button) {
+  if (!document.startViewTransition || !rich() || document.hidden || !button) {
+    change();
+    return;
+  }
+  const rect = button.getBoundingClientRect(),
+    root = document.documentElement;
+  const x = rect.x + rect.width * 0.5,
+    y = rect.y + rect.height * 0.5;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  curtain?.skipTransition();
+  const vt = document.startViewTransition(change);
+  curtain = vt;
+  vt.ready
+    .then(() => {
+      if (!rich() || curtain !== vt) return;
+      root.style.setProperty('--wash-source', x + 'px ' + y + 'px');
+      const canMask =
+        CSS.registerProperty && CSS.supports('mask-image', 'radial-gradient(white,transparent)');
+      const frames = canMask
+        ? { '--wash-radius': ['0px', Math.ceil(r + 150) + 'px'] }
+        : { opacity: [0.1, 1] };
+      root.animate(frames, {
+        duration: canMask ? 560 : 270,
+        easing: ease,
+        pseudoElement: '::view-transition-new(root)',
+      });
+    })
+    .catch(() => {});
+  vt.finished
+    .finally(() => {
+      if (curtain === vt) {
+        root.style.removeProperty('--wash-source');
+        curtain = null;
+      }
+    })
+    .catch(() => {});
 }

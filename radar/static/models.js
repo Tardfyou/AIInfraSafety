@@ -1,5 +1,6 @@
+import { wind, pool } from './breeze.js';
 import { studio, range, tau } from './studio.js';
-import { clamp, rich, reduced, viewport, mix } from './motion.js';
+import { clamp, rich, viewport, mix } from './motion.js';
 const { sin, cos, PI } = Math;
 const glass = {
   top: ['#057682d6', '#4ce7e6aa', '#95ffff59', '#167d9973', '#34d5bfac'],
@@ -122,7 +123,7 @@ function shieldShape(p) {
 function chip(m, v) {
   const { softShadow, plate, rect, gradient, fill, line, shine, metal, bronze } = m;
   const ice = v.dark ? '#79fff1' : '#0ecdc1';
-  const gap = 0.065 * sin(v.time * 1.28) + v.lift * 0.17;
+  const gap = 0.065 * sin(v.time * 0.94) + v.lift * 0.17;
   const bottom = -0.685 - gap * 0.72;
   const middle = -0.088;
   const lid = 0.565 + gap;
@@ -149,9 +150,13 @@ function chip(m, v) {
   plate(0, middle, 0, 1.01, 1.01, 0.099, 0.128, metal);
   fill(
     rect(0, middle + 0.002, 0, 0.975, 0.975, 0.12),
-    gradient([-0.6, 0, -1.2], [1.4, 0, 1], ['#234654', '#2c5862', '#073448', '#132635']),
+    gradient(
+      [-0.6, 0, -1.2],
+      [1.4, 0, 1],
+      v.dark ? ['#234654', '#2c5862', '#073448', '#132635'] : ['#d5f7ea', '#a7e0d9', '#70b6b4', '#75a3ae'],
+    ),
   );
-  traces(m, middle + 0.008, '#4ad4d1bc');
+  traces(m, middle + 0.008, v.dark ? '#4ad4d1bc' : '#297e838a');
   corners(m, middle + 0.012, 0.884);
   contacts(m, middle + 0.048, 0.516, 8, { ...bronze, bevel: 0.006 });
   plate(0, middle + 0.1, 0, 0.49, 0.49, 0.09, 0.059, bronze);
@@ -261,7 +266,7 @@ function sentinel(m, v) {
       i === 3 ? [0.06, 0.041] : [],
     );
   softShadow([0, y + 0.14, 0], 0.81, 0.34, '#a93c19', 0.58);
-  const center = 0.445 + 0.056 * sin(v.time * 1.58) + v.lift * 0.114;
+  const center = 0.445 + 0.056 * sin(v.time * 1.09) + v.lift * 0.114;
   shine([0, center, 0], 1.67, '#ff731f', 0.25);
   const spin = v.time * 0.33 + v.yaw;
   const node = (i) => {
@@ -303,19 +308,19 @@ function sentinel(m, v) {
   }
   fill(
     near,
-    gradient(face(-0.3, 0.42), face(0.33, -0.4), ['#ffbd70', '#ff784a', '#e4441b', '#f57832']),
+    gradient(face(-0.3, 0.42), face(0.33, -0.4), ['#ffdeac', '#ffb175', '#ef7f46', '#ff9b65']),
     '#ffd09c',
     0.027,
   );
   fill(
     shieldShape(shield(0.134, 1.8)),
-    gradient(face(-0.2, 0.42), face(0.28, -0.39), ['#99331b', '#e74e21', '#ff8855']),
+    gradient(face(-0.2, 0.42), face(0.28, -0.39), ['#b35130', '#fb9b66', '#ffb488']),
     '#fff1cb',
     0.015,
   );
   fill(
     shieldShape(shield(0.16, 1.64)),
-    gradient(face(-0.48, 0.24), face(0.54, -0.15), ['#ff732d', '#fa5422', '#da3627']),
+    gradient(face(-0.48, 0.24), face(0.54, -0.15), ['#ffc179', '#fb9565', '#df6741']),
     '#ffd8ac',
     0.008,
   );
@@ -448,7 +453,8 @@ export function instrument(canvas) {
   const area = canvas.closest('[data-studio]') || canvas.parentElement;
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
-  let name = selectModel(canvas.dataset.model);
+  let name = selectModel(canvas.dataset.model),
+    previous = null;
   let t = 0,
     w = 0,
     h = 0,
@@ -463,8 +469,8 @@ export function instrument(canvas) {
   let loop;
   const abort = new AbortController();
   const listen = (el, type, fn) => el.addEventListener(type, fn, { signal: abort.signal });
-  const dark = () => canvas.dataset.light === 'night' || document.documentElement.dataset.theme === 'dark';
-  const home = canvas.dataset.light === 'night';
+  const dark = () => document.documentElement.dataset.theme === 'dark';
+  const home = canvas.hasAttribute('data-illustration-main');
   function resize() {
     w = canvas.clientWidth;
     h = canvas.clientHeight;
@@ -472,42 +478,55 @@ export function instrument(canvas) {
     canvas.width = Math.ceil(w * scale);
     canvas.height = Math.ceil(h * scale);
   }
-  function paint(dt) {
-    if (!w || !h) return;
-    const moving = rich();
-    if (moving) t += dt * 0.001;
-    const step = moving ? 1 - Math.exp(-dt * 0.008) : 1;
-    x = mix(x, moving ? aimX : 0, step);
-    y = mix(y, moving ? aimY : 0, step);
-    lift = mix(lift, moving ? over : 0, step);
-    fade = reduced() ? 1 : Math.min(1, fade + dt * 0.0028);
-    const avatar = name === 'sentinel';
-    const yaw =
-      (name === 'book' ? 0.425 : avatar ? 0.91 : 0.735) +
-      0.125 * sin(0.56 * t) +
-      x * (home ? 0.44 : 0.34) +
-      (1 - fade) ** 2 * 0.82;
-    const pitch = (name === 'book' ? 0.633 : avatar ? 0.424 : 0.545) + 0.062 * cos(0.8 * t) + y * 0.21;
+  function renderModel(type, visibility, direction) {
+    if (visibility <= 0) return;
+    const book = type === 'book';
+    const step = 1 - visibility;
     const frame = {
       w,
       h,
-      yaw,
-      pitch,
-      size: (home ? 0.994 : 0.955) * (1 - 0.12 * (1 - fade)),
-      dy: (name === 'book' ? 0.16 : -0.066) + (1 - fade) ** 2 * 0.2,
+      yaw:
+        (book ? 0.425 : type === 'sentinel' ? 0.91 : 0.735) +
+        0.104 * sin(0.41 * t) +
+        x * (home ? 0.34 : 0.27) +
+        step * 0.28 * direction,
+      pitch:
+        (book ? 0.633 : type === 'sentinel' ? 0.424 : 0.545) +
+        0.053 * cos(0.59 * t) +
+        y * 0.21 +
+        step * 0.073,
+      size: (home ? 0.994 : 0.955) * (1 - 0.18 * step),
+      dy: (book ? 0.16 : -0.066) + step * 0.27,
       focal: 10,
       time: t,
       lift,
       dark: dark(),
       agent: area.classList.contains('agent'),
     };
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.clearRect(0, 0, w, h);
     ctx.save();
-    ctx.globalAlpha = 0.45 + 0.55 * fade;
-    models[name](studio(ctx, frame), frame);
+    ctx.globalAlpha = visibility;
+    models[type](studio(ctx, frame), frame);
     ctx.restore();
   }
+  function paint(dt) {
+    if (!w || !h) return;
+    const moving = rich();
+    if (moving) t += dt * 0.001;
+    const step = moving ? 1 - Math.exp(-dt * 0.007) : 1;
+    x = mix(x, moving ? aimX : 0, step);
+    y = mix(y, moving ? aimY : 0, step);
+    lift = mix(lift, moving ? over : 0, step);
+    fade = !moving ? 1 : clamp(fade + dt / 535);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (home) wind(ctx, w, h, t, dark(), 0.6, 0.42);
+    if (name !== 'book') pool(ctx, w * 0.5, h * 0.84, Math.min(w, h) * 0.31, t, dark(), 0.61);
+    if (previous && fade < 0.44) renderModel(previous, 1 - (fade / 0.44) ** 2, -1);
+    else previous = null;
+    const rise = clamp((fade - 0.31) / 0.69);
+    renderModel(name, 1 - (1 - rise) ** 3, 1);
+  }
+
   listen(area, 'pointermove', (e) => {
     if (!rich() || e.pointerType === 'touch') return;
     const bounds = area.getBoundingClientRect();
@@ -522,12 +541,17 @@ export function instrument(canvas) {
   });
   listen(canvas, 'studio-model', (e) => {
     if (!Object.hasOwn(models, selectModel(e.detail))) return;
+    previous = name;
     name = selectModel(e.detail);
-    fade = reduced() ? 1 : 0;
+    fade = rich() ? 0 : 1;
     canvas.dataset.model = e.detail;
     loop.paint();
   });
-  loop = viewport(canvas, paint, { resize, fps: () => (over ? 38 : 22), active: () => rich() || fade < 1 });
+  loop = viewport(canvas, paint, {
+    resize,
+    fps: () => (fade < 1 ? 50 : over ? 36 : 22),
+    active: () => rich() || fade < 1,
+  });
   return () => {
     abort.abort();
     loop.disconnect();

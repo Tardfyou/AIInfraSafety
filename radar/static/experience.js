@@ -1,10 +1,9 @@
 // Motion is triggered by changes in meaning (navigation, disclosure, saved state).
 // Background refreshes leave the visible page in place.
-import { clamp, ease, tween, reduced, rich } from './motion.js';
+import { clamp, tween, reduced, rich } from './motion.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
-let curtain;
 
 export function enterPage(view) {
   if (reduced()) return;
@@ -14,7 +13,7 @@ export function enterPage(view) {
   tween(
     heading,
     [
-      { opacity: 0.3, transform: 'translateY(-4px)' },
+      { opacity: 0.72, transform: 'translateY(2px)' },
       { opacity: 1, transform: 'none' },
     ],
     270,
@@ -27,7 +26,7 @@ export function enterPage(view) {
     tween(
       $('.orbit-panel'),
       [
-        { opacity: 0.2, transform: 'scale(.987)' },
+        { opacity: 0.62, transform: 'translateY(4px)' },
         { opacity: 1, transform: 'none' },
       ],
       490,
@@ -35,7 +34,7 @@ export function enterPage(view) {
     tween(
       $('.hot-panel'),
       [
-        { opacity: 0.55, transform: 'translateY(6px)' },
+        { opacity: 0.72, transform: 'translateY(3px)' },
         { opacity: 1, transform: 'none' },
       ],
       380,
@@ -44,11 +43,11 @@ export function enterPage(view) {
       tween(
         row,
         [
-          { opacity: 0.3, transform: 'translateX(-8px)' },
+          { opacity: 0.66, transform: 'translateY(5px)' },
           { opacity: 1, transform: 'none' },
         ],
         360,
-        36 * i,
+        24 * i,
       );
       tween(
         row.querySelector('.spark-stroke'),
@@ -57,7 +56,7 @@ export function enterPage(view) {
           { strokeDasharray: '1 1', strokeDashoffset: 0 },
         ],
         650,
-        60 * i,
+        39 * i,
       );
     });
     tween(
@@ -72,7 +71,7 @@ export function enterPage(view) {
     return;
   }
   const entries = root.querySelectorAll(
-    '.work-lead,.activity,.deck-call,.work-box,.desk-plan,.study-lead,.path-intro,.plan-intro,.chapter,.plan-tile,.path-card,.pick,.report,.review-one,.compare-box,.paper-chart,.library-side,.item,.source-overview,.source-table,.shelf-heading,.blank-state,.watch-body',
+    '.work-lead,.activity,.deck-call,.work-box,.desk-plan,.study-lead,.path-intro,.plan-intro,.chapter,.plan-tile,.path-card,.pick,.report,.review-one,.compare-box,.paper-chart,.library-side,.item,.source-overview,.editor-overview,.editor-list,.source-table,.shelf-heading,.blank-state,.watch-body',
   );
   let n = 0;
   const shown = [];
@@ -88,11 +87,11 @@ export function enterPage(view) {
     tween(
       el,
       [
-        { opacity: 0.4, transform: 'translateY(9px)' },
+        { opacity: 0.64, transform: 'translateY(5px)' },
         { opacity: 1, transform: 'none' },
       ],
       370,
-      Math.min(i * 36, 190),
+      Math.min(i * 25, 110),
     );
   }
   if (view === 'papers')
@@ -139,7 +138,7 @@ export function enterPage(view) {
       tween(
         cell,
         [
-          { opacity: 0.28, transform: 'scale(.72)' },
+          { opacity: 0.42, transform: 'scale(.91)' },
           { opacity: 1, transform: 'none' },
         ],
         300,
@@ -157,7 +156,7 @@ export function appear(start = 0) {
       tween(
         row,
         [
-          { opacity: 0.25, transform: 'translateY(10px)' },
+          { opacity: 0.58, transform: 'translateY(6px)' },
           { opacity: 1, transform: 'none' },
         ],
         350,
@@ -166,43 +165,34 @@ export function appear(start = 0) {
     });
 }
 
+// Only move the tinted surface. The label and hit target stay fixed.
 export function navigation(previous) {
-  if (reduced() || !previous) return;
-  const current = $('#nav a[aria-current]');
-  if (current?.getAttribute('href') === previous.href) return;
-  if (current && rich()) {
-    const movement = clamp((previous.top - current.getBoundingClientRect().top) * 0.16, -22, 22);
-    tween(
-      current,
-      [
-        { transform: 'translateY(' + movement + 'px)', opacity: 0.22 },
-        { transform: 'none', opacity: 1 },
-      ],
-      300,
-    );
-  }
-  const mobile = $('#dock [aria-current] svg');
-  tween(
-    mobile,
-    [
-      { transform: 'translateY(1px) scale(.88)' },
-      { transform: 'translateY(-2px) scale(1.12)', offset: 0.56 },
-      { transform: 'none' },
-    ],
-    300,
-  );
+  if (!rich() || !previous) return;
+  const mobile = innerWidth < 981;
+  const current = $(mobile ? '#dock [aria-current]' : '#nav .navset:not(.secondary) a[aria-current]');
+  if (!current || previous.mobile !== mobile || current.getAttribute('href') === previous.href) return;
+  const rect = current.getBoundingClientRect();
+  const offset = mobile ? previous.x - rect.left : previous.y - rect.top;
+  if (!rect.width || !offset) return;
+  const shift = mobile ? offset : clamp(offset, -rect.height * 2.4, rect.height * 2.4);
+  current.style.setProperty('--glide', shift + 'px');
+  current.classList.add('nav-glide');
 }
 export function rememberNavigation() {
-  const n = $('#nav a[aria-current]');
-  return n ? { top: n.getBoundingClientRect().top, href: n.getAttribute('href') } : null;
+  const mobile = innerWidth < 981;
+  const n = $(mobile ? '#dock [aria-current]' : '#nav .navset:not(.secondary) a[aria-current]');
+  if (!n) return null;
+  const rect = n.getBoundingClientRect();
+  return { mobile, x: rect.left, y: rect.top, href: n.getAttribute('href') };
 }
+
 export function feedback(el) {
   if (!el || reduced()) return;
   tween(
     el.querySelector('svg') || el,
     [
-      { transform: 'scale(.78)' },
-      { transform: 'scale(1.22) rotate(-8deg)', offset: 0.44 },
+      { transform: 'scale(.90) translateY(2px)' },
+      { transform: 'scale(1.08) translateY(-1px)', offset: 0.46 },
       { transform: 'scale(1)' },
     ],
     375,
@@ -221,10 +211,10 @@ export function feedback(el) {
   const animation = tween(
     ripple,
     [
-      { opacity: 0.7, transform: 'scale(.42)' },
-      { opacity: 0, transform: 'scale(1.58)' },
+      { opacity: 0.8, transform: 'scale(.5)' },
+      { opacity: 0, transform: 'scale(1.56)' },
     ],
-    470,
+    610,
   );
   if (animation)
     animation.finished.then(
@@ -245,7 +235,7 @@ export function showPanel(dialog, replaced) {
     tween(
       dialog.querySelector('.drawer-body'),
       [
-        { opacity: 0.35, transform: 'translateY(7px)' },
+        { opacity: 0.65, transform: 'translateY(4px)' },
         { opacity: 1, transform: 'none' },
       ],
       240,
@@ -255,7 +245,7 @@ export function showPanel(dialog, replaced) {
     tween(
       dialog,
       [
-        { opacity: 0.3, transform: phone ? 'translateY(40px)' : 'translateX(78px)' },
+        { opacity: 0.45, transform: phone ? 'translateY(26px)' : 'translateX(36px)' },
         { opacity: 1, transform: 'none' },
       ],
       345,
@@ -263,7 +253,7 @@ export function showPanel(dialog, replaced) {
     tween(
       dialog.querySelector('.drawer-body'),
       [
-        { opacity: 0.55, transform: 'translateY(7px)' },
+        { opacity: 0.76, transform: 'translateY(4px)' },
         { opacity: 1, transform: 'none' },
       ],
       320,
@@ -279,7 +269,7 @@ export async function hidePanel(dialog) {
     dialog,
     [
       { opacity: 1, transform: 'none' },
-      { opacity: 0.05, transform: phone ? 'translateY(22px)' : 'translateX(40px)' },
+      { opacity: 0.04, transform: phone ? 'translateY(13px)' : 'translateX(18px)' },
     ],
     140,
   );
@@ -292,7 +282,7 @@ export function revealAnswer() {
   tween(
     panel,
     [
-      { opacity: 0.18, transform: 'perspective(980px) rotateX(-34deg) translateY(-5px)' },
+      { opacity: 0.18, transform: 'perspective(980px) rotateX(-10deg) translateY(4px)' },
       { opacity: 1, transform: 'perspective(980px) rotateX(0deg)' },
     ],
     440,
@@ -314,40 +304,11 @@ export async function turnCard(dir) {
   if (!el || !rich()) return;
   const revert = dir === 'undo';
   const sign = dir === 'again' || dir === 'hard' ? -1 : 1;
-  const target = `perspective(990px) translateX(${sign * 24}px) rotateY(${sign * 5}deg) rotateZ(${sign * 1.05}deg)`;
+  const target = `perspective(990px) translateX(${sign * 16}px) rotateY(${sign * 3}deg) rotateZ(${sign * 0.51}deg)`;
   const frames = [
     { opacity: 1, transform: 'none' },
     { opacity: 0.12, transform: target },
   ];
   const anim = tween(el, revert ? frames.reverse() : frames, revert ? 260 : 162);
   if (anim) await anim.finished.catch(() => {});
-}
-export function switchTheme(change, button) {
-  if (!document.startViewTransition || !rich() || document.hidden) {
-    change();
-    return;
-  }
-  const b = button.getBoundingClientRect();
-  const x = b.x + b.width * 0.5,
-    y = b.y + b.height * 0.5;
-  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  curtain?.skipTransition();
-  const vt = document.startViewTransition(change);
-  curtain = vt;
-  vt.ready
-    .then(() => {
-      if (!rich()) return;
-      document.documentElement.animate(
-        {
-          clipPath: [`circle(16px at ${x}px ${y}px)`, `circle(${Math.ceil(r)}px at ${x}px ${y}px)`],
-        },
-        { duration: 470, easing: ease, pseudoElement: '::view-transition-new(root)' },
-      );
-    })
-    .catch(() => {});
-  vt.finished
-    .finally(() => {
-      if (curtain === vt) curtain = null;
-    })
-    .catch(() => {});
 }

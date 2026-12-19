@@ -52,7 +52,7 @@ export function topicFlow(rows, params) {
         const path = `${bend(y, b)} L470 ${v} C230 ${v} 241 ${u} 0 ${u} Z`;
         const info = `${label(d)} · ${kinds[key]}　${n} 个关联`;
         steps.push(`<a href="${to({ kind: key, tag: d.label })}" aria-label="${info}" class="stream-path ${key}" data-stream-from="${i}" data-stream-to="${j}" data-tip="${info}">
-       <title>${info}</title><path class="braid" d="${path}"/>
+       <title>${info}</title><path class="braid" d="${path}" fill="url(#ribbon-${key})"/>
        <path class="thread" d="${bend(y + size * 0.5, b + size * 0.5)}" pathLength="1"/>
        <path class="target" d="${bend(y + size * 0.5, b + size * 0.5)}" stroke-width="${Math.max(size, 5)}"/>
        </a>`);
@@ -79,6 +79,14 @@ export function topicFlow(rows, params) {
     <div class="streams-graph" data-bands="${Math.max(top.length, outlets.length)}">
       <div class="stream-inputs">${left}</div>
       <svg viewBox="0 0 470 ${height}" preserveAspectRatio="none" aria-label="当前列表内主题与类型的关联" class="stream-ribbons">
+        <defs>${outlets
+          .map(
+            ({ key }) => `<linearGradient class="${key}" id="ribbon-${key}">
+          <stop offset="0" stop-opacity=".84"/><stop offset=".4" stop-opacity=".42"/>
+          <stop offset=".65" stop-opacity=".58"/><stop offset="1" stop-opacity="1"/>
+        </linearGradient>`,
+          )
+          .join('')}</defs>
         ${steps.join('')}
       </svg>
       <div class="stream-outputs">${right}</div>

@@ -8,7 +8,15 @@ const samples = 72;
 function sample(path, index) {
   const length = path.getTotalLength();
   const values = Array.from({ length: samples + 1 }, (_, k) => path.getPointAtLength((length * k) / samples));
-  return { path, index, values, link: path.closest('.stream-path'), phase: (index * 0.618 + 0.14) % 1 };
+  return {
+    path,
+    index,
+    values,
+    link: path.closest('.stream-path'),
+    cursor: (index * 0.619 + 0.14) % 1,
+    opacity: 0.8,
+    level: 0,
+  };
 }
 
 export function currents(view) {
@@ -57,6 +65,12 @@ export function currents(view) {
         dy + (rect.height * p.y) / vb.height,
       ]);
       line.span = rect.width;
+      line.band = line.link
+        ? ((line.link.querySelector('.braid').getBBox().height -
+            Math.abs(line.values[0].y - line.values.at(-1).y)) *
+            rect.height) /
+          vb.height
+        : 0;
       line.color =
         view === 'daily'
           ? getComputedStyle(container)
@@ -75,57 +89,66 @@ export function currents(view) {
     const k = x - i;
     return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   }
-  function draw(line, t, opacity, highlight) {
-    const trail = clamp((highlight ? 94 : 54) / line.span, 0.04, 0.19);
-    const level = opacity * clamp(12 * t) * clamp(13 * (1 - t));
-    if (!level) return;
-    const p = point(line, t),
-      start = point(line, t - trail);
-    ctx.strokeStyle = line.color;
-    ctx.fillStyle = line.color;
-    let prev = start;
-    for (let k = 1; k <= 9; k++) {
-      const f = k / 9,
-        pt = point(line, t - trail * (1 - f));
-      ctx.globalAlpha = level * f * 0.91;
-      ctx.lineWidth = (highlight ? 2.75 : 1.65) * (0.36 + f * 0.64);
-      ctx.beginPath();
-      ctx.moveTo(...prev);
-      ctx.lineTo(...pt);
-      ctx.stroke();
-      prev = pt;
-    }
+  function draw(line, t, opacity, intensity) {
+    const reach = clamp((96 + 42 * intensity) / line.span, 0.04, 0.26);
+    const light = opacity * clamp(14 * t) * clamp(12 * (1 - t));
+    if (!light) return;
+    const head = point(line, t),
+      tail = point(line, t - reach);
+    const ink = ctx.createLinearGradient(...tail, ...head);
+    ink.addColorStop(0, 'transparent');
+    ink.addColorStop(0.72, line.color);
+    ink.addColorStop(1, line.color);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2 + 0.8 * intensity;
+    ctx.globalAlpha = light * 0.74;
+    ctx.beginPath();
+    ctx.moveTo(...tail);
+    for (let k = 1; k <= 12; k++) ctx.lineTo(...point(line, t - reach * (1 - k / 12)));
+    ctx.stroke();
     if (!line.link) return;
-    const r = highlight ? 3.5 : 2.35;
-    ctx.globalAlpha = level * 0.18;
+    // A narrow highlight inside the existing flow band preserves its width.
+    if (line.band > 3) {
+      ctx.globalAlpha = light * (0.2 + 0.12 * intensity);
+      ctx.lineWidth = Math.min(line.band * 0.68, 9);
+      ctx.stroke();
+    }
+    const r = 1.92 + intensity * 1.27;
+    ctx.fillStyle = line.color;
+    ctx.globalAlpha = light * 0.18;
     ctx.beginPath();
-    ctx.arc(...p, r * 2.35, 0, Math.PI * 2);
+    ctx.arc(...head, r * 2.16, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = level;
+    ctx.globalAlpha = light;
     ctx.beginPath();
-    ctx.arc(...p, r, 0, Math.PI * 2);
+    ctx.arc(...head, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(...p, r * 0.43, 0, Math.PI * 2);
+    ctx.arc(head[0] - 0.13 * r, head[1] - 0.14 * r, r * 0.47, 0, Math.PI * 2);
     ctx.fill();
   }
-  function render(dt, clock) {
+  function render(dt) {
     ctx.clearRect(0, 0, width, height);
     if (!enabled()) return;
     const tracking = container.classList.contains('is-hovered');
+    const k = 1 - Math.exp(-dt / 145);
     for (const line of lines) {
       if (!line.span) continue;
       const match = line.link?.classList.contains('matched');
-      const emphasis = tracking && !match ? 0.1 : line.link ? 1 : 0.62;
-      const n = line.link ? clamp(Math.round(line.span / 294), 1, 4) : view === 'home' ? 2 : 1;
-      const speed = (rich() ? 1 : 0.6) * (view === 'home' ? 0.72 : 1) * (0.93 + (line.index % 5) * 0.066);
-      const travel = clamp(line.span / 153, 2.55, 8.1);
-      const cursor = ((clock * 0.001 * speed) / travel + line.phase) % 1;
-      for (let j = 0; j < n; j++) draw(line, (cursor + j / n) % 1, emphasis, match);
+      const focus = match ? 1 : 0;
+      line.level += (focus - line.level) * k;
+      const power = tracking && !match ? 0.08 : line.link ? 0.97 : 0.49;
+      line.opacity += (power - line.opacity) * k;
+      const count = line.link ? clamp(Math.round(line.span / 370), 1, 3) : view === 'home' ? 2 : 1;
+      const speed = (rich() ? 1 : 0.66) * (view === 'home' ? 0.76 : 1) * (0.84 + (line.index % 5) * 0.073);
+      const seconds = clamp(line.span / 116, 3.2, 10.3);
+      line.cursor = (line.cursor + (dt * 0.001 * speed * (1 + 0.46 * line.level)) / seconds) % 1;
+      for (let j = 0; j < count; j++) draw(line, (line.cursor + j / count) % 1, line.opacity, line.level);
     }
     ctx.globalAlpha = 1;
   }
+
   function controls() {
     container.classList.toggle('lit', enabled());
     if (!toggle) return;

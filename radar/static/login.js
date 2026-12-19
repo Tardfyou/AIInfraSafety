@@ -1,7 +1,7 @@
 // The sign-in link and setup form remain native HTML even with scripting disabled.
 import { icon } from './icons.js';
 import { instrument } from './models.js';
-import { reduced, tween } from './motion.js';
+import { reduced, tween, switchTheme } from './motion.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('.specimen canvas');
@@ -20,10 +20,11 @@ function update() {
   motion.setAttribute('aria-label', motion.title);
   motion.hidden = !graphics || matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
-theme.onclick = () => {
-  window.setAppearance(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  update();
-};
+theme.onclick = () =>
+  switchTheme(() => {
+    window.setAppearance(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    update();
+  }, theme);
 motion.onclick = () => {
   if (!reduced()) localStorage.setItem('infra-motion-last', localStorage.getItem('infra-motion') || 'auto');
   window.setMotion(reduced() ? localStorage.getItem('infra-motion-last') || 'auto' : 'still');

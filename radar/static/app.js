@@ -7,7 +7,7 @@ import { river, replay } from './week.js';
 import * as W from './workviews.js';
 import { workspace } from './workspace.js';
 import { setupSearch } from './search.js';
-import { mode, reduced, tween } from './motion.js';
+import { mode, reduced, tween, switchTheme } from './motion.js';
 import * as effects from './experience.js';
 import { illustrations } from './models.js';
 import { diagrams } from './diagrams.js';
@@ -39,6 +39,7 @@ let displayedKey = '',
   lastTranslation = 0;
 const allRows = new Map();
 let activeMap = null;
+let activeOrbit = null;
 const positions = new Map();
 history.scrollRestoration = 'manual';
 let book = { paths: [], shelf: { folders: [], counts: {} } };
@@ -362,7 +363,7 @@ function libraryBody(result, append = false) {
         ? R.endMark()
         : '';
 }
-function mountList(result) {
+function mountList(result, skyPosition) {
   if (view === 'library') {
     if (atDirectory()) {
       received = 0;
@@ -405,11 +406,12 @@ function mountList(result) {
   libraryBody(result);
   if (view === 'hot') activateFlow();
   if (home) {
-    const stopOrbit = orbit($('#orbit'), R.skyTopics(overview), overview.nodes);
+    activeOrbit = orbit($('#orbit'), R.skyTopics(overview), overview.nodes, skyPosition);
     const stopReplay = replay(overview);
     stopped = () => {
       stopReplay();
-      stopOrbit();
+      activeOrbit.dispose();
+      activeOrbit = null;
     };
   }
 }
@@ -469,6 +471,7 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
   status = response[1];
   if (response[3]) book = response[3];
   const mapPosition = view === 'atlas' && keepLimit ? activeMap?.snapshot?.() : null;
+  const skyPosition = view === 'home' && keepLimit ? activeOrbit?.snapshot() : null;
   stopped();
   stopped = () => {};
   allRows.clear();
@@ -543,7 +546,7 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
     $('#source-kind').value = selected;
     $('#filter-sources').value = term;
     filterSources();
-  } else mountList(result);
+  } else mountList(result, skyPosition);
   if (status.can_curate && $('.reading-tabs')) {
     $('.reading-tabs').insertAdjacentHTML(
       'beforeend',
@@ -828,7 +831,7 @@ async function copy(text, success = '链接已复制') {
   }
 }
 function applyTheme(pref, button) {
-  effects.switchTheme(() => {
+  switchTheme(() => {
     window.setAppearance(pref);
     drawNav();
   }, button);

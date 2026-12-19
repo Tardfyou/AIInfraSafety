@@ -14,65 +14,65 @@
   src: url('/assets/fonts/geist-mono.woff2') format('woff2');
 }
 :root {
-  --bg: #f5f6f8;
+  --bg: #f3f8f7;
   --paper: #fff;
   --side: #fff;
-  --soft: #f8f9fb;
-  --subtle: #eff2f5;
-  --text: #141e2b;
-  --ink: #162232;
-  --copy: #465362;
-  --muted: #5c6879;
-  --dim: #667284;
-  --line: #dfe4e9;
-  --faint: #eaedf1;
-  --accent: #f25a36;
-  --orange: #c23e1e;
-  --a-soft: #fff0e9;
-  --a-dark: #b83c1b;
-  --blue: #00736d;
-  --b-soft: #e4f5f1;
-  --purple: #6152bb;
-  --p-soft: #eeedfb;
+  --soft: #f6faf9;
+  --subtle: #eaf3f1;
+  --text: #163135;
+  --ink: #12635f;
+  --copy: #425e61;
+  --muted: #536c70;
+  --dim: #587176;
+  --line: #dce9e6;
+  --faint: #e7efec;
+  --accent: #e46b45;
+  --orange: #b94925;
+  --a-soft: #fff1e8;
+  --a-dark: #aa4424;
+  --blue: #07776c;
+  --b-soft: #def5ed;
+  --purple: #6256a9;
+  --p-soft: #f0effb;
   --ok: #008371;
   --gold: #a96714;
   --warn: #a05416;
   --w-soft: #fff2db;
   --berry: #ad486d;
-  --radius: 16px;
+  --radius: 18px;
   --gap: 18px;
   --nav-width: 222px;
   --font:
     'Geist', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;
   --figure: 'Geist Mono', ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  --hairline: 0 2px 3px #10233203, 0 5px 16px -8px #10233208;
+  --hairline: 0 1px 1px #16403803, 0 7px 24px -12px #0e584210;
   --float: 0 12px 28px -12px #0a243622, 0 3px 8px #172d4006;
-  --enter: cubic-bezier(0.2, 0.73, 0.19, 1);
-  --active-ink: #152436;
+  --enter: cubic-bezier(0.22, 0.72, 0.23, 1);
+  --active-ink: #14655f;
   --active-label: #fff;
   --nv: clamp(17px, 1.55vw, 26px);
   --gutter: clamp(21px, 2.25vw, 38px);
 }
 html[data-theme='dark'] {
-  --bg: #0c121b;
-  --paper: #121b27;
-  --side: #101823;
-  --soft: #16202f;
-  --subtle: #1e2b3b;
+  --bg: #0b1820;
+  --paper: #11232b;
+  --side: #0e2028;
+  --soft: #162c34;
+  --subtle: #1c3840;
   --text: #f0f4f9;
   --ink: #eef2f7;
   --on-ink: #101b2a;
   --copy: #c0ccdc;
   --muted: #9dabbf;
   --dim: #8291a7;
-  --line: #29374a;
-  --faint: #202d3d;
-  --accent: #ff7c55;
-  --orange: #ff906c;
+  --line: #273f47;
+  --faint: #1c343a;
+  --accent: #f69775;
+  --orange: #ffaa87;
   --a-soft: #3e2825;
   --a-dark: #ffa589;
-  --blue: #4ed7c0;
+  --blue: #80dfc9;
   --b-soft: #123632;
   --purple: #aea4ff;
   --p-soft: #282845;
@@ -83,7 +83,7 @@ html[data-theme='dark'] {
   --berry: #e789ab;
   --hairline: 0 2px 4px #050a1214, inset 0 1px #f7fbff02;
   --float: 0 16px 28px -18px #020810cc;
-  --active-ink: #293c52;
+  --active-ink: #24504f;
   --active-label: #fff;
 }
 html {
@@ -100,9 +100,17 @@ html {
 body {
   font-family: var(--font);
   font-kerning: normal;
+  background:
+    radial-gradient(
+      ellipse 66vw 650px at 50% -12rem,
+      color-mix(in srgb, var(--b-soft) 60%, transparent),
+      transparent 96%
+    ),
+    var(--bg);
+  background-repeat: no-repeat;
 }
 ::selection {
-  background: #ff835b4a;
+  background: #42bda042;
   color: var(--text);
 }
 h1,
@@ -253,28 +261,69 @@ a:focus-visible,
   stroke-width: 1.7;
   transition: transform 0.26s var(--enter);
 }
-#nav .navset > a[aria-current] {
-  color: var(--active-label);
-  background: var(--active-ink);
-  font-weight: 620;
-  box-shadow: 0 2px 4px #0c20340a;
+#nav .navset:not(.secondary) > a[aria-current] {
+  color: var(--blue);
+  font-weight: 660;
+  isolation: isolate;
+  background: transparent;
+}
+#nav .navset:not(.secondary) > a[aria-current]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: auto;
+  border-radius: 12px;
+  background: linear-gradient(112deg, var(--b-soft), color-mix(in srgb, var(--b-soft) 70%, var(--side)));
+  border: 1px solid color-mix(in srgb, var(--blue) 8%, transparent);
+  pointer-events: none;
 }
 #nav .navset > a[aria-current] > svg {
-  color: #ff875c;
+  color: var(--blue);
   stroke-width: 1.95;
 }
 #nav .navset:not(.secondary) > a[aria-current]:not(:has(b)):after {
   content: '';
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   margin-left: auto;
-  border-radius: 100%;
-  background: #ff885a;
-  box-shadow: 0 0 0 4px #ff885a10;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 9%, transparent);
 }
-#nav .navset > a[aria-current]:before {
+#nav .navset a[aria-current].nav-glide:before {
+  animation: glide-down 0.42s var(--enter);
+}
+#dock a[aria-current].nav-glide:before {
+  animation: glide-across 0.43s var(--enter);
+}
+@keyframes glide-down {
+  from {
+    transform: translateY(var(--glide)) scale(0.94, 0.81);
+    opacity: 0.3;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes glide-across {
+  from {
+    transform: translateX(calc(var(--glide) - 50%)) scaleX(0.7);
+    opacity: 0.46;
+  }
+  47% {
+    transform: translateX(calc(var(--glide) * 0.32 - 50%)) scaleX(1.44);
+  }
+  to {
+    transform: translateX(-50%);
+    opacity: 1;
+  }
+}
+#nav .navset.secondary > a[aria-current]:before {
   content: none;
 }
+
 #nav .navset > a:not([aria-current]):hover,
 #nav .navset > button:hover {
   color: var(--text);
@@ -284,8 +333,8 @@ a:focus-visible,
   transform: translateY(-1px) scale(1.08);
 }
 #nav .navset a[aria-current] b {
-  color: #fff;
-  background: #ffffff23;
+  color: var(--blue);
+  background: var(--paper);
 }
 #side #nav .navset.secondary {
   gap: 1px;
@@ -876,12 +925,12 @@ a:focus-visible,
     gap: 4px;
   }
   #dock a[aria-current] {
-    color: var(--orange);
+    color: var(--blue);
   }
   #dock a[aria-current]:before {
     position: absolute;
     content: '';
-    background: var(--accent);
+    background: var(--blue);
     border-radius: 0 0 3px 3px;
     width: 27px;
     height: 3px;
@@ -1945,6 +1994,21 @@ html[data-motion='still'] *:after {
 }
 
 /* Feedback lives next to the thing that changed. */
+@property --wash-radius {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 10000px;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-new(root) {
+  mask-image: radial-gradient(
+    circle at var(--wash-source, center),
+    #000 calc(var(--wash-radius) - 120px),
+    transparent var(--wash-radius)
+  );
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -1957,8 +2021,13 @@ html[data-motion='still'] *:after {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 1.4px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--blue) 52%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 6%, transparent);
+  background: radial-gradient(
+    transparent 36%,
+    color-mix(in srgb, var(--blue) 20%, transparent) 56%,
+    transparent 60%
+  );
 }
 #drawer {
   width: min(700px, 100%);
@@ -1971,7 +2040,7 @@ html[data-motion='still'] *:after {
   animation: none;
 }
 #drawer::backdrop {
-  background: #09182b65;
+  background: #0c333950;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   animation: dimmer 0.27s ease-out both;
@@ -2717,13 +2786,24 @@ body:not(.has-dialog) .item:not(.compact):hover {
 }
 .stream-path {
   outline: none;
+  transition: opacity 0.25s var(--enter);
+}
+.stream-ribbons .stream-path:focus-visible {
+  outline: none;
+}
+.streams-graph .stream-path:focus-visible .thread {
+  stroke-width: 2;
+  stroke-opacity: 1;
+  stroke-dasharray: 0.016 0.012;
+}
+.stream-ribbons stop {
+  stop-color: var(--series);
 }
 .stream-ribbons .braid {
-  fill: var(--series);
   stroke: var(--series);
-  stroke-opacity: 0.25;
+  stroke-opacity: 0.26;
   stroke-width: 0.6;
-  fill-opacity: 0.25;
+  fill-opacity: 0.34;
   transition:
     fill-opacity 0.16s,
     stroke-opacity 0.16s;
@@ -2733,11 +2813,9 @@ body:not(.has-dialog) .item:not(.compact):hover {
 }
 .stream-path .thread {
   stroke: var(--series);
-  stroke-width: 1;
+  stroke-width: 0.8;
   fill: none;
-  stroke-opacity: 0.56;
-  stroke-dasharray: 0.006 0.015;
-  stroke-dashoffset: 1;
+  stroke-opacity: 0.38;
 }
 .stream-path .target {
   stroke: transparent;
@@ -2749,15 +2827,15 @@ body:not(.has-dialog) .item:not(.compact):hover {
 }
 .stream-path.matched .braid,
 .stream-path:focus-visible .braid {
-  fill-opacity: 0.53;
-  stroke-opacity: 1;
+  fill-opacity: 0.68;
+  stroke-opacity: 0.86;
 }
 .streams-graph.lit .thread {
   stroke-opacity: 0.23;
 }
-.stream-path.matched .thread {
-  stroke-opacity: 0.89;
-  stroke-width: 1.4;
+.streams-graph .stream-path.matched .thread {
+  stroke-opacity: 0.59;
+  stroke-width: 1.1;
 }
 .streams-graph .matched span,
 .streams-graph .matched b {

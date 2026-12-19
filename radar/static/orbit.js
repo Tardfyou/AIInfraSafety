@@ -3,7 +3,7 @@ import { clamp, mix, reduced, rich, tween, viewport } from './motion.js';
 import { icon } from './icons.js';
 import { h, kinds, dot, link } from './render.js';
 
-const cycle = 8800;
+const cycle = 11800;
 const HOME = { yaw: 0.22, pitch: 0.15, zoom: 1 };
 
 function queue(records) {
@@ -19,7 +19,7 @@ function queue(records) {
   return result;
 }
 
-export function orbit(wrap, topics, rows) {
+export function orbit(wrap, topics, rows, prior) {
   let records = rows.slice(0, 500);
   const panel = wrap.closest('.orbit-panel');
   const hero = panel.closest('.hero');
@@ -43,12 +43,14 @@ export function orbit(wrap, topics, rows) {
   const on = (target, type, fn) => target.addEventListener(type, fn, { signal: abort.signal });
   let ordered = queue(records);
   const ring = localStorage.getItem('infra-geometry') === 'ring';
+  const restored = prior ? ordered.findIndex((i) => records[i].id === prior.id) : -1;
   const state = {
     ...HOME,
-    bend: Number(ring),
-    intro: rich() ? 0 : 1,
-    clock: 0,
-    selected: ordered[0] ?? -1,
+    ...prior?.camera,
+    bend: prior?.bend ?? Number(ring),
+    intro: rich() && !prior ? 0 : 1,
+    clock: prior?.clock ?? 0,
+    selected: ordered[Math.max(0, restored)] ?? -1,
     highlight: null,
     track: '',
     kind: '',
@@ -57,16 +59,16 @@ export function orbit(wrap, topics, rows) {
   };
   let filterDay = '',
     wanted = Number(ring),
-    targetZoom = 1,
+    targetZoom = prior?.camera.zoom ?? 1,
     sequence = ordered,
-    pick = 0;
+    pick = Math.max(0, restored);
   let paused = localStorage.getItem('orbit') === 'paused',
     hover = false,
     drag = null,
     glide = 0,
     tipX = 0,
     tipY = 0;
-  let elapsed = 0,
+  let elapsed = restored >= 0 ? prior.elapsed : 0,
     anchor = null,
     loop,
     limit = 50;
@@ -77,7 +79,7 @@ export function orbit(wrap, topics, rows) {
     el.setAttribute('aria-label', label);
     el.title = label;
   };
-  function preview() {
+  function preview(animate = true) {
     const row = obj();
     panel.querySelector('.scan').hidden = !records.length;
     if (!row) {
@@ -99,7 +101,7 @@ export function orbit(wrap, topics, rows) {
     meta.textContent = kinds[row.kind] + ' · ' + row.source + ' · ' + row.day.slice(5).replace('-', '/');
     number.textContent = idx < 0 ? '' : String(idx + 1).padStart(2, '0') + ' / ' + sequence.length;
     panel.dataset.scan = row.track;
-    if (!hover)
+    if (!hover && animate)
       tween(
         ticker,
         [
@@ -430,7 +432,7 @@ export function orbit(wrap, topics, rows) {
       if (n >= 0) {
         highlight(n);
         ticker.click();
-      }
+      } else if (rich() && !stopped()) screen.touch?.(e.offsetX, e.offsetY);
       glide = 0;
     }
   });
@@ -450,11 +452,11 @@ export function orbit(wrap, topics, rows) {
     loop?.paint();
   });
   function frame(dt) {
-    const ease = reduced() ? 1 : 1 - Math.exp(-dt * 0.012);
+    const ease = reduced() ? 1 : 1 - Math.exp(-dt * 0.0076);
     if (!stopped() && !drag) {
       state.clock += dt * 0.001;
       if (!hover && state.highlight === null && !panel.contains(document.activeElement)) {
-        state.yaw += dt * (0.000096 + glide);
+        state.yaw += dt * (0.000049 + glide);
         elapsed += dt;
         if (elapsed > cycle) {
           if (sequence.length) pick = (pick + 1) % sequence.length;
@@ -463,7 +465,7 @@ export function orbit(wrap, topics, rows) {
           preview();
         }
       }
-      glide *= Math.pow(0.993, dt);
+      glide *= Math.pow(0.99, dt);
     }
     for (const [k, to] of [
       ['bend', wanted],
@@ -473,9 +475,9 @@ export function orbit(wrap, topics, rows) {
       state[k] = Math.abs(state[k] - to) < 0.001 || stopped() ? to : mix(state[k], to, ease);
     }
     progress.style.transform = 'scaleX(' + clamp(elapsed / cycle) + ')';
-    screen.draw(state);
+    screen.draw(state, rich() && !stopped());
   }
-  preview();
+  preview(!prior);
   buttons();
   loop = viewport(wrap, frame, {
     resize: screen.resize,
@@ -489,10 +491,19 @@ export function orbit(wrap, topics, rows) {
             : 30
         : 16,
   });
-  return () => {
-    abort.abort();
-    exit(false);
-    loop.disconnect();
-    screen.dispose();
+  return {
+    snapshot: () => ({
+      camera: { yaw: state.yaw, pitch: state.pitch, zoom: targetZoom },
+      id: records[state.selected]?.id,
+      clock: state.clock,
+      bend: state.bend,
+      elapsed,
+    }),
+    dispose() {
+      abort.abort();
+      exit(false);
+      loop.disconnect();
+      screen.dispose();
+    },
   };
 }
