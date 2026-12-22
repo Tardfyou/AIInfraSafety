@@ -10,7 +10,7 @@
 | 美国优胜美地 | 37.7165° N，119.6805° W | [山谷西端](https://www.nps.gov/yose/learn/nature/scenic-vistas.htm)的花岗岩壁与远山 | [日间](../radar/static/scenery/valley.webp) · [夜景](../radar/static/scenery/valley-night.webp) |
 | 新西兰米尔福德峡湾 | 44.6684° S，167.9212° E | [Piopiotahi](https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/places-to-go/milford-sound-piopiotahi-area/)水道两侧的冰川地貌 | [日间](../radar/static/scenery/sound.webp) · [夜景](../radar/static/scenery/sound-night.webp) |
 
-点击地点名旁的展开按钮进入浏览器内的全屏风景。三处实景可拖动、按方向键调整视角，用滚轮或加减键缩放，双击或按 `0` 复位，按 `Esc` 退出。视角范围限于已构建的取景区。点击暂停可以冻结水面与云层。暂停时仍然能手动改变视角。
+点击地点名旁的展开按钮进入浏览器内的全屏风景。拖动或按方向键调整视角，用滚轮、加减键或双指捏合缩放，双击或按 `0` 复位，按 `Esc` 退出。视角范围限于已构建的取景区。点击暂停可以冻结水面与云层。暂停时仍然能手动改变视角。
 
 地形起伏来自公开卫星测绘的地表高程。树木、岩石材质、雪线、灯光、星空、云层和水面由渲染器模拟，相机位置和光线为艺术取景。画面不反映当地实时天气或精确月相，不用于导航或测量。
 

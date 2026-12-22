@@ -66,14 +66,14 @@ export function mountScenery(login = false) {
     loading = null,
     engine = null,
     loaded = '',
-    pointer = null,
     elapsed = 0;
+  const contacts = new Map();
   let view = defaultView();
   const dark = () =>
     light === 'auto' ? document.documentElement.dataset.theme === 'dark' : light === 'night';
   const simulated = () => id !== 'daybreak';
   const animate = () => rich() && !paused;
-  const move = () => loaded === id && animate() && !pointer;
+  const move = () => loaded === id && animate() && !contacts.size;
   function showPoster() {
     terrain.style.backgroundImage = 'url("' + photo(id, dark()) + '")';
     terrain.dataset.site = id;
@@ -101,13 +101,18 @@ export function mountScenery(login = false) {
       playback.title = desc;
       playback.innerHTML = icon(animate() ? 'pause' : 'play', 15);
       playback.disabled = !rich();
-      glass.querySelector('.scene-caption').textContent = ready
+      const caption = ready
         ? '拖动或按方向键调整视角 · 双击复位'
         : simulated()
           ? loading
             ? '正在加载地形…'
             : '静态地形预览'
           : '原创山湖插画';
+      glass.querySelector('.scene-caption').textContent = caption;
+      terrain.setAttribute(
+        'aria-label',
+        p.title + '，' + (ready ? '三维地形。拖动或按方向键调整视角，双指或加减键缩放。' : caption),
+      );
       glass.querySelector('.attribution').hidden = !simulated();
       glass.classList.toggle('interactive', ready);
     }
@@ -126,6 +131,7 @@ export function mountScenery(login = false) {
   function fallback() {
     failed = true;
     loaded = '';
+    contacts.clear();
     loading?.abort();
     loading = null;
     showPoster();
@@ -163,7 +169,10 @@ export function mountScenery(login = false) {
       if (!('DecompressionStream' in window) || !hasPageWebGL2()) throw Error('静态模式');
       engine = await import('./terrain.js');
       if (task.signal.aborted) return;
-      const site = await engine.fetchSite(target, task.signal);
+      // A missing mesh need not disable the other locations. Retain the
+      // poster and allow a fresh request on the next explicit open or switch.
+      const site = await engine.fetchSite(target, task.signal).catch(() => null);
+      if (!site) return;
       if (task.signal.aborted || target !== id) return;
       renderer ||= engine.terrainSurface(canvas, rendered, fallback);
       renderer.setSite(site);
@@ -184,7 +193,7 @@ export function mountScenery(login = false) {
     elapsed = 0;
     view = defaultView();
     loaded = '';
-    pointer = null;
+    contacts.clear();
     localStorage.setItem(choiceKey, id);
     showPoster();
     labels();
@@ -238,7 +247,6 @@ export function mountScenery(login = false) {
     glass.showModal();
     terrain.removeAttribute('aria-hidden');
     terrain.setAttribute('role', 'img');
-    terrain.setAttribute('aria-label', '三维地形视图。拖动或使用方向键调整视角，加减键缩放。');
     terrain.tabIndex = 0;
     terrain.focus({ preventScroll: true });
     document.body.classList.add('panoramic');
@@ -248,7 +256,7 @@ export function mountScenery(login = false) {
     tween(glass, [{ opacity: 0.6 }, { opacity: 1 }], 290);
   }
   function exit() {
-    pointer = null;
+    contacts.clear();
     if (glass.open) glass.close();
     if (!glass.contains(terrain)) return;
     document.body.classList.remove('panoramic');
@@ -269,7 +277,7 @@ export function mountScenery(login = false) {
       x: view.x + yaw * 0.18,
     });
     loop.paint();
-    labels();
+    if (zoom !== 1) glass.querySelector('output').textContent = Math.round(100 * view.zoom) + '%';
   }
   const reset = () => {
     view = defaultView();
@@ -320,22 +328,44 @@ export function mountScenery(login = false) {
     if (picker.open) picker.close();
   });
   on(terrain, 'pointerdown', (e) => {
-    if (!glass.open || loaded !== id || e.button !== 0 || !e.isPrimary) return;
-    pointer = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    if (!glass.open || loaded !== id || e.button !== 0 || contacts.size >= 2) return;
     terrain.setPointerCapture(e.pointerId);
+    contacts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     loop.wake();
   });
+  const span = () => {
+    const [a, b] = contacts.values();
+    return Math.max(12, Math.hypot(a.x - b.x, a.y - b.y));
+  };
   on(terrain, 'pointermove', (e) => {
-    if (!pointer || pointer.id !== e.pointerId) return;
-    const gain = 29 / (Math.max(640, terrain.clientWidth) * view.zoom);
-    adjust((pointer.x - e.clientX) * gain, (e.clientY - pointer.y) * gain);
-    pointer.x = e.clientX;
-    pointer.y = e.clientY;
+    const point = contacts.get(e.pointerId);
+    if (!point) return;
+    const distance = contacts.size === 2 ? span() : 0;
+    const dx = point.x - e.clientX,
+      dy = e.clientY - point.y;
+    point.x = e.clientX;
+    point.y = e.clientY;
+    if (distance) {
+      adjust(0, 0, span() / distance);
+    } else {
+      const gain = 29 / (Math.max(640, terrain.clientWidth) * view.zoom);
+      adjust(dx * gain, dy * gain);
+    }
   });
-  on(terrain, 'lostpointercapture', () => {
-    pointer = null;
-    loop.wake();
-  });
+  const release = (e) => {
+    if (contacts.delete(e.pointerId)) loop.wake();
+  };
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) on(terrain, event, release);
+  // A fast camera drag can otherwise start an invisible fling in Chromium,
+  // which swallows the next tap on the close or zoom controls.
+  on(
+    terrain,
+    'touchmove',
+    (e) => {
+      if (glass.open && loaded === id && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
   on(terrain, 'dblclick', () => {
     if (glass.open) reset();
   });

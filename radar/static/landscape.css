@@ -18,6 +18,13 @@
   z-index: -2;
   background: url('/assets/scenery/daybreak.webp') center 49% / cover no-repeat;
 }
+/* Keep the summit in frame on wide covers and narrow, portrait screens. */
+.scenery .terrain[data-site='fuji'] {
+  background-position: 66% 33%;
+}
+#landscape .terrain[data-site='fuji'] {
+  background-position: 68% 40%;
+}
 .scenery:before {
   content: '';
   position: absolute;
@@ -159,6 +166,9 @@
 }
 .terrain.is-ready canvas {
   opacity: 1;
+}
+html[data-motion='full'] .terrain.is-ready canvas {
+  transition: opacity 0.32s ease-out;
 }
 .terrain.shade {
   filter: brightness(0.54) saturate(0.88) hue-rotate(10deg);

@@ -1,6 +1,6 @@
 // A procedurally modelled sphere and a folded torus. Both use the same parameter
 // domain as the data pins. One continuous transform moves them between views.
-import { clamp, mix, hasPageWebGL2 } from './motion.js';
+import { clamp, mix, canRenderOffscreen } from './motion.js';
 
 export const TAU = 2 * Math.PI;
 const { cos, sin } = Math;
@@ -509,8 +509,7 @@ export function planet(canvas, requestRedraw) {
     worker.postMessage(frame);
   }
   function startWorker() {
-    if (!window.Worker || !window.OffscreenCanvas || !layer.transferControlToOffscreen || !hasPageWebGL2())
-      return false;
+    if (!layer.transferControlToOffscreen || !canRenderOffscreen()) return false;
     try {
       worker = new Worker(new URL('./sky-worker.js', import.meta.url), { type: 'module' });
       const offscreen = layer.transferControlToOffscreen();

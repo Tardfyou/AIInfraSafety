@@ -1,6 +1,6 @@
 // Ground positions are reconstructed from the per-site Copernicus height grid.
 // The camera, atmosphere and reflections are rendered locally. See docs/scenery.md.
-import { clamp } from './motion.js';
+import { clamp, canRenderOffscreen } from './motion.js';
 
 const { sin, cos, atan, min, max } = Math;
 const rad = Math.PI / 180;
@@ -575,7 +575,7 @@ export function cropView(cam) {
 // Browsers with OffscreenCanvas can keep the expensive terrain passes away from
 // the reading UI. A bounded queue prevents input lag during sustained dragging.
 export function terrainSurface(canvas, done, fallback) {
-  if (canvas.transferControlToOffscreen && window.Worker && window.OffscreenCanvas) {
+  if (canvas.transferControlToOffscreen && canRenderOffscreen()) {
     const worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' });
     let busy = false,
       next = null,

@@ -1,5 +1,7 @@
 /* A single reading window. Only navigation and controls take on wallpaper color. */
 body.reader {
+  --desktop-light: linear-gradient(155deg, #82baffb3, transparent 39%, #816cc347 86%);
+  --wallpaper: url('/assets/scenery/daybreak.webp');
   --desktop-inset: clamp(13px, 2.3vh, 32px);
   --bar-height: 66px;
   --window-round: 23px;
@@ -9,6 +11,9 @@ body.reader {
   --gap: 20px;
   font-variant-numeric: tabular-nums;
   background: var(--paper);
+}
+html[data-theme='dark'] body.reader {
+  --desktop-light: linear-gradient(135deg, #1e295c9c, #291a469d);
 }
 .reader .primary,
 .identity-panel .primary {
@@ -80,13 +85,10 @@ body .primary:hover:not(:disabled) {
   inset: 0;
   z-index: 0;
   background:
-    linear-gradient(155deg, #82baffb3, transparent 39%, #816cc347 86%),
-    url('/assets/scenery/daybreak.webp') 52% 50% / cover no-repeat,
+    var(--desktop-light),
+    var(--wallpaper) 52% 50% / cover no-repeat,
     #5879cd;
   pointer-events: none;
-}
-html[data-theme='dark'] .desktop {
-  background-image: linear-gradient(135deg, #1e295c9c, #291a469d), url('/assets/scenery/daybreak.webp');
 }
 .traffic,
 .window-cap,
@@ -264,14 +266,26 @@ body.resting :is(.shell, #toast, #float-tools) {
   body.reader.no-sidebar .shell {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Diffuse the same wallpaper below the sidebar on compositors that cannot
+     blur through an isolated window. The extra margin keeps the edges soft. */
+  .reader:not(.no-sidebar) .shell::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -65px auto -65px -65px;
+    width: calc(var(--nav-width) + 130px);
+    background:
+      var(--desktop-light),
+      var(--wallpaper) 14% center / cover no-repeat;
+    filter: blur(32px) saturate(116%);
+    pointer-events: none;
+  }
   body.reader #side {
     position: relative;
     height: auto;
     max-height: none;
     z-index: 10;
     background: linear-gradient(163deg, var(--fog), var(--glass) 60%, var(--fog));
-    backdrop-filter: blur(43px) saturate(1.16);
-    -webkit-backdrop-filter: blur(43px) saturate(1.16);
     border: 0;
     box-shadow:
       inset 1px 1px 0 var(--keyline),

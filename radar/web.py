@@ -102,8 +102,17 @@ def compressed_asset(content):
 
 
 def encode_asset(response):
-    """Compress only public code and CSS. Keep private responses and ranges untouched."""
-    if request.endpoint != "static" or response.mimetype not in {
+    """Set types missing on slim images and compress only public code and CSS."""
+    if request.endpoint != "static":
+        return
+    # The production Python image has no system MIME database. Don't change
+    # the type of error pages returned for missing static files.
+    if response.status_code in (200, 206):
+        if request.path.endswith(".webp"):
+            response.mimetype = "image/webp"
+        elif request.path.endswith(".woff2"):
+            response.mimetype = "font/woff2"
+    if response.mimetype not in {
         "text/css",
         "application/javascript",
         "text/javascript",

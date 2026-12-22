@@ -21,6 +21,22 @@ export function hasPageWebGL2() {
   }
   return pageWebGL;
 }
+// Some WebKit builds expose canvas transfer but only support 2D offscreen.
+// Probe a disposable surface before giving up control of the visible canvas.
+let offscreenGL;
+export function canRenderOffscreen() {
+  if (offscreenGL !== undefined) return offscreenGL;
+  offscreenGL = false;
+  if (!window.Worker || !window.OffscreenCanvas || !hasPageWebGL2()) return false;
+  try {
+    const gl = new OffscreenCanvas(1, 1).getContext('webgl2', { powerPreference: 'low-power' });
+    offscreenGL = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    return false;
+  }
+  return offscreenGL;
+}
 export function tween(node, frames, duration = 300, delay = 0) {
   if (!node?.animate || reduced() || document.hidden) return null;
   return node.animate(frames, {

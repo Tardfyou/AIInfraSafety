@@ -92,6 +92,22 @@ class Database(unittest.TestCase):
             with self.client.get(path, headers=compressed) as resp:
                 self.assertNotIn("Content-Encoding", resp.headers)
 
+    def test_asset_types_without_a_system_mime_database(self):
+        with patch("mimetypes.guess_type", return_value=(None, None)):
+            for path, mime in (
+                ("/assets/fonts/geist.woff2", "font/woff2"),
+                ("/assets/scenery/fuji.webp", "image/webp"),
+            ):
+                with self.client.head(path) as head:
+                    self.assertEqual(head.mimetype, mime)
+                with self.client.get(path, headers={"Range": "bytes=0-11"}) as data:
+                    self.assertEqual(data.status_code, 206)
+                    self.assertEqual(data.mimetype, mime)
+                    self.assertEqual(len(data.data), 12)
+            with self.client.get("/assets/scenery/unknown.webp") as missing:
+                self.assertEqual(missing.status_code, 404)
+                self.assertNotEqual(missing.mimetype, "image/webp")
+
     def test_bootstrap_is_pinned_and_self_contained(self):
         with self.client.get("/") as page:
             inline = re.findall(rb"<script>(.*?)</script>", page.data, re.S)

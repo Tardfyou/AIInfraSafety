@@ -167,12 +167,56 @@ def exercise(url, screens):
                 reduced_motion="reduce",
             )
         )
+        # Some WebKit builds support WebGL on the page and only 2D offscreen.
+        phone.add_init_script("""if(window.OffscreenCanvas){
+          const context = OffscreenCanvas.prototype.getContext;
+          OffscreenCanvas.prototype.getContext = function(type,...args){
+            return type.startsWith('webgl') ? null : context.call(this,type,...args);
+          };
+        }""")
         phone.goto(url + "/preview-login", wait_until="networkidle")
         expect(phone.locator(".terrain")).to_have_attribute("data-state", "poster")
         phone.locator("[data-scene=choose]").tap()
         phone.locator("[data-site-option=valley]").tap()
         phone.goto(url + "/#home", wait_until="networkidle")
         expect(phone.locator(".terrain")).to_have_attribute("data-site", "valley")
+        # A truncated response should only affect the current attempt. An explicit
+        # expansion should retry, even with automatic motion disabled.
+        phone.route("**/valley.mesh", lambda r: r.fulfill(body=b"partial"), times=1)
+        phone.locator("[data-scene=expand]").tap()
+        expect(phone.locator(".scene-caption")).to_have_text("静态地形预览")
+        expect(phone.locator("#landscape .terrain")).to_have_accessible_name(
+            "优胜美地，静态地形预览"
+        )
+        phone.locator("[data-scene=exit]").tap()
+        phone.locator("[data-scene=expand]").tap()
+        expect(phone.locator(".terrain")).to_have_attribute("data-state", "3d")
+        assert phone.evaluate("counts.ground") > 0
+        touch = phone.context.new_cdp_session(phone)
+
+        def gesture(event, *positions, y=360):
+            touch.send(
+                "Input.dispatchTouchEvent",
+                {
+                    "type": event,
+                    "touchPoints": [
+                        {"id": i, "x": x, "y": y} for i, x in enumerate(positions)
+                    ],
+                },
+            )
+
+        gesture("touchStart", 115, 275)
+        gesture("touchMove", 75, 315)
+        gesture("touchEnd")
+        expect(phone.locator("#landscape output")).to_have_text("150%")
+        before = phone.evaluate("counts.ground")
+        gesture("touchStart", 170)
+        gesture("touchMove", 240)
+        gesture("touchEnd")
+        phone.wait_for_function("n=>counts.ground>n", arg=before)
+        expect(phone.locator("#landscape output")).to_have_text("150%")
+        phone.locator("[data-scene=exit]").tap()
+        expect(phone.locator("#landscape")).not_to_be_visible()
         for w, ht in [
             (320, 588),
             (390, 844),
@@ -191,6 +235,14 @@ def exercise(url, screens):
                 "e=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().bottom<=innerHeight+1"
             ), (w, ht)
             phone.keyboard.press("Escape")
+        phone.set_viewport_size({"width": 390, "height": 844})
+        phone.evaluate("window.scrollTo(0,0)")
+        top = phone.locator(".scenery").bounding_box()["y"]
+        gesture("touchStart", 265, y=top + 135)
+        gesture("touchMove", 265, y=top + 35)
+        gesture("touchEnd")
+        phone.wait_for_function("()=>window.scrollY>20")
+        touch.detach()
         phone.close()
         browser.close()
         fallback = p.chromium.launch(args=["--disable-webgl"])
