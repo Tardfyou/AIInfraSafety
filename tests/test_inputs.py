@@ -3,12 +3,12 @@
 import json
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from defusedxml.common import DTDForbidden
 
 from radar import collect, network
-from radar.config import Source, localday
+from radar.config import SOURCES, Source, localday, read_config
 from radar.items import Item, clean, identity, parse_date, valid_url
 from radar.parsers import parse_advisories, parse_archive, parse_feed, parse_hot
 from radar.topics import route
@@ -219,6 +219,37 @@ class Inputs(unittest.TestCase):
         self.assertNotIn("ignored body", it.summary)
         self.assertIn("3.5.1", it.summary)
         self.assertEqual(it.track, "infra")
+
+    def test_retired_interface_is_not_polled(self):
+        self.assertEqual(SOURCES["archive"].type, "archive")
+        self.assertNotIn("hot", SOURCES)
+        source = Source("hot", "Historical digests", "https://example.org/retired", 30, "hot")
+        http = Mock()
+        with self.assertRaises(ValueError):
+            collect.collect(http, source, {})
+        http.fetch.assert_not_called()
+        with patch(
+            "radar.config.tomllib.load",
+            return_value={
+                "settings": {
+                    "history_days": 30,
+                    "feed_max_days": 60,
+                    "backup_keep_days": 14,
+                    "manual_cooldown": 600,
+                },
+                "source": [
+                    {
+                        "id": "hot",
+                        "name": source.name,
+                        "url": source.url,
+                        "minutes": 30,
+                        "type": "hot",
+                    }
+                ],
+            },
+        ):
+            _, active = read_config()
+            self.assertFalse(active)
 
     def test_sse_or_json(self):
         item = {

@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from . import db
 from .config import SETTINGS, localday
 from .items import Item
-from .parsers import parse_advisories, parse_archive, parse_feed, parse_hot
+from .parsers import parse_advisories, parse_archive, parse_feed
 from .topics import route
 
 LOGGER = logging.getLogger(__name__)
@@ -93,45 +93,9 @@ def archive(http, state):
     return result
 
 
-def hot(http, source):
-    with db.session() as conn:
-        seen = json.loads(db.get(conn, "hot_ids", "[]"))
-    result = Result()
-    cursor = None
-    incoming = []
-    # Only public 7-day summaries. At most three pages per routine refresh.
-    for _ in range(3 if seen else 10):
-        args = {"window": "7d", "mode": "selected", "limit": 20}
-        if cursor:
-            args["cursor"] = cursor
-        request = {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "tools/call",
-            "params": {"name": "aisafetyhot_get_latest", "arguments": args},
-        }
-        try:
-            response = http.fetch(source.url, payload=request)
-            page, cursor = parse_hot(response.body)
-        except Exception as e:
-            if not incoming:
-                raise
-            result.error = "简报未读完，将重试"
-            result.retry = getattr(e, "retry", 0)
-            return result
-        result.consider(page)
-        ids = [x.credit for x in page if x.credit]
-        incoming.extend(ids)
-        if not cursor or any(x in seen for x in ids):
-            break
-    if incoming:
-        result.checkpoints["hot_ids"] = json.dumps(list(dict.fromkeys(incoming + seen))[:80])
-    return result
-
-
 def collect(http, source, state):
     if source.type == "hot":
-        return hot(http, source)
+        raise ValueError("AI Safety HOT 已停止公开接口，请使用 GitHub 公开归档")
     if source.type == "archive":
         return archive(http, state)
     response = http.fetch(source.url, state=state)

@@ -71,9 +71,7 @@ def status(conn, sync, translator, full=False):
         )
         for k, s in SOURCES.items():
             website = s.url
-            if s.type == "hot":
-                website = "https://aisafetyhot.com/zh"
-            elif s.type == "advisory":
+            if s.type == "advisory":
                 website = f"https://github.com/{s.name}/security/advisories"
             record = {
                 x: v

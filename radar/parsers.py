@@ -55,6 +55,7 @@ def parse_feed(data, source):
 
 
 def parse_hot(data):
+    """Decode a legacy saved response offline. The public upstream API has been retired."""
     payload = data.decode("utf-8-sig").strip()
     if payload.startswith(("event:", "data:")):
         payload = "\n".join(

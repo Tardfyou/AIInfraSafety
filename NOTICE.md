@@ -1,16 +1,16 @@
 # 来源与致谢
 
-[AIInfraSafety](https://github.com/Tardfyou/AIInfraSafety) 的产品设计和信息组织参考了 [wuyoscar](https://github.com/wuyoscar) 创作的 [AI Safety HOT](https://aisafetyhot.com/zh) 和 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护中文简报、论文题录、公开接口与归档。
+[AIInfraSafety](https://github.com/Tardfyou/AIInfraSafety) 的产品设计和信息组织参考了 [wuyoscar](https://github.com/wuyoscar) 创作的 [AI Safety HOT](https://aisafetyhot.com/zh) 和 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护中文简报、论文题录、公开归档。
 
 [AI Safety HOT 致谢页](https://aisafetyhot.com/zh/about) 标明其基于数字生命卡兹克的 [KKKKhazix/AIHOT](https://github.com/KKKKhazix/AIHOT) 开源框架。感谢该项目分享以事件组织多篇报道、以独立来源衡量关注度以及在时间轴中阅读资讯的思路。AIHOT 的代码采用 [MIT 许可](https://github.com/KKKKhazix/AIHOT/blob/main/LICENSE)。本项目借鉴了界面和信息组织方式，未引入其源码、商标或界面素材。
 
-AI Safety HOT 的公开仓库主要提供归档、Agent 技能和接口文档。本项目按个人阅读需求独立实现采集、存储、筛选、排序、可视化、阅读界面和部署工具，仅追踪 Agent 安全与 AI 基础设施安全。项目独立维护，与参考项目无隶属关系。仓库未复制原站的应用源码、标志、截图或数据库。
+AI Safety HOT 的公开仓库提供中文日报与论文归档。本项目按个人阅读需求独立实现采集、存储、筛选、排序、可视化、阅读界面和部署工具，仅追踪 Agent 安全与 AI 基础设施安全。项目独立维护，与参考项目无隶属关系。仓库未复制原站的应用源码、标志、截图或数据库。
 
 ## 内容来源与许可
 
 **AI Safety HOT（https://aisafetyhot.com）** 公开仓库的每日精选、论文导读、速读、目录等文字遵循原作者的 [许可声明](https://github.com/wuyoscar/AISafetyHot/blob/main/LICENSE) 和 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans)。本地运行时会筛选、合并、分类、重新排序并可能截短这些材料，保留署名和原始阅读链接。请遵循非商业使用条件并保留来源及改动说明。
 
-- 近期简报来自 [公开 MCP 接口](https://github.com/wuyoscar/AISafetyHot/blob/main/docs/agent.md)，使用其匿名范围的短摘要和链接。
+- 历史简报中的短摘要曾来自 AI Safety HOT 的公开 MCP 接口。根据[作者公告](https://github.com/wuyoscar/AISafetyHot/blob/main/docs/agent.md)，网站已停止提供公共数据接口，本站已停止轮询并保留原有署名。
 - 归档来自 [daily](https://github.com/wuyoscar/AISafetyHot/tree/main/daily)、[papers](https://github.com/wuyoscar/AISafetyHot/tree/main/papers) 和 [daily-papers](https://github.com/wuyoscar/AISafetyHot/tree/main/daily-papers)。
 - 其他原始文章、论文、公告和相关数据属于各自的作者及出版方。完整信源清单见 [sources.toml](sources.toml)。使用这些资料时应核对原始来源、适用条款和转载许可。
 

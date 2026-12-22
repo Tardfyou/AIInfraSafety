@@ -32,9 +32,7 @@ def eligible(source, old, now, manual):
         return True
     if not manual or old.get("failures"):
         return False
-    floor = {"advisory": 3600, "archive": 3600, "arxiv": 3600, "hot": 900}.get(
-        source.type, 600
-    )
+    floor = {"advisory": 3600, "archive": 3600, "arxiv": 3600}.get(source.type, 600)
     return now - old.get("checked", 0) >= max(SETTINGS["manual_cooldown"], floor)
 
 

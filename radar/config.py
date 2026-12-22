@@ -14,7 +14,7 @@ TRACKS = {"agent": "Agent 安全", "infra": "AI Infra 安全"}
 KINDS = {"news": "动态", "paper": "论文", "advisory": "公告"}
 CREDIT = "AI Safety HOT（https://aisafetyhot.com）"
 LICENSE = "https://creativecommons.org/licenses/by-nc/4.0/"
-VERSION = "1.8.0"
+VERSION = "1.8.1"
 
 
 def localday(ts=None):
@@ -36,7 +36,9 @@ def read_config(file=ROOT / "sources.toml"):
     with open(file, "rb") as f:
         config = tomllib.load(f)
     settings = config["settings"]
-    entries = [Source(**s) for s in config.get("source", [])]
+    # Older local configs can still contain the retired public API. Leave the
+    # historical channel and its saved papers intact, but do not schedule it.
+    entries = [Source(**s) for s in config.get("source", []) if s.get("type") != "hot"]
     gh = config.get("advisories", {})
     for track in TRACKS:
         for repo in gh.get(track, []):
@@ -56,7 +58,7 @@ def read_config(file=ROOT / "sources.toml"):
         raise ValueError("信源 ID 不能重复")
     for s in entries:
         if (
-            s.type not in {"hot", "archive", "arxiv", "advisory", "feed"}
+            s.type not in {"archive", "arxiv", "advisory", "feed"}
             or s.minutes < 15
             or not s.url.startswith("https://")
         ):

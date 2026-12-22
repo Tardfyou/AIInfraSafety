@@ -546,7 +546,7 @@ export function about(s, o) {
       .join('')}</div>
     <div class="thanks"><h3>来源与致谢</h3>
     <section><h4>${ext('https://aisafetyhot.com/zh', 'AI Safety HOT')}</h4>
-    <p>感谢 Oscar (Yutao) Wu 维护中文简报、论文题录和公开接口。本项目参考了其阅读体验、科研观测台和按主题组织资料的方式。上游公开归档文字经本机筛选、分类与排序，保留署名，按 ${ext('https://github.com/wuyoscar/AISafetyHot/blob/main/LICENSE', 'CC BY-NC 4.0')} 使用。</p></section>
+    <p>感谢 Oscar (Yutao) Wu 维护中文简报、论文题录和公开归档。本项目参考了其阅读体验、科研观测台和按主题组织资料的方式。上游公开归档文字经本机筛选、分类与排序，保留署名，按 ${ext('https://github.com/wuyoscar/AISafetyHot/blob/main/LICENSE', 'CC BY-NC 4.0')} 使用。</p></section>
     <section><h4>${ext('https://github.com/KKKKhazix/AIHOT', 'AIHOT')}</h4><p>感谢数字生命卡兹克公开热点站框架。按事件合并多源报道、以时间轴阅读动态的思路也给了这个版本启发。</p></section>
     <section><h4>${ext('https://github.com/Tardfyou/AIInfraSafety', 'AIInfraSafety')}</h4><p>本机版由 Tardfyou 独立维护，应用代码使用 MIT 许可。原文章、论文和数据仍归各自作者及来源所有。${ext('https://github.com/Tardfyou/AIInfraSafety/blob/main/NOTICE.md', '完整致谢与使用说明')}</p></section>
     </div>

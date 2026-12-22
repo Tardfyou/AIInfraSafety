@@ -4,7 +4,7 @@
 
 **[80 条研究路线与 640 篇论文](docs/reading-map.md)** · [20 个选读专题](docs/reading-map.md#按目标选读) · [整库 BibTeX](docs/AIInfraSafety.bib) · [GitHub 登录](docs/github-login.md)
 
-> **来源与致谢**　这款聚焦两个方向的本地版本参考自 [wuyoscar 的 AI Safety HOT](https://aisafetyhot.com/zh) 与 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护公开资料和接口。上游公开仓库以归档和 Agent 工具为主，本项目独立编写采集服务、数据存储、界面与部署工具。本项目独立维护，与原站没有隶属关系。
+> **来源与致谢**　这款聚焦两个方向的本地版本参考自 [wuyoscar 的 AI Safety HOT](https://aisafetyhot.com/zh) 与 [wuyoscar/AISafetyHot](https://github.com/wuyoscar/AISafetyHot)。感谢原作者持续维护公开资料和归档。上游公开仓库提供日报与论文归档，本项目独立编写采集服务、数据存储、界面与部署工具。本项目独立维护，与原站没有隶属关系。
 >
 > 同时致谢[原站注明的开源框架](https://aisafetyhot.com/zh/about) [KKKKhazix/AIHOT](https://github.com/KKKKhazix/AIHOT)，本项目借鉴了它的事件聚合和时间轴阅读设计。
 >
@@ -114,7 +114,7 @@ cd AIInfraSafety
 
 ## 后台更新
 
-默认每 30 分钟检查一次 AI Safety HOT 近期简报。其他信源分别按配置更新，包括 [arXiv](https://info.arxiv.org/help/rss.html)、项目维护者的公开修复公告、云平台与安全团队博客。当前清单和频率见 [sources.toml](sources.toml)。匿名接口可能限流，单一信源失败会延后重试，已收录的资料仍可阅读。
+AI Safety HOT 已[停止提供公共数据接口](https://github.com/wuyoscar/AISafetyHot/blob/main/docs/agent.md)。本站每 3 小时检查作者保留的 GitHub 日报与论文归档，已入库的历史简报继续可读。其他信源分别按配置更新，包括 [arXiv](https://info.arxiv.org/help/rss.html)、项目维护者的公开修复公告、云平台与安全团队博客。当前清单和频率见 [sources.toml](sources.toml)。匿名接口可能限流，单一信源失败会延后重试，已收录的资料仍可阅读。
 
 ```bash
 ./manage status     # 查看服务和条目计数

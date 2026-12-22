@@ -5,14 +5,8 @@ feed_max_days = 100
 backup_keep_days = 14
 manual_cooldown = 600
 
-# 公开短摘要和题录，保留原文、站内链接和署名。
-[[source]]
-id = "hot"
-name = "AI Safety HOT · 近期简报"
-type = "hot"
-url = "https://aisafetyhot.com/api/mcp"
-minutes = 30
-
+# AI Safety HOT 已停用公开接口，保留作者发布的中文日报与论文归档。
+# https://github.com/wuyoscar/AISafetyHot/blob/main/docs/agent.md
 [[source]]
 id = "archive"
 name = "AI Safety HOT · 中文日报与论文"
