@@ -3,15 +3,15 @@ import { studio, range, tau } from './studio.js';
 import { clamp, rich, viewport, mix } from './motion.js';
 const { sin, cos, PI } = Math;
 const glass = {
-  top: ['#057682d6', '#4ce7e6aa', '#95ffff59', '#167d9973', '#34d5bfac'],
-  side: ['#05526a', '#41cfcd', '#148996', '#8df8ed', '#0c6e7c', '#29a885', '#137f7c'],
+  top: ['#154793d6', '#5ebbf9aa', '#b0dfff79', '#2759b373', '#429efbac'],
+  side: ['#113783', '#258dfc', '#1466db', '#b7dfff', '#2349b2', '#347cf3', '#173991'],
   base: '#76ffea',
   stroke: '#ccfff9',
   edge: '#e4fffa',
 };
 const circuit = {
-  top: ['#388688', '#065563', '#10445b', '#0e6a76'],
-  side: ['#062331', '#007574', '#005266', '#44c0ba', '#073a53', '#176272', '#003d54'],
+  top: ['#3f57ab', '#1d3690', '#183368', '#11478a'],
+  side: ['#062331', '#2443a0', '#083792', '#77beff', '#073a53', '#176272', '#003d54'],
   base: '#2c829b',
   edge: '#68dadb',
 };
@@ -30,7 +30,7 @@ function layout(m, v, r, tag, y, low = 0) {
   const width = tag === 'agent' ? 1.93 : 1.82;
   const dark = v.dark;
   const shade = dark ? '#7cb9cb62' : '#31778b44';
-  const bright = tag === 'agent' ? (dark ? '#ff9866' : '#e55224') : dark ? '#8af3e5' : '#068f81';
+  const bright = tag === 'agent' ? (dark ? '#ff9866' : '#e55224') : dark ? '#8af3e5' : '#1671da';
   // Projected construction lines and illuminated circuit terminals.
   line(ring(0, y, 0, r), shade, 0.005, true, [0.035, 0.043]);
   line(ring(0, y, 0, r - 0.072), shade, 0.004, true);
@@ -122,7 +122,7 @@ function shieldShape(p) {
 }
 function chip(m, v) {
   const { softShadow, plate, rect, gradient, fill, line, shine, metal, bronze } = m;
-  const ice = v.dark ? '#79fff1' : '#0ecdc1';
+  const ice = v.dark ? '#9cd6ff' : '#0c78d8';
   const gap = 0.065 * sin(v.time * 0.94) + v.lift * 0.17;
   const bottom = -0.685 - gap * 0.72;
   const middle = -0.088;
@@ -135,7 +135,7 @@ function chip(m, v) {
   contacts(m, bottom - 0.027, 1.066, 14, bronze);
   traces(m, bottom + 0.005, '#a3eeebaf');
   corners(m, bottom);
-  for (const d of [0.87, 0.76, 0.62]) line(rect(0, bottom + 0.016, 0, d, d, 0.064), '#30feaebb', 0.014, true);
+  for (const d of [0.87, 0.76, 0.62]) line(rect(0, bottom + 0.016, 0, d, d, 0.064), '#63ccffbb', 0.014, true);
   plate(0, bottom + 0.095, 0, 0.56, 0.56, 0.09, 0.053, glass);
   for (const x of [-0.81, 0.81])
     for (const z of [-0.81, 0.81]) {
@@ -153,10 +153,10 @@ function chip(m, v) {
     gradient(
       [-0.6, 0, -1.2],
       [1.4, 0, 1],
-      v.dark ? ['#234654', '#2c5862', '#073448', '#132635'] : ['#d5f7ea', '#a7e0d9', '#70b6b4', '#75a3ae'],
+      v.dark ? ['#234654', '#2c5862', '#073448', '#132635'] : ['#d6e9ff', '#96bafa', '#7493d1', '#75a3ae'],
     ),
   );
-  traces(m, middle + 0.008, v.dark ? '#4ad4d1bc' : '#297e838a');
+  traces(m, middle + 0.008, v.dark ? '#78bcfabc' : '#305ba48a');
   corners(m, middle + 0.012, 0.884);
   contacts(m, middle + 0.048, 0.516, 8, { ...bronze, bevel: 0.006 });
   plate(0, middle + 0.1, 0, 0.49, 0.49, 0.09, 0.059, bronze);
@@ -165,7 +165,7 @@ function chip(m, v) {
     for (let j = 0; j < 5; j++) {
       fill(
         rect((i - 2) * 0.145, middle + 0.131, (j - 2) * 0.145, 0.059, 0.059, 0.012),
-        (i + j) % 4 ? '#48ffdfbc' : '#ffc55a',
+        (i + j) % 4 ? '#84caffbc' : '#ffc55a',
       );
     }
   for (let i = 0; i < 5; i++) {
@@ -197,7 +197,7 @@ function chip(m, v) {
   }
   const border = v.dark
     ? glass
-    : { ...glass, top: ['#138479e3', '#2fcfbacf', '#a8f4e97d', '#1fcfb78c', '#058a89e6'], stroke: '#008f84' };
+    : { ...glass, top: ['#2964dfe3', '#53a8facf', '#c5ebff7d', '#4b9cf98c', '#2354c2e6'], stroke: '#1f6dbb' };
   plate(0, lid, 0, 0.955, 0.955, 0.102, 0.15, border);
   line(rect(0, lid + 0.01, 0, 0.848, 0.848, 0.084), '#dbfffb81', 0.011, true);
   for (let i = 0; i < 7; i++) {
@@ -225,11 +225,11 @@ function chip(m, v) {
     const z = 0.337 - n * 0.196;
     line(
       [engraving(-0.32, z - 0.176), engraving(0, z), engraving(0.32, z - 0.176)],
-      n === 0 ? '#fffffb' : '#adfff4',
+      n === 0 ? '#fffffb' : '#d7eaff',
       0.064,
     );
   }
-  line([engraving(-0.32, -0.232), engraving(0, -0.423), engraving(0.32, -0.232)], '#adfff4', 0.064);
+  line([engraving(-0.32, -0.232), engraving(0, -0.423), engraving(0.32, -0.232)], '#d7eaff', 0.064);
   shine([0, lid + 0.077, 0], 0.42, '#6affe8', 0.19);
   const a = lid + 0.02;
   line(
@@ -339,9 +339,9 @@ function sentinel(m, v) {
 function book(m, v) {
   const { fill, line, gradient, softShadow, shine, ring } = m;
   const orange = v.agent;
-  const cover = orange ? '#da461f' : '#007a75';
-  const binding = orange ? '#8e291c' : '#075559';
-  const ink = orange ? '#a7582c' : '#126765';
+  const cover = orange ? '#da461f' : '#155bbf';
+  const binding = orange ? '#8e291c' : '#16387b';
+  const ink = orange ? '#a7582c' : '#1c4c92';
   const ribbon = orange ? '#0ba993' : '#f46232';
   softShadow([0, -0.94, 0], 1.9, 0.64, '#061830', 0.23);
   line(ring(0, -0.75, 0, 1.69), cover + '44', 0.008, true, [0.04, 0.064]);

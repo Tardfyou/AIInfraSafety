@@ -10,10 +10,15 @@
   <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/ui.css">
   <link rel="stylesheet" href="/assets/visual.css">
+  <link rel="stylesheet" href="/assets/landscape.css">
   <link rel="stylesheet" href="/assets/login.css">
+  <link rel="preload" href="/assets/scenery/fuji.webp" as="image">
   <script src="/assets/login.js" type="module"></script>
 </head>
 <body class="auth-view">
+<div class="terrain" aria-hidden="true"></div>
+<dialog id="landscape" aria-label="风景浏览"></dialog>
+<dialog id="scene-picker" aria-label="选择风景"></dialog>
 <main class="identity-page">
   <section class="auth-art" data-studio data-subject="infra" aria-label="两大研究方向">
     <div class="art-bar">
@@ -21,14 +26,6 @@
       <button class="plain auth-motion" type="button" aria-label="暂停动效" hidden></button>
     </div>
     <div class="specimen">
-      <svg class="projection" viewBox="0 0 540 410" aria-hidden="true" fill="none">
-        <g stroke="currentColor">
-          <ellipse cx="270" cy="215" rx="228" ry="123" transform="rotate(-31 270 215)" stroke-dasharray="2 6"/>
-          <ellipse cx="270" cy="215" rx="238" ry="132" transform="rotate(31 270 215)" stroke-opacity=".34"/>
-          <path d="M270 2V408 M17 205H523" stroke-opacity=".4" stroke-dasharray="4 6"/>
-          <g stroke-opacity=".65"><path d="M30 85h14m-7-7v14 M504 99h14m-7-7v14 M43 299h10m-5-5v10 M471 357h15m-7-7v14"/></g>
-        </g>
-      </svg>
       <canvas aria-hidden="true" data-model="infra" data-illustration-main></canvas>
       <img class="auth-fallback" src="/assets/mark.svg" alt="">
     </div>
@@ -43,11 +40,6 @@
   <section class="identity-panel">
     <button class="plain auth-theme" type="button" aria-label="切换主题" hidden></button>
     <div class="identity-content">
-      <div class="auth-badge" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-          <path d="M3 5.5 12 2l9 3.5v6c0 5-4.5 8.2-9 10.5-4.5-2.3-9-5.5-9-10.5z M8.6 12l2.3 2.4 4.8-5.2"/>
-        </svg>
-      </div>
       {% if mode == "setup" %}
         <h1>绑定你的 GitHub 账号</h1>
         <p>在 GitHub 确认创建私有登录应用，再授权识别你的账号。无需选择仓库、安装到仓库或复制密钥。</p>
@@ -58,7 +50,11 @@
         <small>仅首次部署需要创建，之后每台设备登录一次即可。</small>
       {% else %}
         <h1>{{ "登录阅读站" if mode=="login" else "首次绑定" }}</h1>
-        <p>{{ "使用站点所有者的 GitHub 账号，继续阅读并同步你的书架、笔记和学习计划。" if mode=="login" else "登录应用尚未绑定，只有站点指定的 GitHub 账号能够完成绑定。" }}</p>
+        {% if mode == "login" %}
+        <p>使用站点所有者的 GitHub 账号登录，<br>即可同步书架、笔记和学习计划。</p>
+        {% else %}
+        <p>登录应用尚未绑定，只有站点指定的 GitHub 账号能够完成绑定。</p>
+        {% endif %}
         {% if message %}<div role="alert">{{message}}</div>{% endif %}
         <a href="{{ '/auth/github' if mode=='login' else '/auth/github/setup' }}" class="primary"><img src="/assets/mark-github.svg" alt="">{{"使用 GitHub 登录" if mode=="login" else "开始绑定 GitHub"}} <span>↗</span></a>
         <small><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>

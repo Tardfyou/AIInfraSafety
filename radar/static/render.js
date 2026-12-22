@@ -171,6 +171,28 @@ function spark(r, o) {
     <span>${h(tag)}</span>
   </span>`;
 }
+function headlineArt(row) {
+  const text = [...row.tags, row.title].join(' ');
+  const [key, color] =
+    row.kind === 'advisory'
+      ? ['shield', 'vermilion']
+      : /GPU|推理|缓存|显存|内核|芯片/i.test(text)
+        ? ['chip', 'indigo']
+        : /记忆|检索|数据库|向量|RAG/i.test(text)
+          ? ['data', 'jade']
+          : /评测|评估|测试|检测|监控/.test(row.title)
+            ? ['trend', 'mango']
+            : /供应链|制品|权重/.test(text)
+              ? ['gem', 'sky']
+              : /权限|身份|认证|授权|隐私|隔离/.test(text)
+                ? ['lock', 'ocean']
+                : row.kind === 'paper'
+                  ? ['paper', 'indigo']
+                  : row.track === 'agent'
+                    ? ['bolt', 'mango']
+                    : ['grid', 'sky'];
+  return `<span class="story-symbol ${color}" aria-hidden="true">${icon(key, 24)}</span>`;
+}
 export function hotList(rows, o, day = '') {
   const date = day ? day.slice(5).replace('-', ' / ') : '';
   const caption = day
@@ -180,7 +202,7 @@ export function hotList(rows, o, day = '') {
     <ol>${rows
       .map(
         (r, i) => `<li><button class="hot-link" title="${title(r)}" data-open="${r.id}">
-      <b class="rank">${String(i + 1).padStart(2, '0')}</b>
+      <b class="rank for-reader">第 ${i + 1} 条</b>${headlineArt(r)}
       <span class="headline"><strong>${title(r)}</strong><span class="short-brief">${brief(r) || h(r.original) || h(r.source)}</span><small>${dot(r.track)}${tracks[r.track]}<i></i>${r.publishers > 1 ? num(r.publishers) + ' 个来源 · ' + num(r.reports) + ' 篇报道' : h(r.source)}<i></i>${dateText(r)}</small></span>
       ${spark(r, o)}</button></li>`,
       )
@@ -323,18 +345,7 @@ export function week(o, view) {
   const topics = popular((row) => row.tags).slice(0, 7);
   const publishers = popular((row) => row.source).slice(0, 5);
   const v = fixedKinds[view] ? view : 'feed';
-  const cleanDate = o.day.split('-');
-  const issue = `<a class="issue-card panel" href="#daily" title="打开今天的安全日报">
-    <div class="issue-head"><span>今日日报</span>${icon('external', 16)}</div>
-    <div class="issue-date"><strong>${cleanDate[2]}</strong><div><b>${cleanDate[0]} / ${cleanDate[1]}</b><span>${prettyDay(o.day).split('，')[0]}</span></div></div>
-    <div class="issue-stats">${Object.entries(kinds)
-      .map(
-        ([k, n]) =>
-          `<span><b>${o.nodes.filter((r) => r.day === o.day && r.kind === k).length}</b> ${n}</span>`,
-      )
-      .join('')}</div>
-  </a>`;
-  return `<aside class="weekly">${view === 'home' ? issue : ''}
+  return `<aside class="weekly">
   ${
     topics.length
       ? `<section class="panel"><div class="panel-head"><h2>热门主题</h2><span>近 7 天</span></div>

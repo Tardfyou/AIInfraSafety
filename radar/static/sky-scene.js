@@ -3,8 +3,8 @@ import { clamp, mix, rich } from './motion.js';
 import { glider, wind, pool, wake } from './breeze.js';
 
 const { sin, cos, PI } = Math;
-const day = { agent: '#db6637', infra: '#007e7e', both: '#7556b2' };
-const evening = { agent: '#ffb188', infra: '#83efdc', both: '#d5bcff' };
+const day = { agent: '#db5720', infra: '#0757ca', both: '#7556b2' };
+const evening = { agent: '#ffb188', infra: '#8cd6ff', both: '#d5bcff' };
 
 function pin(record, i) {
   const a = parseInt(record.id.slice(0, 8), 16) / 4294967296;
@@ -127,7 +127,7 @@ function belt(ctx, state, side) {
   const angle = side === 1 ? -0.34 + 0.054 * sin(clock * 0.28) : 0.43 - 0.047 * cos(clock * 0.26);
   const inclination = side === 1 ? 0.32 : 0.275;
   const scale = r * (side === 1 ? 1.51 : 1.32);
-  const tone = side === 1 ? (state.dark ? '#85ebdf' : '#288e9b') : state.dark ? '#ffc399' : '#e48b50';
+  const tone = side === 1 ? (state.dark ? '#95d7ff' : '#446ad1') : state.dark ? '#ffc399' : '#e48b50';
   const u = cos(angle),
     v = sin(angle);
   function point(a, offset = 0) {
@@ -435,7 +435,7 @@ export function scene(canvas, records, anchors, requestRedraw) {
     resize,
     dispose: world.dispose,
     touch(x, y) {
-      impulse = { point: [x, y], start: state.clock, color: state.dark ? '#abefed' : '#339d94' };
+      impulse = { point: [x, y], start: state.clock, color: state.dark ? '#b0d9ff' : '#458ae2' };
     },
     setRecords(next) {
       pins = next.map(pin);

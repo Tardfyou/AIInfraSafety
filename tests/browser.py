@@ -101,9 +101,9 @@ def run(url, screens, channel):
         expect(desktop.locator("#list article")).to_have_count(20)
         expect(desktop.locator(".topic-node")).to_have_count(6)
         expect(desktop.locator(".day-cell")).to_have_count(21)
-        assert desktop.evaluate("scrollY") == 0
+        assert desktop.locator("#stage").evaluate("el=>el.scrollTop") == 0
         if screens:
-            desktop.wait_for_timeout(760)
+            desktop.wait_for_timeout(1600)
             desktop.screenshot(path=screens / "overview.png")
         headline = desktop.locator(".hot-link").nth(2)
         # Playwright's hover() can auto-scroll while a row is entering the page.
@@ -113,7 +113,7 @@ def run(url, screens, channel):
             "data-open", headline.get_attribute("data-open")
         )
         desktop.mouse.move(1, 1)
-        assert desktop.evaluate("scrollY") == 0
+        assert desktop.locator("#stage").evaluate("el=>el.scrollTop") == 0
         desktop.locator('[data-do="pause"]').click()
         expect(desktop.locator('[data-do="pause"]')).to_have_attribute(
             "aria-label", "播放星图动效"
@@ -209,7 +209,7 @@ def run(url, screens, channel):
             if w < 760:
                 if screens and w == 390:
                     page.wait_for_timeout(
-                        760
+                        1600
                     )  # Let the entry motion settle before capturing the demo.
                     page.screenshot(path=screens / "mobile.png")
                 page.locator('[data-do="search-open"]').tap()

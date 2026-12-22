@@ -5,6 +5,22 @@ export const rich = () => mode() === 'full';
 export const ease = 'cubic-bezier(.22,.72,.22,1)';
 export const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
 export const mix = (a, b, t) => a + (b - a) * t;
+let pageWebGL;
+// On some engines an offscreen worker still exposes WebGL when the document
+// cannot use it. Probe once on this page before choosing a rendering path.
+export function hasPageWebGL2() {
+  if (pageWebGL !== undefined) return pageWebGL;
+  const test = document.createElement('canvas');
+  test.width = test.height = 1;
+  try {
+    const gl = test.getContext('webgl2', { powerPreference: 'low-power' });
+    pageWebGL = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    pageWebGL = false;
+  }
+  return pageWebGL;
+}
 export function tween(node, frames, duration = 300, delay = 0) {
   if (!node?.animate || reduced() || document.hidden) return null;
   return node.animate(frames, {
@@ -24,11 +40,17 @@ export function viewport(host, render, { fps = 30, active = () => true, resize, 
     disposed = false,
     elapsed = 0;
   const drawer = document.querySelector('#drawer'),
-    sky = document.querySelector('#skybox');
+    sky = document.querySelector('#skybox'),
+    rest = document.querySelector('#rest'),
+    landscape = document.querySelector('#landscape'),
+    picker = document.querySelector('#scene-picker');
   const allowed = () =>
     !disposed &&
     onscreen &&
     !document.hidden &&
+    !rest?.open &&
+    !picker?.open &&
+    (!landscape?.open || landscape.contains(host)) &&
     (!drawer?.open || drawer.contains(host)) &&
     (!sky?.open || sky.contains(host));
   const running = () => allowed() && active();

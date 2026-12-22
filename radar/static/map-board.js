@@ -19,11 +19,11 @@ const layouts = [
 ];
 const { sin, cos, sqrt } = Math;
 const evening = {
-  infra: { fine: '#328b94', main: '#50edda', dark: '#066a74', low: '#0e394e', top: '#c3ffff' },
+  infra: { fine: '#4679b0', main: '#79baff', dark: '#1456b1', low: '#172e59', top: '#c8e5ff' },
   agent: { fine: '#9f6249', main: '#ff8d58', dark: '#b84c25', low: '#502d33', top: '#ffe8ad' },
 };
 const daylight = {
-  infra: { fine: '#70bcad', main: '#008f83', dark: '#228e92', low: '#b3ece1', top: '#d3f9ee' },
+  infra: { fine: '#79a9ea', main: '#2373e1', dark: '#2164ba', low: '#bcdcff', top: '#e0efff' },
   agent: { fine: '#e5a27f', main: '#d77347', dark: '#dd7655', low: '#ffdebd', top: '#fff5c7' },
 };
 const shade = (c, a) =>

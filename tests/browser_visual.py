@@ -19,7 +19,7 @@ from tests.browser import populate
 def screenshot(page, screens, name):
     if screens:
         page.mouse.move(1, 1)
-        page.wait_for_timeout(650)
+        page.wait_for_timeout(1700 if name == "login" else 750)
         page.screenshot(path=screens / (name + ".png"))
 
 
@@ -171,9 +171,9 @@ def exercise(url, screens):
         stable(page)
         loc("#motion").click()
         active(page)
-        page.evaluate("scrollTo(0,document.body.scrollHeight)")
+        page.locator("#stage").evaluate("e=>e.scrollTo(0,e.scrollHeight)")
         stable(page)
-        page.evaluate("scrollTo(0,0)")
+        page.locator("#stage").evaluate("e=>e.scrollTo(0,0)")
         active(page)
 
         page.goto(url + "/#hot")

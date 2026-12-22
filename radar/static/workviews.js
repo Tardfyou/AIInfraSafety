@@ -396,6 +396,7 @@ export function shortcuts() {
  <h3>键盘快捷键</h3>
  <div class="key-list">${[
    ['/ 或 Ctrl / ⌘ + K', '搜索全部资料'],
+   ['Ctrl / ⌘ + \\', '显示或收起桌面侧栏'],
    ['J / K', '聚焦下一条 / 上一条'],
    ['Enter', '打开选中条目'],
    ['S', '切换收藏'],

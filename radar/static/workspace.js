@@ -1,3 +1,4 @@
+import { readingTop, scrollReading } from './window.js';
 import * as W from './workviews.js';
 import { icon } from './icons.js';
 import { link } from './render.js';
@@ -64,15 +65,16 @@ export function workspace({
     }
     $('#float-tools').innerHTML =
       `${ids.length && view !== 'compare' ? `<a class="compare-tray" href="#compare" aria-label="打开对比，已选 ${ids.length} 篇">${icon('compare', 17)}<span>对比</span><b>${ids.length}</b></a>` : ''}
-   <button data-work="top" class="to-top" title="回到顶部" aria-label="回到顶部" ${window.scrollY < 700 ? 'hidden' : ''}>${icon('up', 18)}</button>`;
+   <button data-work="top" class="to-top" title="回到顶部" aria-label="回到顶部" ${readingTop() < 700 ? 'hidden' : ''}>${icon('up', 18)}</button>`;
   }
-  window.addEventListener(
-    'scroll',
-    () => {
-      if ($('.to-top')) $('.to-top').hidden = window.scrollY < 700;
-    },
-    { passive: true },
-  );
+  for (const scroller of [window, $('#stage')])
+    scroller.addEventListener(
+      'scroll',
+      () => {
+        if ($('.to-top')) $('.to-top').hidden = readingTop() < 700;
+      },
+      { passive: true },
+    );
   function afterDetail(row) {
     otherDraft = null;
     history = [];
@@ -338,7 +340,7 @@ export function workspace({
       case 'after-merge':
         return backups.handle(d.work);
       case 'top':
-        window.scrollTo({ top: 0 });
+        scrollReading(0);
         break;
       case 'go-notes':
         goNotes();

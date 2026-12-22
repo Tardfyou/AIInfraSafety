@@ -14,78 +14,100 @@
   src: url('/assets/fonts/geist-mono.woff2') format('woff2');
 }
 :root {
-  --bg: #f3f8f7;
+  --bg: #f5f5f7;
   --paper: #fff;
-  --side: #fff;
-  --soft: #f6faf9;
-  --subtle: #eaf3f1;
-  --text: #163135;
-  --ink: #12635f;
-  --copy: #425e61;
-  --muted: #536c70;
-  --dim: #587176;
-  --line: #dce9e6;
-  --faint: #e7efec;
-  --accent: #e46b45;
-  --orange: #b94925;
-  --a-soft: #fff1e8;
-  --a-dark: #aa4424;
-  --blue: #07776c;
-  --b-soft: #def5ed;
-  --purple: #6256a9;
-  --p-soft: #f0effb;
-  --ok: #008371;
-  --gold: #a96714;
-  --warn: #a05416;
-  --w-soft: #fff2db;
-  --berry: #ad486d;
-  --radius: 18px;
-  --gap: 18px;
-  --nav-width: 222px;
+  --side: #edf2fb;
+  --soft: #f5f6f8;
+  --subtle: #eaeef5;
+  --text: #1d1d1f;
+  --ink: #0667d5;
+  --on-ink: #fff;
+  --copy: #474953;
+  --muted: #636570;
+  --dim: #686a74;
+  --line: #dfdfe5;
+  --faint: #ebebee;
+  --accent: #0878ed;
+  --orange: #bb4813;
+  --a-soft: #fff2e7;
+  --a-dark: #a94616;
+  --blue: #075fcd;
+  --b-soft: #e6f1ff;
+  --purple: #7051c3;
+  --p-soft: #f0ecff;
+  --ok: #11773d;
+  --gold: #966000;
+  --warn: #985100;
+  --w-soft: #fff3d8;
+  --berry: #b63760;
+  --radius: 17px;
+  --gap: 19px;
+  --nav-width: 233px;
   --font:
-    'Geist', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', sans-serif;
-  --figure: 'Geist Mono', ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  --hairline: 0 1px 1px #16403803, 0 7px 24px -12px #0e584210;
-  --float: 0 12px 28px -12px #0a243622, 0 3px 8px #172d4006;
-  --enter: cubic-bezier(0.22, 0.72, 0.23, 1);
-  --active-ink: #14655f;
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'PingFang SC', 'Helvetica Neue',
+    'Geist', 'Noto Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  --figure: var(--font);
+  --hairline: 0 1px 3px #191b2905;
+  --float: 0 10px 32px -8px #1d1e302b, 0 1px 5px #2828440a;
+  --enter: cubic-bezier(0.23, 0.78, 0.23, 1);
+  --active-ink: #096add;
   --active-label: #fff;
-  --nv: clamp(17px, 1.55vw, 26px);
-  --gutter: clamp(21px, 2.25vw, 38px);
+  --nv: 12px;
+  --gutter: clamp(22px, 2.4vw, 38px);
+  --control: #f1f2f5;
+  --sheet: #ffffffec;
+  --glass: #ffffffd1;
+  --fog: #f3f6ffac;
+  --metal: #222331;
+  --secondary: #4a5063;
+  --hair: #172c4614;
+  --keyline: #fff9;
+  --glint: inset 0 1px 0 #fffc;
+  --shadow: 0 1px 5px #1819310c, 0 3px 12px #18193108;
 }
 html[data-theme='dark'] {
-  --bg: #0b1820;
-  --paper: #11232b;
-  --side: #0e2028;
-  --soft: #162c34;
-  --subtle: #1c3840;
-  --text: #f0f4f9;
-  --ink: #eef2f7;
-  --on-ink: #101b2a;
-  --copy: #c0ccdc;
-  --muted: #9dabbf;
-  --dim: #8291a7;
-  --line: #273f47;
-  --faint: #1c343a;
-  --accent: #f69775;
-  --orange: #ffaa87;
-  --a-soft: #3e2825;
-  --a-dark: #ffa589;
-  --blue: #80dfc9;
-  --b-soft: #123632;
-  --purple: #aea4ff;
-  --p-soft: #282845;
-  --ok: #57d2ae;
-  --gold: #eeb269;
-  --warn: #efba74;
-  --w-soft: #3e3022;
-  --berry: #e789ab;
-  --hairline: 0 2px 4px #050a1214, inset 0 1px #f7fbff02;
-  --float: 0 16px 28px -18px #020810cc;
-  --active-ink: #24504f;
+  --bg: #101115;
+  --paper: #1c1c1f;
+  --side: #25262e;
+  --soft: #26262b;
+  --subtle: #31323a;
+  --text: #f5f5f7;
+  --ink: #0874e6;
+  --on-ink: #fff;
+  --copy: #d3d4db;
+  --muted: #a9abb7;
+  --dim: #a5a8b5;
+  --line: #3a3b42;
+  --faint: #313239;
+  --accent: #65b3ff;
+  --orange: #ffac73;
+  --a-soft: #462d23;
+  --a-dark: #ffb27c;
+  --blue: #6ab3ff;
+  --b-soft: #203452;
+  --purple: #bfadff;
+  --p-soft: #332d4c;
+  --ok: #61db97;
+  --gold: #ffcd76;
+  --warn: #f5b969;
+  --w-soft: #443420;
+  --berry: #fd9fbb;
+  --hairline: 0 1px 3px #03061b26;
+  --float: 0 14px 32px -6px #0005, inset 0 0 0 1px #ffffff09;
+  --active-ink: #0968d3;
   --active-label: #fff;
+  --control: #303136;
+  --sheet: #232326ec;
+  --glass: #2e3037ca;
+  --fog: #111524bb;
+  --metal: #f7f8ff;
+  --secondary: #c5c9d9;
+  --hair: #ffffff1f;
+  --keyline: #ffffff38;
+  --glint: inset 0 1px 0 #ffffff14;
+  --shadow: 0 2px 12px #0002;
 }
+
 html {
   font-synthesis: none;
 }
@@ -100,17 +122,10 @@ html {
 body {
   font-family: var(--font);
   font-kerning: normal;
-  background:
-    radial-gradient(
-      ellipse 66vw 650px at 50% -12rem,
-      color-mix(in srgb, var(--b-soft) 60%, transparent),
-      transparent 96%
-    ),
-    var(--bg);
-  background-repeat: no-repeat;
+  background: var(--bg);
 }
 ::selection {
-  background: #42bda042;
+  background: #398afa45;
   color: var(--text);
 }
 h1,

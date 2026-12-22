@@ -2,20 +2,20 @@
 .orbit-panel,
 #skybox {
   --sky-fg: var(--text);
-  --sky-muted: #496875;
-  --sky-edge: #33777428;
+  --sky-muted: #505c72;
+  --sky-edge: #425a9626;
   --sky-tile: #ffffffc9;
   --sky-hot: #ffffff;
-  --sky-depth: #185550;
-  --sky-shade: #105a5812;
+  --sky-depth: #254576;
+  --sky-shade: #212b7517;
   --status-ink: var(--blue);
 }
 html[data-theme='dark'] :is(.orbit-panel, #skybox) {
-  --sky-muted: #a5c5c5;
-  --sky-edge: #d1ffff26;
-  --sky-tile: #0c292fd4;
-  --sky-hot: #193c42;
-  --sky-depth: #8ce1d1;
+  --sky-muted: #bac8de;
+  --sky-edge: #d5dfff26;
+  --sky-tile: #1e2841da;
+  --sky-hot: #29385f;
+  --sky-depth: #a6d2ff;
   --sky-shade: #0016182b;
 }
 .hero .orbit-panel,
@@ -29,18 +29,18 @@ html[data-theme='dark'] :is(.orbit-panel, #skybox) {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(ellipse 78% 53% at 74% 2%, #fffef2a6, transparent),
-    radial-gradient(ellipse 76% 55% at 16% 20%, #caeee5a9, transparent),
-    radial-gradient(ellipse 56% 60% at 90% 76%, #fcd6bd64, transparent),
-    linear-gradient(143deg, #f8fcfa, #edf9fb 50%, #f6fbfa);
+    radial-gradient(ellipse 78% 53% at 74% 2%, #ffffffa6, transparent),
+    radial-gradient(ellipse 76% 55% at 16% 20%, #d6e6ffa9, transparent),
+    radial-gradient(ellipse 56% 60% at 90% 76%, #eddbfb9e, transparent),
+    linear-gradient(143deg, #f7faff, #edf3fe 50%, #faf8fe);
   color: var(--sky-fg);
   border: 1px solid var(--line);
 }
 html[data-theme='dark'] :is(.hero, #skybox) .orbit-panel {
   background:
-    radial-gradient(ellipse at 32% 40%, #19495385, transparent 75%),
-    radial-gradient(ellipse at 94% 82%, #713b4233, transparent 65%),
-    linear-gradient(148deg, #112e38, #0a1b29 70%);
+    radial-gradient(ellipse at 32% 40%, #345a9785, transparent 75%),
+    radial-gradient(ellipse at 94% 82%, #754f8b33, transparent 65%),
+    linear-gradient(148deg, #1c2c49, #12182c 70%);
 }
 .orbit-panel:before {
   content: '';
@@ -327,7 +327,7 @@ body:has(#skybox[open]) {
 }
 #skybox::backdrop {
   /* A page-sized live blur is particularly costly behind a moving canvas. */
-  background: radial-gradient(ellipse at 68% 25%, #1b4b546b, #0b2b36b8);
+  background: radial-gradient(ellipse at 68% 25%, #2030506b, #10182fb8);
 }
 #sky-stage,
 #sky-index {

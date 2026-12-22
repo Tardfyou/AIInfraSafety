@@ -22,7 +22,9 @@ AI Safety HOT 的公开仓库主要提供归档、Agent 技能和接口文档。
 
 ## 前端素材
 
-登录页、星图、路线地图、模型和图表由本项目编写代码绘制。界面截图、动图和操作录屏使用隔离的演示数据和公开题录。
+桌面阅读界面的设计参考 Apple 的 [Mac 窗口和工具栏演示](https://developer.apple.com/videos/play/wwdc2025/310/) 与 [Liquid Glass 设计说明](https://developer.apple.com/videos/play/wwdc2025/219/)。应用图标、星图、路线地图和图表由本项目绘制。界面截图、动图和操作录屏使用隔离的演示数据和公开题录。
+
+三处地形及相关渲染图使用 [Copernicus GLO-30](https://registry.opendata.aws/copernicus-dem/) 的地表高程数据，经取样、投影和光照处理。请随衍生资料保留[完整来源声明与免责说明](radar/static/scenery/NOTICE.txt)，原始数据遵循[数据提供方的许可](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf)。山湖晨光为 AI 生成的虚构插画。[取景、生成过程与插画提示词](docs/scenery.md)
 
 - [Geist 与 Geist Mono](https://github.com/vercel/geist-font) 的拉丁字符可变字体来自 Fontsource 的 [Geist](https://www.npmjs.com/package/@fontsource-variable/geist) 和 [Geist Mono](https://www.npmjs.com/package/@fontsource-variable/geist-mono) 5.3.1 包。原始 WOFF2 文件随站点提供，采用 SIL Open Font License 1.1，见 [Geist 许可](radar/static/fonts/geist-OFL.txt)和 [Geist Mono 许可](radar/static/fonts/geist-mono-OFL.txt)。
 - GitHub 登录按钮使用 [Primer Octicons](https://github.com/primer/octicons) 19.44.0 的 `mark-github-24`，保留 [MIT 许可](radar/static/Octicons-LICENSE.txt)。GitHub 名称与标志归 GitHub 所有。

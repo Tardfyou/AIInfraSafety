@@ -13,6 +13,8 @@ import { illustrations } from './models.js';
 import { diagrams } from './diagrams.js';
 import { createMap } from './map-view.js';
 import { topicFlow, activateFlow } from './topics-flow.js';
+import { setupWindow, readingTop, scrollReading } from './window.js';
+import { dailyCover, mountScenery } from './landscape.js';
 import { currents } from './currents.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -390,7 +392,7 @@ function mountList(result, skyPosition) {
   }
   const home = view === 'home';
   const highlights = home
-    ? `<div class="hero">${R.hotList(overview.hot, overview)}${R.sky(overview)}</div>${river(overview)}`
+    ? `${dailyCover(overview)}<div class="hero">${R.hotList(overview.hot, overview)}${R.sky(overview)}</div>${river(overview)}`
     : view === 'papers'
       ? library.tabs(view) + paperTrend(overview)
       : view === 'hot'
@@ -408,7 +410,9 @@ function mountList(result, skyPosition) {
   if (home) {
     activeOrbit = orbit($('#orbit'), R.skyTopics(overview), overview.nodes, skyPosition);
     const stopReplay = replay(overview);
+    const endLandscape = mountScenery();
     stopped = () => {
+      endLandscape();
       stopReplay();
       activeOrbit.dispose();
       activeOrbit = null;
@@ -466,6 +470,12 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
       if (!extra.items.length) break;
       result.items.push(...extra.items);
     }
+  }
+  // The reader may have opened another sheet while a background refresh was
+  // in flight. Its action handlers still belong to the current page instance.
+  if (keepLimit && !reset && document.querySelector('dialog[open]')) {
+    nextReload = true;
+    return;
   }
   overview = response[0];
   status = response[1];
@@ -578,7 +588,7 @@ async function displayPage({ reset = true, keepLimit = false, resume = null } = 
     $('#path-filter').value = directory.term;
     work.filterDirectory();
   }
-  if (reset || resume) window.scrollTo({ top: resume?.top || 0, behavior: 'instant' });
+  if (reset || resume) scrollReading(resume?.top || 0);
   sessionStorage.removeItem('infra-boot-retry');
   if (!keepLimit && !resume) effects.enterPage(view);
   lastTranslation = status.translation.count;
@@ -784,7 +794,7 @@ async function route() {
   if (changed && displayedKey) {
     positions.delete(displayedKey);
     positions.set(displayedKey, {
-      top: scrollY,
+      top: readingTop(),
       limit: $('#list') ? received : 0,
       directory: directoryState(),
     });
@@ -854,7 +864,7 @@ async function checkStatus(force = false) {
       const translated = status.translation.count !== lastTranslation;
       if (
         !dialog.open &&
-        !$('#skybox').open &&
+        !document.querySelector('dialog[open]') &&
         !$('.hero[data-replay]') &&
         !document.activeElement?.matches('input,textarea,select') &&
         !$('#list.select-mode') &&
@@ -865,7 +875,7 @@ async function checkStatus(force = false) {
         !openFilter &&
         ((view === 'atlas'
           ? prev && status.reader_revision !== prev.reader_revision
-          : changed || (translated && scrollY < 500)) ||
+          : changed || (translated && readingTop() < 500)) ||
           nextReload)
       ) {
         await displayPage({ reset: false, keepLimit: true });
@@ -1327,7 +1337,7 @@ function recount() {
 document.addEventListener('keydown', (e) => {
   if (
     dialog.open ||
-    $('#skybox').open ||
+    document.querySelector('dialog[open]') ||
     document.body.classList.contains('big-map') ||
     e.ctrlKey ||
     e.altKey ||
@@ -1381,6 +1391,7 @@ window.addEventListener('pagehide', () => {
     }).catch(() => {});
   }
 });
+setupWindow();
 setupSearch({ state, request, fail: failed, open: openModal, save: () => persistNote(true) });
 await route().catch(routeFailure);
 timer = setTimeout(checkStatus, status?.running ? 2500 : 30000);

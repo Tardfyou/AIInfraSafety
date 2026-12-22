@@ -96,10 +96,30 @@ def exercise(root, screens=None):
         q("#note").fill("验证个人记录")
         q("#notes button").click()
         expect(q("#note-status")).to_have_text("已保存至本机")
+        # Reproduce a refresh completing *after* the remove sheet is shown.
+        tab.evaluate("""()=>{
+          const nativeFetch=window.fetch;
+          window.previousEditor=document.querySelector('#curator');
+          window.fetch=async(...args)=>{
+            const response=await nativeFetch(...args);
+            if(String(args[0]).includes('/api/curation?')){
+              window.fetch=nativeFetch;
+              await new Promise(resolve=>{window.resumeCatalog=resolve;});
+            }
+            return response;
+          };
+        }""")
         tab.keyboard.press("Escape")
         expect(q("#drawer")).not_to_be_visible()
         expect(q(".editor-row").first).to_have_attribute("data-pid", key)
         cmd("remove").click()
+        expect(cmd("confirm")).to_be_visible()
+        tab.wait_for_function("()=>typeof window.resumeCatalog==='function'")
+        tab.evaluate("""async()=>{
+          window.resumeCatalog();
+          await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        }""")
+        assert tab.evaluate("window.previousEditor.isConnected")
         cmd("confirm").click()
         at(4)
         expect(q(".editor-row")).to_have_count(8)

@@ -1,0 +1,19 @@
+AIInfraSafety 场景来源与许可
+
+富士山、优胜美地和米尔福德峡湾采用 Copernicus GLO-30 地表高程。
+本站对数据做了局部取样、坐标转换、量化和光照计算。植被、雪线、天气、
+水面、夜间灯光均为艺术化模拟，不表示当地实时状况，不用于导航或测量。
+山湖晨光为使用 AI 生成的虚构山湖插画。
+
+Copernicus Digital Elevation Model (DEM), GLO-30 Public, 2021 release.
+Accessed on 2026-12-22 from https://registry.opendata.aws/copernicus-dem/
+Source tiles N35_00_E138, N37_00_W120 and S45_00_E167.
+
+produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+依法或受委托负责哥白尼计划的组织，对使用 Copernicus WorldDEM-30 所产生的任何后果均不承担责任。
+
+适用许可
+https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf
+
+本项目的 MIT 授权不改变原始地形数据的许可。转发衍生地形和渲染图时，请保留本说明。

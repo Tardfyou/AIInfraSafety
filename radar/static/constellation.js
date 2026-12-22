@@ -1,6 +1,6 @@
 // A procedurally modelled sphere and a folded torus. Both use the same parameter
 // domain as the data pins. One continuous transform moves them between views.
-import { clamp, mix } from './motion.js';
+import { clamp, mix, hasPageWebGL2 } from './motion.js';
 
 export const TAU = 2 * Math.PI;
 const { cos, sin } = Math;
@@ -133,7 +133,7 @@ void main() {
   gl_Position=position(v);
   float front=smoothstep(-.24,.72,v.z);
   float flare=.89+.11*sin(.76*time+v.y*5.+light.a*6.);
-  vec3 sea=mix(vec3(.04,.41,.55),vec3(.50,1.,.913),night);
+  vec3 sea=mix(vec3(.08,.28,.7),vec3(.62,.87,1.),night);
   vec3 sun=mix(vec3(.84,.42,.17),vec3(1.,.77,.52),night);
   color=mix(sea,sun,light.x);
   energy=(.04+.43*front)*light.y*flare;
@@ -201,15 +201,15 @@ void main(){
   float silk=sin(fold*15.+.65*sin(u*4.7)+t*.44);
   float soft=.5+.5*cos(fold*3.45+t*.55);
   float light=clamp(.58+.44*dot(n,vec3(-.46,.78,.44)),0.,1.);
-  vec3 deep=mix(vec3(.245,.694,.727),vec3(.065,.23,.305),night);
-  vec3 pale=mix(vec3(.88,.982,.975),vec3(.08,.49,.49),night);
+  vec3 deep=mix(vec3(.22,.50,.915),vec3(.08,.12,.37),night);
+  vec3 pale=mix(vec3(.864,.943,1.),vec3(.112,.38,.70),night);
   vec3 water=mix(deep,pale,.55*soft+.45*light);
-  vec3 blue=mix(vec3(.51,.72,.925),vec3(.15,.33,.58),night);
-  vec3 green=mix(vec3(.29,.81,.708),vec3(.12,.60,.52),night);
-  vec3 pink=mix(vec3(1.,.804,.635),vec3(.85,.48,.36),night);
-  vec3 chalk=mix(vec3(.99,1.,.995),vec3(.53,.88,.825),night);
+  vec3 blue=mix(vec3(.51,.52,.94),vec3(.36,.24,.69),night);
+  vec3 cyan=mix(vec3(.36,.752,.975),vec3(.1,.502,.89),night);
+  vec3 pink=mix(vec3(1.,.758,.795),vec3(.69,.4,.61),night);
+  vec3 chalk=mix(vec3(.995,1.,1.),vec3(.62,.81,.991),night);
   water=mix(water,blue, .62*smoothstep(.1,.94,eye.x-eye.y*.24+.17*silk));
-  water=mix(water,green,.62*veil(shore+.32,.29));
+  water=mix(water,cyan,.62*veil(shore+.32,.29));
   water=mix(water,pink,.78*smoothstep(.32,1.28,-v-.28*u+.12*sin(u*4.+t)));
   water=mix(water,chalk, .37*veil(fold-.22,.23)+.40*veil(shore,.15));
   float gleam=pow(max(0.,sin(fold*60.+sin(fold*11.))),8.)*.17*veil(fold-.05,.48);
@@ -229,7 +229,7 @@ void main(){
   gl_FragColor=vec4(water*a,a);
 }`;
 
-function gpu(gl) {
+export function globeSurface(gl) {
   if (!gl.getExtension('OES_standard_derivatives')) throw Error('此设备使用二维投影');
   const buffers = [],
     programs = [];
@@ -345,8 +345,8 @@ function software(ctx) {
     if (bend < 1) {
       const paint = ctx.createLinearGradient(cx - r * 0.54, cy - r, cx + r * 0.38, cy + r);
       const colors = dark
-        ? ['#2b7978', '#0d505c', '#184463', '#976454']
-        : ['#abdadc', '#e4fcf6', '#78c6cf', '#ffdbb2'];
+        ? ['#576bb6', '#233772', '#184463', '#976454']
+        : ['#adc7ef', '#e4edfe', '#6a93d7', '#ffdfdf'];
       colors.forEach((c, i) => paint.addColorStop(i / 3, c));
       ctx.save();
       ctx.globalAlpha = 1 - bend;
@@ -362,7 +362,7 @@ function software(ctx) {
         ctx.beginPath();
         ctx.moveTo(cx - r, y + d * 0.42);
         ctx.bezierCurveTo(cx - 0.47 * r, y - d, cx + 0.44 * r, y + d * 1.6, cx + r, y - d * 0.83);
-        ctx.strokeStyle = i < 8 ? '#ffffff50' : '#10ab9140';
+        ctx.strokeStyle = i < 8 ? '#ffffff50' : '#106bbf45';
         ctx.lineWidth = i % 4 ? 0.85 : r * 0.043;
         ctx.stroke();
       }
@@ -373,7 +373,7 @@ function software(ctx) {
         [0.5, '#f2fbfa00'],
         [0.89, '#0e777323'],
         [0.985, '#ffffffb3'],
-        [1, '#46aeab44'],
+        [1, '#4880b844'],
       ])
         light.addColorStop(k, col);
       ctx.fillStyle = light;
@@ -388,8 +388,8 @@ function software(ctx) {
         const a = (0.217 + bend * 0.012) * r * (1 + 0.077 * z);
         const g = ctx.createLinearGradient(x - 0.3 * a, y - a, x + 0.3 * a, y + a);
         const colors = dark
-          ? ['#83d8cd', '#116675', '#14404f', '#ebaf83']
-          : ['#78d1c3', '#e9fcf7', '#89c8ca', '#e9bd9c'];
+          ? ['#83b4fa', '#294989', '#14404f', '#ebaf83']
+          : ['#6ca5e6', '#e9fcf7', '#8897e4', '#e9bd9c'];
         colors.forEach((c, i) => g.addColorStop(i / 3, c));
         ctx.globalAlpha = 0.9 * bend * bend;
         ctx.fillStyle = g;
@@ -400,7 +400,7 @@ function software(ctx) {
     }
     buckets.forEach((bucket, i) => {
       ctx.fillStyle = (
-        dark ? ['#87f4eb', '#80eed2', '#ffcd9a', '#ffb797'] : ['#057b86', '#348c8d', '#d88246', '#cb603a']
+        dark ? ['#6dbdff', '#95d7ff', '#ffcd9a', '#ffb797'] : ['#2259a7', '#379bea', '#d88246', '#cb603a']
       )[i];
       for (const [v, amp, size] of bucket) {
         const [x, y, z] = project(v, state);
@@ -419,6 +419,10 @@ export function planet(canvas, requestRedraw) {
     gl = null,
     fallback = null;
   const layer = document.createElement('canvas');
+  let worker = null,
+    ready = false,
+    painting = false,
+    newest = null;
   // Long frames may be caused by a software WebGL implementation. Measure only
   // moving frames, then scale the decorative pass. The pin canvas, layout and
   // picking coordinates never change. A new viewport gets a new measurement.
@@ -451,6 +455,7 @@ export function planet(canvas, requestRedraw) {
     }
     const w = Math.round(targetWidth * quality),
       h = Math.round(targetHeight * quality);
+    if (worker) return { w, h };
     if (layer.width !== w || layer.height !== h) {
       layer.width = w;
       layer.height = h;
@@ -468,7 +473,7 @@ export function planet(canvas, requestRedraw) {
         powerPreference: 'low-power',
         alpha: true,
       });
-      if (gl) renderer = gpu(gl);
+      if (gl) renderer = globeSurface(gl);
     } catch {
       renderer = null;
     }
@@ -488,9 +493,69 @@ export function planet(canvas, requestRedraw) {
   }
   layer.addEventListener('webglcontextlost', lost);
   layer.addEventListener('webglcontextrestored', restored);
-  start();
+  function stopWorker() {
+    worker?.terminate();
+    worker = null;
+    newest = null;
+    layer.hidden = true;
+    canvas.dataset.renderer = 'canvas';
+  }
+  function post(frame) {
+    if (painting) {
+      newest = frame;
+      return;
+    }
+    painting = true;
+    worker.postMessage(frame);
+  }
+  function startWorker() {
+    if (!window.Worker || !window.OffscreenCanvas || !layer.transferControlToOffscreen || !hasPageWebGL2())
+      return false;
+    try {
+      worker = new Worker(new URL('./sky-worker.js', import.meta.url), { type: 'module' });
+      const offscreen = layer.transferControlToOffscreen();
+      layer.hidden = true;
+      canvas.dataset.renderer = 'canvas';
+      worker.onmessage = ({ data }) => {
+        if (!worker) return;
+        if (data === 'fallback') {
+          stopWorker();
+          requestRedraw();
+          return;
+        }
+        painting = false;
+        if (newest) {
+          const next = newest;
+          newest = null;
+          post(next);
+        }
+        if (!ready) {
+          ready = true;
+          layer.hidden = false;
+          canvas.dataset.renderer = 'webgl';
+          requestRedraw();
+        }
+      };
+      worker.onerror = () => {
+        if (worker) {
+          stopWorker();
+          requestRedraw();
+        }
+      };
+      worker.postMessage({ canvas: offscreen }, [offscreen]);
+      return true;
+    } catch {
+      stopWorker();
+      return true;
+    }
+  }
+  if (!startWorker()) start();
   return {
     draw(state, ctx) {
+      if (worker) {
+        post({ ...fit(state), state: { ...state } });
+        if (ready) return;
+      }
       if (renderer) {
         fit(state);
         renderer.draw(state);
@@ -500,6 +565,7 @@ export function planet(canvas, requestRedraw) {
       }
     },
     dispose() {
+      if (worker) stopWorker();
       layer.removeEventListener('webglcontextlost', lost);
       layer.removeEventListener('webglcontextrestored', restored);
       renderer?.dispose();

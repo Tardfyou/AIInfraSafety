@@ -1,4 +1,5 @@
 // The sign-in link and setup form remain native HTML even with scripting disabled.
+import { mountScenery } from './landscape.js';
 import { icon } from './icons.js';
 import { instrument } from './models.js';
 import { reduced, tween, switchTheme } from './motion.js';
@@ -30,6 +31,7 @@ motion.onclick = () => {
   window.setMotion(reduced() ? localStorage.getItem('infra-motion-last') || 'auto' : 'still');
 };
 update();
+mountScenery(true);
 window.addEventListener('reader-motion', update);
 if (graphics) {
   instrument(canvas);

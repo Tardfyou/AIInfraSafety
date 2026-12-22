@@ -1,6 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <path d="M20 2 37 11.5v5.2L20 7.2 3 16.7v-5.2L20 2Z" fill="#fa633c"/>
-  <path d="m3 20 17-9.5L37 20v5.2l-17-9.5-17 9.5V20Z" fill="#f44a20"/>
-  <path d="M3 28.4 20 19l17 9.4L20 38 3 28.4Z" fill="#e94419"/>
-  <path d="m20 24.3 7.45 4.1L20 32.6l-7.45-4.2L20 24.3Z" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="base" x1="15" y1="6" x2="76" y2="93" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#75dfff"/><stop offset=".32" stop-color="#2391ff"/><stop offset=".69" stop-color="#2462f5"/><stop offset="1" stop-color="#4833be"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".2" x2=".4" y1="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".94"/><stop offset=".47" stop-color="#e1faff" stop-opacity=".1"/><stop offset="1" stop-color="#131aab" stop-opacity=".6"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1=".35" y1=".15" x2=".8" y2="1">
+      <stop stop-color="#fff"/><stop offset=".64" stop-color="#e1f8ff"/><stop offset="1" stop-color="#93cfff"/>
+    </linearGradient>
+    <linearGradient id="a" x2=".8" y2="1">
+      <stop stop-color="#6eecfe"/><stop offset="1" stop-color="#4ca0ff"/>
+    </linearGradient>
+    <path id="tile" d="M5 47C5 15 13 5 44 5h8c31 0 39 10 39 42v2c0 32-8 42-39 42h-8C13 91 5 81 5 49z"/>
+    <path id="page" d="m23 31 20-11c3-1.7 7-1.7 10 0l20 11q6 3.5 0 7L53 49c-3 1.7-7 1.7-10 0L23 38q-6-3.5 0-7Z"/>
+    <clipPath id="clip"><use href="#tile"/></clipPath>
+  </defs>
+  <use href="#tile" fill="url(#base)" stroke="#0b50bf" stroke-width="2"/>
+  <g clip-path="url(#clip)">
+    <path d="M-4 27Q42 68 100 9V-2H-4Z" fill="#fff" opacity=".12"/>
+    <use href="#page" y="31" fill="#0e24a2" opacity=".65"/>
+    <use href="#page" y="28" fill="#c2cfff" stroke="#fff" stroke-width="2.5"/>
+    <use href="#page" y="17" fill="#0758c9" opacity=".48"/>
+    <use href="#page" y="14" fill="url(#a)" stroke="#fff" stroke-width="2.5"/>
+    <use href="#page" y="3" fill="#004eb8" opacity=".54"/>
+    <use href="#page" fill="url(#sheet)" stroke="#fff" stroke-width="2.5"/>
+    <path d="m39 34 6 4 12-8" stroke="#0c6ce1" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"/>
+  </g>
+  <use href="#tile" stroke="url(#edge)" stroke-width="2.6"/>
 </svg>

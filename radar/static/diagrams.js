@@ -16,7 +16,7 @@ const forms = {
 };
 const type = new Map();
 for (const [k, s] of Object.entries(forms)) for (const slug of s.split(' ')) type.set(slug, k);
-const jade = ['#d1fff5', '#63e8d6', '#18bda9', '#047e7e', '#14515c', '#0d3146'];
+const cobalt = ['#daf2ff', '#83d3ff', '#459ffb', '#1663d6', '#143994', '#162750'];
 const orange = ['#fff5dc', '#ffd089', '#ff9658', '#f35b2e', '#bb411b', '#682b28'];
 
 function solids(p) {
@@ -282,7 +282,7 @@ export function diagrams(root) {
       phase: 0,
       target: 0,
       visible: false,
-      paint: card.closest('.agent') ? orange : jade,
+      paint: card.closest('.agent') ? orange : cobalt,
       ctx: el.getContext('2d'),
     };
     all.set(el, item);

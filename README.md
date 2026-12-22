@@ -10,7 +10,7 @@
 >
 > 自写代码使用 [MIT](LICENSE)。**AI Safety HOT（https://aisafetyhot.com）** 的仓库文字保留 [原许可 CC BY-NC 4.0](https://github.com/wuyoscar/AISafetyHot/blob/main/LICENSE)。详见 [来源、改动与第三方权利说明](NOTICE.md)。
 
-![AIInfraSafety 桌面版，用示例数据展示热点、主题星图和阅读列表](docs/overview.png)
+![AIInfraSafety 桌面阅读窗口，使用示例数据展示日报、焦点和主题星图](docs/overview.png)
 
 **[下载 50 秒操作演示](https://raw.githubusercontent.com/Tardfyou/AIInfraSafety/main/docs/visual-tour.mp4)** · [手机布局](docs/mobile.png) · [深色模式](docs/dark.png) · [日报版面](docs/daily.png) · [配置与维护](docs/operations.md) · [RSS、JSON 和本机 MCP](docs/reading.md)
 
@@ -22,6 +22,14 @@
 </details>
 
 截图和演示在独立测试站录制，使用模拟登录、示例新闻和公开论文题录。视频略有加速，包含星图变形、逐日回放、路线选读、精选排序和主题切换。
+
+## 窗口与风景
+
+桌面版采用 macOS 风格的半透明侧栏、分组工具栏和独立阅读面板。按 `⌘ / Ctrl + K` 搜索，按 `⌘ / Ctrl + \` 切换侧栏。小屏设备使用悬浮的底部导航。
+
+点击日报封面或登录页上的地点名，选择 [富士山](radar/static/scenery/fuji.webp)、[优胜美地](radar/static/scenery/valley.webp)、[米尔福德峡湾](radar/static/scenery/sound.webp)或[山湖晨光插画](radar/static/scenery/daybreak.webp)。展开可在支持 WebGL 2 的浏览器中转动视角和缩放，也可在明暗两种光照间切换。
+
+三个地理场景均从 [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/) 的局部高程数据建模。地形和静帧都在本地加载，光照与天气为模拟效果。[操作与重建说明](docs/scenery.md) · [数据署名及授权](radar/static/scenery/NOTICE.txt)
 
 ## 探索最近一周和经典论文
 
@@ -134,6 +142,7 @@ python3 -m venv .venv
 .venv/bin/python -m tests.browser_login
 .venv/bin/python -m tests.browser_visual
 .venv/bin/python -m tests.browser_curation
+.venv/bin/python -m tests.browser_scenery
 ```
 
 测试使用临时数据库。登录测试需要 `openssl`，使用两套独立的临时浏览器配置和本地模拟身份服务，验证关闭浏览器后仍能登录、跨设备书架同步和单设备撤销，无需真实 GitHub 凭据。应用没有前端构建步骤，浏览器直接加载 `radar/static/` 中的本地资源。更多内容见 [运维说明](docs/operations.md)。

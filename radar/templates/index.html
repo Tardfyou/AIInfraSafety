@@ -18,12 +18,24 @@
     <link rel="stylesheet" href="/assets/atlas.css" />
     <link rel="stylesheet" href="/assets/map.css" />
     <link rel="stylesheet" href="/assets/curation.css" />
+    <link rel="stylesheet" href="/assets/mac.css" />
+    <link rel="stylesheet" href="/assets/landscape.css" />
+    <link rel="preload" href="/assets/scenery/daybreak.webp" as="image" />
     <script src="/assets/app.js" type="module"></script>
   </head>
-  <body>
+  <body class="reader">
+    <div class="desktop" aria-hidden="true"></div>
     <button data-do="skip" class="skip">跳到内容</button>
     <div class="shell">
       <aside id="side" aria-label="侧边栏">
+        <div class="window-cap">
+          <div class="traffic" role="group" aria-label="阅读窗口">
+            <button data-window="close" title="关闭阅读窗口" aria-label="关闭阅读窗口"><i></i></button>
+            <button data-window="mini" title="最小化" aria-label="最小化"><i></i></button>
+            <button data-window="zoom" title="放大窗口" aria-label="放大窗口"><i></i></button>
+          </div>
+          <button type="button" class="side-toggle" data-window="side" data-icon="sidebar" title="收起侧边栏" aria-label="收起侧边栏" aria-expanded="true" aria-controls="side"></button>
+        </div>
         <div class="brandline">
           <a href="#home" class="brand"
             ><img src="/assets/mark.svg" width="30" height="30" alt="" /><span>AIInfraSafety</span></a
@@ -36,6 +48,12 @@
       <button id="shade" data-do="close-menu" aria-label="收起导航" hidden></button>
       <div id="stage">
         <header id="topbar">
+          <div id="traffic-slot"></div>
+          <div class="toolbar-nav capsule" role="group" aria-label="页面导航">
+            <button data-window="side" data-icon="sidebar" title="显示侧边栏" aria-label="显示侧边栏" aria-expanded="false" aria-controls="side"></button>
+            <button data-window="back" data-icon="left" title="返回" aria-label="返回上一页" disabled></button>
+            <button data-window="forward" data-icon="right" title="前进" aria-label="前进一页" disabled></button>
+          </div>
           <button
             class="plain mobile"
             data-do="menu"
@@ -61,7 +79,7 @@
                 aria-expanded="false"
                 role="combobox"
                 aria-autocomplete="list"
-              /><kbd>/</kbd>
+              /><kbd>⌘ K</kbd>
             </label>
             <button type="submit" class="primary" id="submit">搜索</button>
             <button
@@ -102,6 +120,7 @@
               aria-label="切换主题"
               id="theme-mobile"
             ></button>
+            <button class="toolbar-settings" data-work="settings" data-icon="tune" title="阅读偏好与快捷键" aria-label="阅读偏好与快捷键"></button>
           </div>
         </header>
         <main id="main" tabindex="-1">
@@ -135,11 +154,19 @@
       </div>
     </div>
     <nav class="mobile" id="dock" aria-label="快捷导航"></nav>
+    <dialog id="landscape" aria-label="风景浏览"></dialog>
+    <dialog id="scene-picker" aria-label="选择风景"></dialog>
     <dialog id="skybox" aria-labelledby="sky-heading">
       <div id="sky-stage"></div>
       <aside id="sky-index" aria-label="星图收录列表"></aside>
     </dialog>
     <dialog id="drawer" aria-labelledby="drawer-title"></dialog>
+    <dialog id="rest" aria-label="阅读窗口">
+      <button data-window="open" class="reopen">
+        <img src="/assets/mark.svg" alt="" width="72" height="72">
+        <span><b>AIInfraSafety</b><small>重新打开阅读站</small></span>
+      </button>
+    </dialog>
     <div id="float-tools"></div>
     <div id="toast" role="status" aria-live="polite" hidden></div>
   </body>
